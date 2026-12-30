@@ -99,7 +99,7 @@ class _ChatScreenState extends State<ChatScreen> {
                               : theme.colorScheme.surface,
                           child: Padding(
                             padding: const EdgeInsets.all(12),
-                            child: Text(message.text),
+                            child: _MessageContent(message: message),
                           ),
                         ),
                         for (final view in proposals)
@@ -115,10 +115,9 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
               if (state.isSending) const LinearProgressIndicator(),
               if (state.error)
-                Text(
-                  ru
-                      ? 'Не удалось получить ответ.'
-                      : 'Could not receive a response.',
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Text(_failureText(state.failure, ru)),
                 ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
@@ -151,6 +150,56 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 }
+
+class _MessageContent extends StatelessWidget {
+  const _MessageContent({required this.message});
+  final ChatMessage message;
+
+  @override
+  Widget build(BuildContext context) {
+    final ru = Localizations.localeOf(context).languageCode == 'ru';
+    final label = switch (message.state) {
+      ChatDeliveryState.complete => null,
+      ChatDeliveryState.queued => ru ? 'Ожидание' : 'Queued',
+      ChatDeliveryState.running => ru ? 'Генерация' : 'Generating',
+      ChatDeliveryState.partial => ru ? 'Частичный ответ' : 'Partial response',
+      ChatDeliveryState.interrupted => ru ? 'Прервано' : 'Interrupted',
+      ChatDeliveryState.failed => ru ? 'Ошибка генерации' : 'Generation failed',
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (message.text.isNotEmpty) Text(message.text),
+        if (label != null)
+          Text(label, style: Theme.of(context).textTheme.labelSmall),
+      ],
+    );
+  }
+}
+
+String _failureText(ChatFailure? failure, bool ru) => switch (failure?.kind) {
+  ChatFailureKind.network || ChatFailureKind.timeout =>
+    ru
+        ? 'Нет ответа. Запрос мог уже поступить.'
+        : 'No response. The request may already have arrived.',
+  ChatFailureKind.unauthorized || ChatFailureKind.forbidden =>
+    ru ? 'Доступ не подтверждён.' : 'Access has not been authorized.',
+  ChatFailureKind.rateLimited =>
+    ru ? 'Слишком много запросов.' : 'Too many requests.',
+  ChatFailureKind.conflict =>
+    ru ? 'Конфликт запроса или чат занят.' : 'Request conflict or chat busy.',
+  ChatFailureKind.unavailable => ru ? 'Ядро недоступно.' : 'Core unavailable.',
+  ChatFailureKind.notFound =>
+    ru ? 'Чат или сообщение недоступно.' : 'Chat or turn unavailable.',
+  ChatFailureKind.invalidRequest =>
+    ru ? 'Некорректный запрос.' : 'Invalid request.',
+  ChatFailureKind.unsupported =>
+    ru ? 'Действие пока недоступно.' : 'Action unavailable.',
+  ChatFailureKind.protocol =>
+    ru ? 'Непроверенный ответ сервера.' : 'Unverified server response.',
+  _ => ru ? 'Не удалось получить ответ.' : 'Could not receive a response.',
+};
 
 class _ProposalCard extends StatelessWidget {
   const _ProposalCard({required this.view, required this.isBusy, super.key});

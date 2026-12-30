@@ -8,6 +8,7 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_bloc: 9.1.1
+  http: 1.6.0
   flutter_localizations:
     sdk: flutter
 dev_dependencies:

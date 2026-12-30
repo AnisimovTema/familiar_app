@@ -31,8 +31,8 @@ void main() {
       await tester.tap(button);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
-      final approve = find.byKey(const Key('proposalApprove:demo-1:proposal'));
-      final reject = find.byKey(const Key('proposalReject:demo-1:proposal'));
+      final approve = find.widgetWithText(FilledButton, 'Approve');
+      final reject = find.widgetWithText(OutlinedButton, 'Reject');
       expect(approve, findsOneWidget);
       expect(reject, findsOneWidget);
       expect(find.text('Demo: approved'), findsNothing);
@@ -48,9 +48,7 @@ void main() {
       await tester.tap(button);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
-      final secondReject = find.byKey(
-        const Key('proposalReject:demo-2:proposal'),
-      );
+      final secondReject = find.widgetWithText(OutlinedButton, 'Reject');
       await tester.ensureVisible(secondReject);
       await tester.pumpAndSettle();
       await tester.tap(secondReject);

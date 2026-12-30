@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../domain/chat_client_id.dart';
 import '../domain/chat_repository.dart';
 
 sealed class ChatEvent {
@@ -53,6 +54,7 @@ class ChatState {
     Map<String, ProposalView> proposals = const {},
     this.isSending = false,
     this.error = false,
+    this.failure,
   }) : messages = List.unmodifiable(messages),
        proposals = Map.unmodifiable(proposals);
 
@@ -60,6 +62,7 @@ class ChatState {
   final Map<String, ProposalView> proposals;
   final bool isSending;
   final bool error;
+  final ChatFailure? failure;
 
   bool get isBusy => isSending || proposals.values.any((p) => p.isResolving);
 
@@ -68,11 +71,14 @@ class ChatState {
     Map<String, ProposalView>? proposals,
     bool? isSending,
     bool? error,
+    ChatFailure? failure,
+    bool clearFailure = false,
   }) => ChatState(
     messages: messages ?? this.messages,
     proposals: proposals ?? this.proposals,
     isSending: isSending ?? this.isSending,
     error: error ?? this.error,
+    failure: clearFailure ? null : failure ?? this.failure,
   );
 }
 
@@ -85,12 +91,11 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
 
   final ChatRepository _repository;
   final String chatId;
-  int _sequence = 0;
 
   Future<void> _submit(ChatSubmitted event, Emitter<ChatState> emit) async {
     final text = event.text.trim();
     if (text.isEmpty || state.isBusy) return;
-    final id = 'demo-${++_sequence}';
+    final id = newChatClientId();
     final prior = [...state.messages];
     final priorProposals = {...state.proposals};
     final priorIds = prior.map((message) => message.id).toSet();
@@ -98,6 +103,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       id: '$id:user',
       role: MessageRole.user,
       text: text,
+      state: ChatDeliveryState.queued,
     );
     final byId = <String, ChatMessage>{
       for (final message in prior) message.id: message,
@@ -108,9 +114,11 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         messages: byId.values.toList(),
         isSending: true,
         error: false,
+        clearFailure: true,
       ),
     );
     var completed = false;
+    String? acceptedUserId;
     try {
       await for (final snapshot in _repository.send(
         chatId: chatId,
@@ -119,15 +127,36 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         mode: event.mode,
       )) {
         if (snapshot.chatId != chatId || snapshot.turnId != id) continue;
+        if (snapshot.messages.any((message) => priorIds.contains(message.id))) {
+          throw const ChatFailure(ChatFailureKind.protocol);
+        }
+        final nextAccepted = snapshot.acceptedUserMessageId;
+        if ((acceptedUserId != null && nextAccepted != acceptedUserId) ||
+            (nextAccepted != null &&
+                (priorIds.contains(nextAccepted) ||
+                    !snapshot.messages.any(
+                      (message) =>
+                          message.id == nextAccepted &&
+                          message.role == MessageRole.user,
+                    )))) {
+          throw const ChatFailure(ChatFailureKind.protocol);
+        }
+        acceptedUserId = nextAccepted;
         final current = <String, ChatMessage>{
-          user.id: user,
+          if (acceptedUserId == null) user.id: user,
           for (final message in snapshot.messages)
-            if (!priorIds.contains(message.id)) message.id: message,
+            if (!priorIds.contains(message.id) &&
+                (acceptedUserId == null ||
+                    acceptedUserId == user.id ||
+                    message.id != user.id))
+              message.id: message,
         };
         final next = [...prior, ...current.values];
         final proposals = {...priorProposals};
         // Expose actions only when the final, complete material is available.
-        if (snapshot.isFinal) {
+        if (snapshot.isFinal &&
+            (snapshot.state == null ||
+                snapshot.state == ChatDeliveryState.complete)) {
           for (final proposal in snapshot.proposals) {
             if (proposal.id.isEmpty ||
                 proposal.chatId != chatId ||
@@ -144,6 +173,10 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
             messages: next,
             proposals: proposals,
             isSending: !snapshot.isFinal,
+            error: snapshot.state == ChatDeliveryState.failed,
+            failure: snapshot.state == ChatDeliveryState.failed
+                ? const ChatFailure(ChatFailureKind.generation)
+                : null,
           ),
         );
         if (snapshot.isFinal) {
@@ -151,9 +184,25 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
           break;
         }
       }
-      if (!completed) emit(state.copyWith(isSending: false, error: true));
+      if (!completed) {
+        emit(
+          state.copyWith(
+            isSending: false,
+            error: true,
+            failure: const ChatFailure(ChatFailureKind.protocol),
+          ),
+        );
+      }
+    } on ChatFailure catch (failure) {
+      emit(state.copyWith(isSending: false, error: true, failure: failure));
     } catch (_) {
-      emit(state.copyWith(isSending: false, error: true));
+      emit(
+        state.copyWith(
+          isSending: false,
+          error: true,
+          failure: const ChatFailure(ChatFailureKind.protocol),
+        ),
+      );
     }
   }
 
