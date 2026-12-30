@@ -1,0 +1,46 @@
+{
+  "note": "Offline synthetic public interoperability vector only. Bearer deliberately invalid; no registered device, no private key, no usable session.",
+  "curve": "P-256 / secp256r1",
+  "algorithm": "ECDSA with SHA-256, canonical ASN.1 DER signature",
+  "encoding": "base64url unpadded",
+  "public_key_spki_der": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEPpTv3yNM7Z_of5nMNO2fTXdW9fyzDwVtwMK6BuoKv7nKHENNKBNoc0OxuY5OKsnEMei0BM8dA7BvLgpFVpAAjQ",
+  "public_key_sha256": "df6cbd12f6d61f417843003909130317a5bb492fb5c18bb563d38ea1473d6613",
+  "signing_payload": "QXNzaXN0ZXNzYS9GYW1pbGlhci9QYWlyaW5nL3YxAHsiYWN0b3JfaWQiOiJvd25lci1sb2NhbCIsImNvcmVfYmluZGluZ19zaGEyNTYiOiI2MzUwZDY0Njc3NTA1OTM4ZmJkZTY0OWI2ZDA4ODk2ZmQyYWRmZTYzNWIwZTk4MDlhNjI0ODU0NThjZDIwMTk3IiwiY3JlZGVudGlhbF9zaGEyNTYiOiI3OWU3Yjk4OTcwNzhkODcxYmE1ZWRiODRlMzEwMjQ3NDUzNDg3ZGExNGRkN2M0NWVlNTIzOTFkYWM4NWMzMzEwIiwiZGV2aWNlX2lkIjoibWR2X0RFTU9fT05MWV8wMDAwMDAiLCJleHBpcmVzX2F0IjoxNzk4NTkwMzAwLCJnZW5lcmF0aW9uIjoxLCJncmFudHNfc2hhMjU2IjoiZmFmN2ZjNDhjZGUwMDY3MjE5NTM0NzZiNDQ1OWRhYTc2OWY2M2YzZTM5ZGMzNThiMGY3ZGE5NmNkYjI2ZjJhZSIsImtleV9maW5nZXJwcmludCI6ImRmNmNiZDEyZjZkNjFmNDE3ODQzMDAzOTA5MTMwMzE3YTViYjQ5MmZiNWMxOGJiNTYzZDM4ZWExNDczZDY2MTMifQ",
+  "signing_payload_sha256": "5f3e8069763053b1ecc128ebfc88786a28ed63178d7bc0d87d905f9979926c37",
+  "signature_der": "MEUCIQC7dkqoabjcurHBJYCMOiGcsbU5CDX4M1fZ2fA3Qs8ISwIgHzl0Uyd52qxJwUobs5wkY8i2QFr9P0DeevCHE9m1wPc",
+  "expected_verification": true,
+  "tampered_signing_payload": "QXNzaXN0ZXNzYS9GYW1pbGlhci9QYWlyaW5nL3YxAHsiYWN0b3JfaWQiOiJvd25lci1sb2NhbCIsImNvcmVfYmluZGluZ19zaGEyNTYiOiI2MzUwZDY0Njc3NTA1OTM4ZmJkZTY0OWI2ZDA4ODk2ZmQyYWRmZTYzNWIwZTk4MDlhNjI0ODU0NThjZDIwMTk3IiwiY3JlZGVudGlhbF9zaGEyNTYiOiI3OWU3Yjk4OTcwNzhkODcxYmE1ZWRiODRlMzEwMjQ3NDUzNDg3ZGExNGRkN2M0NWVlNTIzOTFkYWM4NWMzMzEwIiwiZGV2aWNlX2lkIjoibWR2X0RFTU9fT05MWV8wMDAwMDAiLCJleHBpcmVzX2F0IjoxNzk4NTkwMzAwLCJnZW5lcmF0aW9uIjoxLCJncmFudHNfc2hhMjU2IjoiZmFmN2ZjNDhjZGUwMDY3MjE5NTM0NzZiNDQ1OWRhYTc2OWY2M2YzZTM5ZGMzNThiMGY3ZGE5NmNkYjI2ZjJhZSIsImtleV9maW5nZXJwcmludCI6ImRmNmNiZDEyZjZkNjFmNDE3ODQzMDAzOTA5MTMwMzE3YTViYjQ5MmZiNWMxOGJiNTYzZDM4ZWExNDczZDY2MTMifXg",
+  "expected_tampered_verification": false,
+  "exchange_example": {
+    "method": "POST",
+    "path": "/v1/mobile/session/exchange",
+    "headers": {
+      "Authorization": "Bearer asm2e_<invalid-placeholder>",
+      "X-Assistessa-Pairing-Proof": "<Base64URL DER signature>"
+    },
+    "body": null
+  },
+  "errors": [
+    {
+      "status": 401,
+      "body": {
+        "code": "unauthorized"
+      }
+    },
+    {
+      "status": 403,
+      "body": {
+        "code": "mobile_local_only"
+      }
+    },
+    {
+      "status": 429,
+      "body": {
+        "code": "rate_limit"
+      },
+      "headers": {
+        "Retry-After": "10"
+      }
+    }
+  ]
+}
