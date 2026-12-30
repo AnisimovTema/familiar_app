@@ -6,14 +6,15 @@ authorization or a real model manager. Switching previews cannot load/unload a
 model, start a call, checkpoint a real job, schedule a timer or touch the
 existing chat/organizer data.
 
-- Assistant and Maximum are explicit preview mode choices. An async operation
+- Maid and Agent are the display names for explicit preview mode choices.
+  Backend wire identifiers remain `assistant` and `maximum`; no migration. An async operation
   retains the last confirmed mode until a typed response arrives. During
   transition the UI displays a loading state and a call-unavailable reason.
-- A failed-load reply can report Assistant explicitly restored or recovery
+- A failed-load reply can report Maid (wire Assistant) explicitly restored or recovery
   blocked. Blocked means no current active mode is confirmed; both choices are
   unselected, the last confirmed preview is shown as history, ordinary
-  settings are disabled and only explicit Assistant recovery can proceed.
-  The retry must confirm Assistant. Unverified or mismatched results do not
+  settings are disabled and only explicit Maid recovery can proceed.
+  The retry must confirm the wire Assistant mode. Unverified or mismatched results do not
   produce a successful switch. These are all synthetic status/receipt examples.
 - Idle-return duration is a preview preference (5, 10, 15, 30 min or off).
   There is no client-side idle timer or automatic model activation.
@@ -31,7 +32,7 @@ contract rather than the legacy global transport. Core is authoritative for
 active mode, actual model load, voice-call readiness and reason, outstanding
 job identity/checkpoint receipt, transition error and recovery. A transition
 must preserve unfinished conversation/task state, and failed load after voice
-unload must either report verified Assistant restoration or a blocked recovery.
+unload must either report verified Assistant restoration (display Maid) or a blocked recovery.
 Do not infer success from a UI selection or assume the previous model remains
 loaded. Reconcile the current transition/status after resume, lock or transport
 loss; do not retry an uncertain transition blindly. Idle return belongs to Core
