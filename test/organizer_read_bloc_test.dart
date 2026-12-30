@@ -68,6 +68,8 @@ class FakeOrganizerRead implements OrganizerReadRepository {
       >[];
   final details = <OrganizerReadKey>[];
   @override
+  bool get ownershipAvailable => false;
+  @override
   Object? scopeStamp(OrganizerReadScope scope) =>
       scope == personal ? stamp : null;
   @override
@@ -81,6 +83,7 @@ class FakeOrganizerRead implements OrganizerReadRepository {
   Future<OrganizerReadPage> load(
     OrganizerReadScope scope,
     OrganizerReadKind kind, {
+    OrganizerReadOwner? ownerFilter,
     required int? cursor,
     required int limit,
   }) async {
