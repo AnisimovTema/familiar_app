@@ -1,6 +1,10 @@
 import 'package:familiar/shared/presentation/familiar_icon.dart';
+
 import '../../../shared/presentation/familiar_controls.dart';
+
 import 'package:flutter/material.dart';
+
+import 'credits_screen.dart';
 import '../../auth/presentation/auth_security_panel.dart';
 import '../../files/presentation/files_screen.dart';
 import '../../organizer/presentation/organizer_labels.dart';
@@ -209,6 +213,25 @@ class ProfileScreen extends StatelessWidget {
                             orgText(context, 'In development', 'В разработке'),
                           ),
                         ),
+                      const Divider(height: 1, indent: 16, endIndent: 16),
+                      FamiliarTile(
+                        key: const Key('profileCredits'),
+                        title: Text(
+                          orgText(
+                            context,
+                            'Credits and licenses',
+                            'Авторы и лицензии',
+                          ),
+                        ),
+                        trailing: const FamiliarIcon(
+                          FamiliarGlyph.chevronRight,
+                        ),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const CreditsScreen(),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
