@@ -75,6 +75,7 @@ class DemoQuickNotesRepository implements QuickNotesRepository {
     QuickNoteScope scope, {
     required String query,
     required int limit,
+    bool archived = false,
   }) {
     _requireScope(scope);
     if (limit < 1 || limit > 1000 || query.length > 120) {
@@ -86,6 +87,7 @@ class DemoQuickNotesRepository implements QuickNotesRepository {
             .where(
               (note) =>
                   note.scope == scope &&
+                  note.archived == archived &&
                   (needle.isEmpty ||
                       note.title.toLowerCase().contains(needle) ||
                       note.draft.body.toLowerCase().contains(needle)),
@@ -100,6 +102,7 @@ class DemoQuickNotesRepository implements QuickNotesRepository {
       query: query,
       limit: limit,
       total: list.length,
+      archived: archived,
       items: list.take(limit).toList(),
     );
   }
@@ -130,7 +133,15 @@ class DemoQuickNotesRepository implements QuickNotesRepository {
     QuickNoteDraft draft,
   ) {
     final prior = _requireNote(scope, id, expectedRevision);
+    if (prior.archived) {
+      throw const QuickNoteFailure(QuickNoteFailureKind.conflict);
+    }
     draft.validate();
+    if (prior.draft.title == draft.title &&
+        prior.draft.body == draft.body &&
+        prior.draft.format == draft.format) {
+      return prior;
+    }
     final now = _clock().toUtc();
     return _notes[id] = QuickNote(
       id: id,
@@ -143,8 +154,30 @@ class DemoQuickNotesRepository implements QuickNotesRepository {
   }
 
   @override
-  void delete(QuickNoteScope scope, String id, int expectedRevision) {
-    _requireNote(scope, id, expectedRevision);
-    _notes.remove(id);
+  QuickNote archive(QuickNoteScope scope, String id, int expectedRevision) =>
+      _changeArchive(scope, id, expectedRevision, true);
+
+  @override
+  QuickNote restore(QuickNoteScope scope, String id, int expectedRevision) =>
+      _changeArchive(scope, id, expectedRevision, false);
+
+  QuickNote _changeArchive(
+    QuickNoteScope scope,
+    String id,
+    int revision,
+    bool archived,
+  ) {
+    final prior = _requireNote(scope, id, revision);
+    if (prior.archived == archived) return prior;
+    final now = _clock().toUtc();
+    return _notes[id] = QuickNote(
+      id: id,
+      scope: scope,
+      draft: prior.draft,
+      createdAt: prior.createdAt,
+      updatedAt: now.isBefore(prior.updatedAt) ? prior.updatedAt : now,
+      revision: prior.revision + 1,
+      archived: archived,
+    );
   }
 }
