@@ -1,55 +1,154 @@
 import 'package:flutter/material.dart';
 import '../../auth/presentation/auth_security_panel.dart';
+import '../../organizer/presentation/organizer_labels.dart';
+import '../../organizer/presentation/organizer_screen.dart';
+import '../../../shared/presentation/glass_panel.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
-
   @override
   Widget build(BuildContext context) {
-    final ru = Localizations.localeOf(context).languageCode == 'ru';
-    final sections = ru
-        ? [
-            'Цели, задачи и поручения',
-            'Напоминания и события',
-            'Память и развитие',
-            'Журнал действий',
-          ]
-        : [
-            'Goals, tasks and assignments',
-            'Reminders and events',
-            'Memory and development',
-            'Activity log',
-          ];
+    final theme = Theme.of(context);
     return ListView(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       children: [
-        Card(
-          margin: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
-          ),
-          child: ListTile(
-            leading: const CircleAvatar(child: Icon(Icons.person)),
-            title: const Text('Familiar'),
-            subtitle: Text(ru ? 'Демонстрационный режим' : 'Demo mode'),
-          ),
-        ),
-        const SizedBox(height: 8),
-        const AuthSecurityPanel(),
-        const SizedBox(height: 8),
-        Card(
-          margin: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
-          ),
-          child: Column(
-            children: [
-              for (final title in sections)
-                ListTile(
-                  title: Text(title),
-                  subtitle: Text(ru ? 'В разработке' : 'In development'),
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1000),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  orgText(context, 'Profile', 'Профиль'),
+                  style: theme.textTheme.headlineSmall,
                 ),
-            ],
+                const SizedBox(height: 8),
+                GlassPanel(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 30,
+                            backgroundColor:
+                                theme.colorScheme.secondaryContainer,
+                            child: Icon(
+                              Icons.auto_awesome,
+                              color: theme.colorScheme.onSecondaryContainer,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Assistessa',
+                                  style: theme.textTheme.titleLarge,
+                                ),
+                                Text(
+                                  orgText(context, 'Demo mode', 'Демо-режим'),
+                                ),
+                                Text(
+                                  orgText(context, 'Offline', 'Не подключена'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        orgText(context, 'What she is doing', 'Чем занята'),
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      Text(
+                        orgText(
+                          context,
+                          'No real activity, mood or load data available.',
+                          'Нет реальных данных об активности, настроении или нагрузке.',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                GlassPanel(
+                  child: Row(
+                    children: [
+                      const CircleAvatar(child: Icon(Icons.person_outline)),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              orgText(
+                                context,
+                                'Demo user',
+                                'Демо-пользователь',
+                              ),
+                              style: theme.textTheme.titleMedium,
+                            ),
+                            Text(
+                              orgText(
+                                context,
+                                'No personal account connected',
+                                'Личный аккаунт не подключён',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const AuthSecurityPanel(),
+                const SizedBox(height: 8),
+                GlassPanel(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: ListTile(
+                    key: const Key('profileOrganizer'),
+                    leading: const Icon(Icons.checklist_rtl),
+                    title: Text(orgHeading(context)),
+                    subtitle: Text(
+                      orgText(context, 'Local demo', 'Локальное демо'),
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => openOrganizer(context),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                GlassPanel(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Column(
+                    children: [
+                      for (final title in [
+                        orgText(
+                          context,
+                          'Reminders and events',
+                          'Напоминания и события',
+                        ),
+                        orgText(
+                          context,
+                          'Memory and development',
+                          'Память и развитие',
+                        ),
+                        orgText(context, 'Activity log', 'Журнал действий'),
+                      ])
+                        ListTile(
+                          title: Text(title),
+                          subtitle: Text(
+                            orgText(context, 'In development', 'В разработке'),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ],

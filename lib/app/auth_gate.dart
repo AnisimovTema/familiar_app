@@ -8,6 +8,8 @@ import '../features/chat/domain/chat_repository.dart';
 import '../features/chat/presentation/chat_bloc.dart';
 import '../features/home/domain/home_feed.dart';
 import '../features/home/presentation/home_bloc.dart';
+import '../features/organizer/data/demo_organizer_repository.dart';
+import '../features/organizer/presentation/organizer_bloc.dart';
 
 class AuthGate extends StatefulWidget {
   const AuthGate({
@@ -84,6 +86,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
             AuthStage.unlocked => widget.unlockedChild,
           };
           if (session == null) return page;
+          final russian = Localizations.localeOf(context).languageCode == 'ru';
           // The unlocked content isn't mounted/rendered while locked. The demo
           // chat state is retained only inside the same session scope, and is
           // disposed on sign-out. Real transport is not connected here.
@@ -91,6 +94,11 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
             key: ValueKey(session.id),
             providers: [
               BlocProvider(create: (_) => ChatBloc(widget.repository)),
+              BlocProvider(
+                create: (_) =>
+                    OrganizerBloc(DemoOrganizerRepository(russian: russian))
+                      ..add(const OrganizerStarted()),
+              ),
               BlocProvider(
                 create: (_) =>
                     HomeBloc(widget.homeFeedRepository)
