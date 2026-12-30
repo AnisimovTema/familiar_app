@@ -29,7 +29,7 @@ class ProfileScreen extends StatelessWidget {
           ),
           child: ListTile(
             leading: const CircleAvatar(child: Icon(Icons.person)),
-            title: const Text('Assistessa'),
+            title: const Text('Familiar'),
             subtitle: Text(ru ? 'Демонстрационный режим' : 'Demo mode'),
           ),
         ),

@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:assistessa_app/app/app.dart';
-import 'package:assistessa_app/features/chat/data/demo_chat_repository.dart';
+import 'package:familiar/app/app.dart';
+import 'package:familiar/features/chat/data/demo_chat_repository.dart';
 
 void main() {
   testWidgets('send and receive demo text, retain conversation across tabs', (
     tester,
   ) async {
-    await tester.pumpWidget(AssistessaApp(repository: DemoChatRepository()));
+    await tester.pumpWidget(FamiliarApp(repository: DemoChatRepository()));
     await tester.enterText(find.byKey(const Key('chatInput')), 'Hello');
     await tester.tap(find.byKey(const Key('chatSend')));
     await tester.pump();

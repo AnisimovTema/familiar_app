@@ -7,14 +7,14 @@ import '../features/chat/presentation/chat_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
 
-class AssistessaApp extends StatelessWidget {
-  const AssistessaApp({required this.repository, super.key});
+class FamiliarApp extends StatelessWidget {
+  const FamiliarApp({required this.repository, super.key});
   final ChatRepository repository;
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Assistessa',
+      title: 'Familiar',
       theme: ThemeData(
         colorSchemeSeed: const Color(0xFF586D5B),
         useMaterial3: true,

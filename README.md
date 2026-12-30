@@ -1,6 +1,6 @@
-# Assistessa client — working name
+# Familiar client
 
-Private Flutter client, Android / iOS. Product naming and permanent application IDs are pending the owner's decision. No production service, credentials, personal memory, or API key is bundled.
+Private Flutter client, Android / iOS. Product name Familiar and permanent Android/iOS ID tech.restoreinternet.familiar are approved. No production service, credentials, personal memory, or API key is bundled.
 
 ## Architecture
 - Feature-first; feature-local domain, data, and presentation layers.
@@ -10,4 +10,4 @@ Private Flutter client, Android / iOS. Product naming and permanent application 
 - Core remains the only source of truth for proposals and confirmations. Do not equate voice identity with authorization or auto-execute draft skills.
 
 ## Development
-Use FVM Flutter 3.47.5 (locally verified). Run `flutter pub get`, `flutter analyze`, and `flutter test`. Native runners are deliberately pending final product name and bundle IDs. Work on feature branches; review/merge through PR.
+Use FVM Flutter 3.47.5 (locally verified). Run `flutter pub get`, `flutter analyze`, and `flutter test`. Android and iOS runner templates are present. Android debug build requires a configured SDK; iOS build/signing requires macOS and Xcode. Work on feature branches; review/merge through PR.

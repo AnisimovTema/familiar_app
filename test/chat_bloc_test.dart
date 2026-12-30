@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:assistessa_app/features/chat/domain/chat_repository.dart';
-import 'package:assistessa_app/features/chat/presentation/chat_bloc.dart';
+import 'package:familiar/features/chat/domain/chat_repository.dart';
+import 'package:familiar/features/chat/presentation/chat_bloc.dart';
 
 class _Repository implements ChatRepository {
   @override
