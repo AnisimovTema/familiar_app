@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../auth/presentation/auth_security_panel.dart';
 import '../../organizer/presentation/organizer_labels.dart';
 import '../../organizer/presentation/organizer_screen.dart';
+import '../../schedule/presentation/schedule_labels.dart';
+import '../../schedule/presentation/schedule_screen.dart';
 import '../../../shared/presentation/glass_panel.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -123,14 +125,23 @@ class ProfileScreen extends StatelessWidget {
                 const SizedBox(height: 8),
                 GlassPanel(
                   padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: ListTile(
+                    key: const Key('profileSchedule'),
+                    leading: const Icon(Icons.event_note_outlined),
+                    title: Text(scheduleHeading(context)),
+                    subtitle: Text(
+                      scheduleText(context, 'Local demo', 'Локальное демо'),
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => openSchedule(context),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                GlassPanel(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Column(
                     children: [
                       for (final title in [
-                        orgText(
-                          context,
-                          'Reminders and events',
-                          'Напоминания и события',
-                        ),
                         orgText(
                           context,
                           'Memory and development',
