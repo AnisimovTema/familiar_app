@@ -1,3 +1,6 @@
+import '../../../shared/presentation/familiar_progress.dart';
+import '../../../shared/presentation/familiar_fields.dart';
+import '../../../shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -9,7 +12,7 @@ class AuthCheckingScreen extends StatelessWidget {
   const AuthCheckingScreen({super.key});
   @override
   Widget build(BuildContext context) =>
-      const Scaffold(body: Center(child: CircularProgressIndicator()));
+      const Scaffold(body: Center(child: FamiliarCircularProgress()));
 }
 
 class AuthSignInScreen extends StatefulWidget {
@@ -82,7 +85,7 @@ class _AuthSignInScreenState extends State<AuthSignInScreen> {
               key: _form,
               child: Column(
                 children: [
-                  TextFormField(
+                  FamiliarFormField(
                     key: const Key('authUsername'),
                     controller: _username,
                     readOnly: state.busy,
@@ -101,7 +104,7 @@ class _AuthSignInScreenState extends State<AuthSignInScreen> {
                         : null,
                   ),
                   const SizedBox(height: 12),
-                  TextFormField(
+                  FamiliarFormField(
                     key: const Key('authPassword'),
                     controller: _password,
                     readOnly: state.busy,
@@ -122,7 +125,7 @@ class _AuthSignInScreenState extends State<AuthSignInScreen> {
                   const SizedBox(height: 14),
                   SizedBox(
                     width: double.infinity,
-                    child: FilledButton(
+                    child: FamiliarFilledButton(
                       key: const Key('authSubmit'),
                       onPressed: state.busy ? null : _signIn,
                       child: Text(
@@ -137,7 +140,7 @@ class _AuthSignInScreenState extends State<AuthSignInScreen> {
             ),
           ),
         if (demoReset)
-          FilledButton(
+          FamiliarFilledButton(
             key: const Key('authDemoReauth'),
             onPressed: state.busy
                 ? null
@@ -147,7 +150,7 @@ class _AuthSignInScreenState extends State<AuthSignInScreen> {
             ),
           ),
         if (!reset)
-          OutlinedButton(
+          FamiliarOutlinedButton(
             key: const Key('authDemoEntry'),
             onPressed: state.busy
                 ? null
@@ -155,14 +158,14 @@ class _AuthSignInScreenState extends State<AuthSignInScreen> {
             child: Text(ru ? 'Открыть демо' : 'Enter demo'),
           ),
         if (reset)
-          TextButton(
+          FamiliarTextButton(
             key: const Key('authResetCancel'),
             onPressed: state.busy
                 ? null
                 : () => bloc.add(const AuthResetCancelled()),
             child: Text(ru ? 'Отмена' : 'Cancel'),
           ),
-        if (state.busy) const LinearProgressIndicator(),
+        if (state.busy) const FamiliarLinearProgress(),
         if (state.issue != null) AuthIssueText(issue: state.issue!),
       ],
     );
@@ -221,7 +224,7 @@ class _AuthPinScreenState extends State<AuthPinScreen> {
         if (!locked || state.configuration.hasPin)
           Form(
             key: _form,
-            child: TextFormField(
+            child: FamiliarFormField(
               key: const Key('authPin'),
               controller: _controller,
               keyboardType: TextInputType.number,
@@ -246,7 +249,7 @@ class _AuthPinScreenState extends State<AuthPinScreen> {
             ),
           ),
         if (!locked || state.configuration.hasPin)
-          FilledButton(
+          FamiliarFilledButton(
             key: const Key('authPinSubmit'),
             onPressed: state.busy ? null : _submit,
             child: Text(
@@ -272,7 +275,7 @@ class _AuthPinScreenState extends State<AuthPinScreen> {
         if (locked &&
             state.canUseDemoBiometrics &&
             state.configuration.biometricEnabled)
-          OutlinedButton(
+          FamiliarOutlinedButton(
             key: const Key('authBiometricUnlock'),
             onPressed: state.busy || retryAt != null
                 ? null
@@ -280,7 +283,7 @@ class _AuthPinScreenState extends State<AuthPinScreen> {
             child: Text(ru ? 'Демо-биометрия' : 'Demo biometrics'),
           ),
         if (locked && state.configuration.hasPin)
-          TextButton(
+          FamiliarTextButton(
             key: const Key('authResetPin'),
             onPressed: state.busy
                 ? null
@@ -288,7 +291,7 @@ class _AuthPinScreenState extends State<AuthPinScreen> {
             child: Text(ru ? 'Забыли PIN?' : 'Forgot PIN?'),
           ),
         if (confirming)
-          TextButton(
+          FamiliarTextButton(
             key: const Key('authPinBack'),
             onPressed: state.busy
                 ? null
@@ -296,7 +299,7 @@ class _AuthPinScreenState extends State<AuthPinScreen> {
             child: Text(ru ? 'Назад' : 'Back'),
           ),
         if (!locked && !confirming && isDemo && !state.configuration.hasPin)
-          OutlinedButton(
+          FamiliarOutlinedButton(
             key: const Key('authSkipDemoPin'),
             onPressed: state.busy
                 ? null
@@ -305,14 +308,14 @@ class _AuthPinScreenState extends State<AuthPinScreen> {
               ru ? 'Продолжить демо без PIN' : 'Continue demo without PIN',
             ),
           ),
-        TextButton(
+        FamiliarTextButton(
           key: const Key('authSignOut'),
           onPressed: state.busy
               ? null
               : () => bloc.add(const AuthSignOutRequested()),
           child: Text(ru ? 'Выйти' : 'Sign out'),
         ),
-        if (state.busy) const LinearProgressIndicator(),
+        if (state.busy) const FamiliarLinearProgress(),
         if (state.issue != null) AuthIssueText(issue: state.issue!),
       ],
     );
@@ -420,7 +423,7 @@ class _AuthLayout extends StatelessWidget {
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 420),
-                    child: Card(
+                    child: FamiliarCard(
                       child: Padding(
                         padding: const EdgeInsets.all(24),
                         child: Column(

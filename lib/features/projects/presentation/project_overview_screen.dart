@@ -1,3 +1,5 @@
+import '../../../shared/presentation/familiar_progress.dart';
+import '../../../shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -49,7 +51,7 @@ class ProjectOverviewScreen extends StatelessWidget {
               key: const Key('projectProgressLabel'),
             ),
             const SizedBox(height: 8),
-            LinearProgressIndicator(
+            FamiliarLinearProgress(
               key: const Key('projectProgress'),
               value: project.progress,
               semanticsLabel: ru ? 'Прогресс по этапам' : 'Step progress',
@@ -97,7 +99,7 @@ class ProjectOverviewScreen extends StatelessWidget {
               style: theme.textTheme.labelMedium,
             ),
             for (final fact in project.context)
-              ListTile(
+              FamiliarTile(
                 key: Key('projectFact:${fact.id}'),
                 contentPadding: EdgeInsets.zero,
                 title: Text(fact.text),
@@ -116,7 +118,7 @@ class ProjectOverviewScreen extends StatelessWidget {
               style: theme.textTheme.labelMedium,
             ),
             if (onOpenFiles != null)
-              ListTile(
+              FamiliarTile(
                 key: const Key('projectOpenFiles'),
                 leading: const Icon(Icons.folder_outlined),
                 title: Text(ru ? 'Открыть демо-файлы' : 'Open demo files'),
@@ -125,7 +127,7 @@ class ProjectOverviewScreen extends StatelessWidget {
                 onTap: onOpenFiles,
               ),
             for (final file in project.files)
-              ListTile(
+              FamiliarTile(
                 key: Key('projectFile:${file.id}'),
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.description_outlined),
@@ -138,7 +140,7 @@ class ProjectOverviewScreen extends StatelessWidget {
           title: ru ? 'Чаты проекта' : 'Project chats',
           children: [
             for (final chat in chats)
-              ListTile(
+              FamiliarTile(
                 key: Key('projectChat:${chat.id}'),
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.chat_bubble_outline),

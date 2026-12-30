@@ -1,3 +1,4 @@
+import '../../../shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -49,7 +50,7 @@ class WorkspaceDrawer extends StatelessWidget {
                           ),
                         ),
                       ),
-                      IconButton(
+                      FamiliarIconButton(
                         key: const Key('workspaceClose'),
                         tooltip: ru ? 'Закрыть меню' : 'Close menu',
                         icon: const Icon(Icons.close),
@@ -104,7 +105,7 @@ class WorkspaceDrawer extends StatelessWidget {
                                     Row(
                                       children: [
                                         Expanded(
-                                          child: ListTile(
+                                          child: FamiliarTile(
                                             key: Key(
                                               'workspaceProject:${project.id}',
                                             ),
@@ -123,7 +124,7 @@ class WorkspaceDrawer extends StatelessWidget {
                                                 onOpenProject(project.id),
                                           ),
                                         ),
-                                        IconButton(
+                                        FamiliarIconButton(
                                           key: Key(
                                             'workspaceToggle:${project.id}',
                                           ),
@@ -213,7 +214,7 @@ class _ChatRow extends StatelessWidget {
   final bool selected, inset;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => ListTile(
+  Widget build(BuildContext context) => FamiliarTile(
     key: Key('workspaceChat:${chat.id}'),
     contentPadding: EdgeInsets.only(left: inset ? 16 : 8, right: 8),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -242,7 +243,7 @@ class _NotesRow extends StatelessWidget {
   final VoidCallback onTap;
   final bool inset;
   @override
-  Widget build(BuildContext context) => ListTile(
+  Widget build(BuildContext context) => FamiliarTile(
     key: Key('workspaceNotes:${scope.key}'),
     contentPadding: EdgeInsets.only(left: inset ? 16 : 8, right: 8),
     leading: const Icon(Icons.sticky_note_2_outlined),

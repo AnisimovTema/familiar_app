@@ -1,3 +1,4 @@
+import '../../../shared/presentation/familiar_controls.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
@@ -40,7 +41,7 @@ class _KnowledgeGraphScreenState extends State<KnowledgeGraphScreen> {
           const SizedBox(height: 8),
           if (state.failed) const MemoryFailureNotice(),
           if (graph == null)
-            OutlinedButton(
+            FamiliarOutlinedButton(
               key: const Key('memoryGraphRetry'),
               onPressed: () =>
                   context.read<MemoryBloc>().add(const MemoryGraphRequested()),
@@ -129,7 +130,7 @@ class _KnowledgeGraphScreenState extends State<KnowledgeGraphScreen> {
                       ),
                     ),
                     for (final linked in selected.related)
-                      TextButton(
+                      FamiliarTextButton(
                         key: Key('memoryGraphRelated:${linked.record.id}'),
                         onPressed: () => context.read<MemoryBloc>().add(
                           MemoryNodeSelected(linked.record.id),
@@ -138,7 +139,7 @@ class _KnowledgeGraphScreenState extends State<KnowledgeGraphScreen> {
                           '${linked.record.fact} · ${memoryRelation(context, linked.relation)}',
                         ),
                       ),
-                    OutlinedButton(
+                    FamiliarOutlinedButton(
                       key: const Key('memoryGraphOpenFact'),
                       onPressed: () =>
                           openMemoryDetail(context, selected.record.id),
@@ -154,7 +155,7 @@ class _KnowledgeGraphScreenState extends State<KnowledgeGraphScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  TextButton.icon(
+                  FamiliarTextButton.icon(
                     key: const Key('memoryGraphListToggle'),
                     icon: Icon(_showTextList ? Icons.expand_less : Icons.list),
                     label: Text(
@@ -175,7 +176,7 @@ class _KnowledgeGraphScreenState extends State<KnowledgeGraphScreen> {
                   ),
                   if (_showTextList)
                     for (final node in graph.nodes)
-                      ListTile(
+                      FamiliarTile(
                         key: Key('memoryGraphNode:${node.id}'),
                         contentPadding: EdgeInsets.zero,
                         title: Text(node.label),
@@ -212,31 +213,31 @@ class _GraphControls extends StatelessWidget {
       spacing: 4,
       runSpacing: 4,
       children: [
-        IconButton(
+        FamiliarIconButton(
           key: const Key('graphRotateLeft'),
           tooltip: memoryText(context, 'Rotate left', 'Повернуть влево'),
           onPressed: () => change(camera.rotate(-.25, 0)),
           icon: const Icon(Icons.rotate_left),
         ),
-        IconButton(
+        FamiliarIconButton(
           key: const Key('graphRotateRight'),
           tooltip: memoryText(context, 'Rotate right', 'Повернуть вправо'),
           onPressed: () => change(camera.rotate(.25, 0)),
           icon: const Icon(Icons.rotate_right),
         ),
-        IconButton(
+        FamiliarIconButton(
           key: const Key('graphRotateUp'),
           tooltip: memoryText(context, 'Tilt up', 'Наклонить вверх'),
           onPressed: () => change(camera.rotate(0, -.2)),
           icon: const Icon(Icons.keyboard_arrow_up),
         ),
-        IconButton(
+        FamiliarIconButton(
           key: const Key('graphRotateDown'),
           tooltip: memoryText(context, 'Tilt down', 'Наклонить вниз'),
           onPressed: () => change(camera.rotate(0, .2)),
           icon: const Icon(Icons.keyboard_arrow_down),
         ),
-        IconButton(
+        FamiliarIconButton(
           key: const Key('graphZoomOut'),
           tooltip: memoryText(context, 'Zoom out', 'Отдалить'),
           onPressed: camera.zoom <= GraphCamera.minZoom
@@ -244,7 +245,7 @@ class _GraphControls extends StatelessWidget {
               : () => change(camera.withZoom(camera.zoom - .2)),
           icon: const Icon(Icons.remove),
         ),
-        IconButton(
+        FamiliarIconButton(
           key: const Key('graphZoomIn'),
           tooltip: memoryText(context, 'Zoom in', 'Приблизить'),
           onPressed: camera.zoom >= GraphCamera.maxZoom
@@ -252,7 +253,7 @@ class _GraphControls extends StatelessWidget {
               : () => change(camera.withZoom(camera.zoom + .2)),
           icon: const Icon(Icons.add),
         ),
-        IconButton(
+        FamiliarIconButton(
           key: const Key('graphReset'),
           tooltip: memoryText(context, 'Reset view', 'Сбросить вид'),
           onPressed: () => change(const GraphCamera()),

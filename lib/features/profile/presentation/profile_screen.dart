@@ -1,3 +1,4 @@
+import '../../../shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
 import '../../auth/presentation/auth_security_panel.dart';
 import '../../files/presentation/files_screen.dart';
@@ -131,7 +132,7 @@ class ProfileScreen extends StatelessWidget {
                   padding: EdgeInsets.zero,
                   child: Column(
                     children: [
-                      ListTile(
+                      FamiliarTile(
                         key: const Key('profileFiles'),
                         leading: const Icon(Icons.folder_outlined),
                         title: Text(fileText(context, 'Files', 'Файлы')),
@@ -142,7 +143,7 @@ class ProfileScreen extends StatelessWidget {
                         onTap: () => openFiles(context),
                       ),
                       const Divider(height: 1, indent: 16, endIndent: 16),
-                      ListTile(
+                      FamiliarTile(
                         key: const Key('profileOrganizer'),
                         leading: const Icon(Icons.checklist_rtl),
                         title: Text(orgHeading(context)),
@@ -153,7 +154,7 @@ class ProfileScreen extends StatelessWidget {
                         onTap: () => openOrganizer(context),
                       ),
                       const Divider(height: 1, indent: 16, endIndent: 16),
-                      ListTile(
+                      FamiliarTile(
                         key: const Key('profileSchedule'),
                         leading: const Icon(Icons.event_note_outlined),
                         title: Text(scheduleHeading(context)),
@@ -164,7 +165,7 @@ class ProfileScreen extends StatelessWidget {
                         onTap: () => openSchedule(context),
                       ),
                       const Divider(height: 1, indent: 16, endIndent: 16),
-                      ListTile(
+                      FamiliarTile(
                         key: const Key('profileMemory'),
                         leading: const Icon(Icons.psychology_outlined),
                         title: Text(memoryHeading(context)),
@@ -185,7 +186,7 @@ class ProfileScreen extends StatelessWidget {
                       for (final title in [
                         orgText(context, 'Activity log', 'Журнал действий'),
                       ])
-                        ListTile(
+                        FamiliarTile(
                           title: Text(title),
                           subtitle: Text(
                             orgText(context, 'In development', 'В разработке'),

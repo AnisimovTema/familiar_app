@@ -1,3 +1,5 @@
+import '../../../shared/presentation/familiar_fields.dart';
+import '../../../shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/services.dart';
@@ -139,7 +141,7 @@ class _FileBrowserState extends State<FileBrowser> {
                 spacing: 8,
                 runSpacing: 4,
                 children: [
-                  ChoiceChip(
+                  FamiliarChoiceChip(
                     key: const Key('filesPersonal'),
                     label: Text(
                       fileText(
@@ -152,7 +154,7 @@ class _FileBrowserState extends State<FileBrowser> {
                     onSelected: (_) =>
                         _navigate(scope: const FileScope.personal()),
                   ),
-                  ChoiceChip(
+                  FamiliarChoiceChip(
                     key: const Key('filesAssistant'),
                     label: Text(
                       fileText(context, 'Assistessa files', 'Файлы Ассистессы'),
@@ -173,14 +175,14 @@ class _FileBrowserState extends State<FileBrowser> {
                   spacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    TextButton(
+                    FamiliarTextButton(
                       key: const Key('filesRoot'),
                       onPressed: () => _navigate(depth: 0),
                       child: Text(_scopeLabel(context)),
                     ),
                     for (var index = 0; index < _folders.length; index++) ...[
                       const Icon(Icons.chevron_right, size: 16),
-                      TextButton(
+                      FamiliarTextButton(
                         key: Key('filesCrumb:$index'),
                         onPressed: () => _navigate(depth: index + 1),
                         child: Text(_folders[index].name),
@@ -188,7 +190,7 @@ class _FileBrowserState extends State<FileBrowser> {
                     ],
                   ],
                 ),
-                TextField(
+                FamiliarTextField(
                   key: const Key('filesSearch'),
                   controller: _search,
                   maxLength: 120,
@@ -238,7 +240,7 @@ class _FileBrowserState extends State<FileBrowser> {
                 padding: const EdgeInsets.only(top: 8),
                 child: GlassPanel(
                   padding: EdgeInsets.zero,
-                  child: ListTile(
+                  child: FamiliarTile(
                     key: Key('fileRow:${file.id}'),
                     leading: Icon(switch (file.kind) {
                       FileKind.folder => Icons.folder_outlined,
@@ -275,7 +277,7 @@ class _FileBrowserState extends State<FileBrowser> {
                 ),
               ),
             if (page.items.length < page.total)
-              TextButton(
+              FamiliarTextButton(
                 key: const Key('filesMore'),
                 onPressed: () => setState(() => _limit += 20),
                 child: Text(fileText(context, 'Show more', 'Показать больше')),
@@ -378,7 +380,7 @@ class _FileContentState extends State<_FileContent> {
       _confirming = true;
       final confirmed = await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => FamiliarDialog(
           title: Text(
             fileText(
               context,
@@ -387,13 +389,13 @@ class _FileContentState extends State<_FileContent> {
             ),
           ),
           actions: [
-            TextButton(
+            FamiliarTextButton(
               onPressed: () => Navigator.pop(context, false),
               child: Text(
                 fileText(context, 'Keep editing', 'Продолжить редактирование'),
               ),
             ),
-            FilledButton(
+            FamiliarFilledButton(
               key: const Key('fileDiscardConfirm'),
               onPressed: () => Navigator.pop(context, true),
               child: Text(fileText(context, 'Discard', 'Отменить')),
@@ -421,7 +423,7 @@ class _FileContentState extends State<_FileContent> {
     child: GlassFeaturePage(
       title: _file.name,
       trailing: _file.editable
-          ? TextButton(
+          ? FamiliarTextButton(
               key: Key(_editing ? 'fileSave' : 'fileEdit'),
               onPressed: _editing
                   ? (_dirty ? _save : null)
@@ -461,7 +463,7 @@ class _FileContentState extends State<_FileContent> {
                     ),
                     key: const Key('fileDirty'),
                   ),
-                TextField(
+                FamiliarTextField(
                   key: const Key('fileBody'),
                   controller: _controller,
                   readOnly: !_editing,
@@ -476,7 +478,7 @@ class _FileContentState extends State<_FileContent> {
                   decoration: const InputDecoration(border: InputBorder.none),
                 ),
                 if (_editing)
-                  TextButton(
+                  FamiliarTextButton(
                     key: const Key('fileDiscard'),
                     onPressed: _discard,
                     child: Text(

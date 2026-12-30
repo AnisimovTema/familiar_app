@@ -1,3 +1,4 @@
+import 'familiar_controls.dart';
 import 'package:flutter/material.dart';
 
 /// Shared full-screen presentation for feature pages on the porcelain/sakura
@@ -44,7 +45,7 @@ class GlassFeaturePage extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
                 child: Row(
                   children: [
-                    IconButton(
+                    FamiliarIconButton(
                       tooltip: MaterialLocalizations.of(
                         context,
                       ).backButtonTooltip,

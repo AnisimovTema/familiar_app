@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_progress.dart';
 import 'package:familiar/app/app.dart';
 import 'package:familiar/features/chat/data/demo_chat_repository.dart';
 import 'package:familiar/features/projects/presentation/project_overview_screen.dart';
@@ -88,7 +89,7 @@ void main() {
       expect(find.byType(ProjectOverviewScreen), findsOneWidget);
       expect(find.text('2 of 3 steps'), findsOneWidget);
       expect(
-        tester.widget<LinearProgressIndicator>(key('projectProgress')).value,
+        tester.widget<FamiliarLinearProgress>(key('projectProgress')).value,
         closeTo(2 / 3, .0001),
       );
       expect(key('projectFact:demo-library-fact-1'), findsOneWidget);

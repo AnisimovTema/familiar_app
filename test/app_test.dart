@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:familiar/app/app.dart';
@@ -49,8 +50,8 @@ void main() {
       await tester.tap(button);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
-      final approve = find.widgetWithText(FilledButton, 'Approve');
-      final reject = find.widgetWithText(OutlinedButton, 'Reject');
+      final approve = find.widgetWithText(FamiliarFilledButton, 'Approve');
+      final reject = find.widgetWithText(FamiliarOutlinedButton, 'Reject');
       expect(approve, findsOneWidget);
       expect(reject, findsOneWidget);
       expect(find.text('Demo: approved'), findsNothing);
@@ -60,7 +61,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(approve);
       await tester.pump();
-      expect(tester.widget<FilledButton>(approve).onPressed, isNull);
+      expect(tester.widget<FamiliarFilledButton>(approve).onPressed, isNull);
       await tester.pump(const Duration(milliseconds: 250));
       expect(find.text('Demo: approved'), findsOneWidget);
       expect(approve, findsNothing);
@@ -69,7 +70,10 @@ void main() {
       await tester.tap(button);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
-      final secondReject = find.widgetWithText(OutlinedButton, 'Reject');
+      final secondReject = find.widgetWithText(
+        FamiliarOutlinedButton,
+        'Reject',
+      );
       await tester.ensureVisible(secondReject);
       await tester.pumpAndSettle();
       await tester.tap(secondReject);

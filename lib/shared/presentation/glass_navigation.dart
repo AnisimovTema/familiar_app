@@ -1,3 +1,4 @@
+import 'familiar_controls.dart';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -38,9 +39,6 @@ class GlassNavigation extends StatelessWidget {
     final scheme = theme.colorScheme;
     final contrast = MediaQuery.highContrastOf(context);
     final rail = axis == Axis.vertical;
-    final duration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 150);
     final radius = BorderRadius.circular(rail ? 26 : 30);
     final glassColor = dark ? const Color(0xFF35303B) : const Color(0xFFFFFAF7);
     final tabs = List<Widget>.generate(destinations.length, (index) {
@@ -48,7 +46,6 @@ class GlassNavigation extends StatelessWidget {
         key: Key('nav:${destinations[index].id}'),
         destination: destinations[index],
         selected: index == selectedIndex,
-        duration: duration,
         onTap: () {
           if (index == selectedIndex) return;
           HapticFeedback.selectionClick();
@@ -109,87 +106,51 @@ class GlassNavigation extends StatelessWidget {
   }
 }
 
-class _GlassTab extends StatefulWidget {
+class _GlassTab extends StatelessWidget {
   const _GlassTab({
     required this.destination,
     required this.selected,
-    required this.duration,
     required this.onTap,
     super.key,
   });
   final GlassDestination destination;
   final bool selected;
-  final Duration duration;
   final VoidCallback onTap;
-  @override
-  State<_GlassTab> createState() => _GlassTabState();
-}
-
-class _GlassTabState extends State<_GlassTab> {
-  bool focused = false;
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final foreground = widget.selected
+    final foreground = selected
         ? scheme.onSecondaryContainer
         : scheme.onSurfaceVariant;
-    final radius = BorderRadius.circular(22);
-    return Semantics(
-      button: true,
-      selected: widget.selected,
-      label: widget.destination.label,
-      onTap: widget.onTap,
-      excludeSemantics: true,
-      child: Tooltip(
-        message: widget.destination.label,
-        excludeFromSemantics: true,
-        child: InkWell(
-          onTap: widget.onTap,
-          borderRadius: radius,
-          onFocusChange: (value) => setState(() => focused = value),
-          child: AnimatedContainer(
-            duration: widget.duration,
-            curve: Curves.easeOut,
-            constraints: const BoxConstraints(minHeight: 52, minWidth: 48),
-            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 3),
-            decoration: BoxDecoration(
-              color: widget.selected
-                  ? scheme.secondaryContainer
-                  : Colors.transparent,
-              borderRadius: radius,
-              border: Border.all(
-                color: focused ? scheme.primary : Colors.transparent,
-                width: 2,
-              ),
-            ),
-            alignment: Alignment.center,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  widget.selected
-                      ? widget.destination.selectedIcon
-                      : widget.destination.icon,
-                  color: foreground,
-                  size: 23,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  widget.destination.label,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: foreground,
-                    fontWeight: widget.selected
-                        ? FontWeight.w600
-                        : FontWeight.w500,
-                    letterSpacing: 0,
-                  ),
-                ),
-              ],
+    return FamiliarPressable(
+      onPressed: onTap,
+      tooltip: destination.label,
+      selected: selected,
+      fill: selected ? scheme.secondaryContainer : Colors.transparent,
+      foreground: foreground,
+      radius: 22,
+      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 3),
+      minimumSize: const Size(48, 52),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            selected ? destination.selectedIcon : destination.icon,
+            color: foreground,
+            size: 23,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            destination.label,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: foreground,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+              letterSpacing: 0,
             ),
           ),
-        ),
+        ],
       ),
     );
   }

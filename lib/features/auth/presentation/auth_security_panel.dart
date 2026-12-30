@@ -1,3 +1,4 @@
+import '../../../shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -13,11 +14,11 @@ class AuthSecurityPanel extends StatelessWidget {
     return BlocBuilder<AuthBloc, AuthState>(
       builder: (context, state) {
         final bloc = context.read<AuthBloc>();
-        return Card(
+        return FamiliarCard(
           margin: EdgeInsets.zero,
           child: Column(
             children: [
-              ListTile(
+              FamiliarTile(
                 leading: const Icon(Icons.lock_outline),
                 title: Text(ru ? 'Защита приложения' : 'App protection'),
                 subtitle: Text(
@@ -27,7 +28,7 @@ class AuthSecurityPanel extends StatelessWidget {
                 ),
               ),
               if (state.configuration.hasPin)
-                ListTile(
+                FamiliarTile(
                   key: const Key('authLockNow'),
                   title: Text(ru ? 'Заблокировать' : 'Lock now'),
                   enabled: !state.busy,
@@ -36,7 +37,7 @@ class AuthSecurityPanel extends StatelessWidget {
                       : () => bloc.add(const AuthLockRequested()),
                 )
               else
-                ListTile(
+                FamiliarTile(
                   key: const Key('authSetPin'),
                   title: Text(ru ? 'Создать демо PIN' : 'Set demo PIN'),
                   enabled: !state.busy,
@@ -45,7 +46,7 @@ class AuthSecurityPanel extends StatelessWidget {
                       : () => bloc.add(const AuthSetPinRequested()),
                 ),
               if (state.canUseDemoBiometrics)
-                SwitchListTile(
+                FamiliarSwitchTile(
                   key: const Key('authBiometricEnable'),
                   title: Text(ru ? 'Демо-биометрия' : 'Demo biometrics'),
                   subtitle: Text(
@@ -57,7 +58,7 @@ class AuthSecurityPanel extends StatelessWidget {
                       : (enabled) => bloc.add(AuthBiometricsChanged(enabled)),
                 )
               else
-                ListTile(
+                FamiliarTile(
                   title: Text(
                     ru ? 'Биометрия недоступна' : 'Biometrics unavailable',
                   ),
@@ -72,7 +73,7 @@ class AuthSecurityPanel extends StatelessWidget {
                   padding: const EdgeInsets.all(8),
                   child: AuthIssueText(issue: state.issue!),
                 ),
-              ListTile(
+              FamiliarTile(
                 key: const Key('authProfileSignOut'),
                 title: Text(ru ? 'Выйти' : 'Sign out'),
                 enabled: !state.busy,

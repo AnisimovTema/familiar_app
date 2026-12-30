@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_controls.dart';
 import 'package:familiar/app/app.dart';
 import 'package:familiar/features/chat/data/demo_chat_repository.dart';
 import 'package:familiar/features/exact_plan/data/demo_exact_plan_factory.dart';
@@ -82,7 +83,7 @@ void main() {
       await tester.tap(key('demoProposal'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
-      final reject = find.widgetWithText(OutlinedButton, 'Reject');
+      final reject = find.widgetWithText(FamiliarOutlinedButton, 'Reject');
       await tester.ensureVisible(reject);
       await tester.pumpAndSettle();
       await tester.tap(reject);

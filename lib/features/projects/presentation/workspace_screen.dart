@@ -1,3 +1,4 @@
+import '../../../shared/presentation/familiar_controls.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -173,7 +174,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                   } on ExactPlanFailure {
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
+                        FamiliarSnackBar(
                           content: Text(
                             ru
                                 ? 'Демо-план недоступен'
@@ -191,7 +192,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                   chatId: active.id,
                   active: widget.active && !_drawerOpen && !_overlayOpen,
                 ),
-                leading: IconButton(
+                leading: FamiliarIconButton(
                   key: const Key('workspaceOpen'),
                   tooltip: ru ? 'Открыть список чатов' : 'Open conversations',
                   icon: const Icon(Icons.menu),

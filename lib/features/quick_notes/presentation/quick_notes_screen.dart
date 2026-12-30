@@ -1,3 +1,5 @@
+import '../../../shared/presentation/familiar_fields.dart';
+import '../../../shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -62,16 +64,16 @@ class _QuickNotesScreenState extends State<QuickNotesScreen> {
     final ru = notesRu(context);
     final approved = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => FamiliarDialog(
         title: Text(ru ? 'Удалить заметку?' : 'Delete note?'),
         content: Text(note.title),
         actions: [
-          TextButton(
+          FamiliarTextButton(
             key: const Key('noteDeleteCancel'),
             onPressed: () => Navigator.pop(context, false),
             child: Text(ru ? 'Отмена' : 'Cancel'),
           ),
-          FilledButton(
+          FamiliarFilledButton(
             key: const Key('noteDeleteConfirm'),
             onPressed: () => Navigator.pop(context, true),
             child: Text(ru ? 'Удалить' : 'Delete'),
@@ -112,13 +114,13 @@ class _QuickNotesScreenState extends State<QuickNotesScreen> {
             : noteFailure(result.failure, ru);
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text(text)));
+        ).showSnackBar(FamiliarSnackBar(content: Text(text)));
       },
       builder: (context, state) {
         final page = state.page(widget.scope);
         return GlassFeaturePage(
           title: ru ? 'Быстрые заметки' : 'Quick notes',
-          trailing: IconButton(
+          trailing: FamiliarIconButton(
             key: const Key('noteCreate'),
             tooltip: ru ? 'Новая заметка' : 'New note',
             onPressed: _openEditor,
@@ -139,7 +141,7 @@ class _QuickNotesScreenState extends State<QuickNotesScreen> {
             const SizedBox(height: 8),
             GlassPanel(
               padding: const EdgeInsets.all(8),
-              child: TextField(
+              child: FamiliarTextField(
                 key: const Key('notesSearch'),
                 controller: _search,
                 maxLength: 120,
@@ -147,7 +149,7 @@ class _QuickNotesScreenState extends State<QuickNotesScreen> {
                   prefixIcon: const Icon(Icons.search),
                   hintText: ru ? 'Поиск в этой области' : 'Search this scope',
                   counterText: '',
-                  suffixIcon: IconButton(
+                  suffixIcon: FamiliarIconButton(
                     key: const Key('notesClearSearch'),
                     tooltip: ru ? 'Очистить' : 'Clear',
                     icon: const Icon(Icons.clear),
@@ -186,7 +188,7 @@ class _QuickNotesScreenState extends State<QuickNotesScreen> {
                       horizontal: 6,
                       vertical: 2,
                     ),
-                    child: ListTile(
+                    child: FamiliarTile(
                       key: Key('noteItem:${note.id}'),
                       contentPadding: const EdgeInsets.only(left: 8, right: 2),
                       title: Text(
@@ -211,7 +213,7 @@ class _QuickNotesScreenState extends State<QuickNotesScreen> {
                             const Text('Markdown'),
                         ],
                       ),
-                      trailing: IconButton(
+                      trailing: FamiliarIconButton(
                         key: Key('noteDelete:${note.id}'),
                         tooltip: ru ? 'Удалить заметку' : 'Delete note',
                         icon: const Icon(Icons.delete_outline, size: 20),
@@ -222,7 +224,7 @@ class _QuickNotesScreenState extends State<QuickNotesScreen> {
                   ),
                 ),
               if (page.hasMore)
-                OutlinedButton(
+                FamiliarOutlinedButton(
                   key: const Key('notesMore'),
                   onPressed: () => context.read<QuickNotesBloc>().add(
                     QuickNotesMore(widget.scope),
