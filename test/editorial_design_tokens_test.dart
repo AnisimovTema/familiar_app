@@ -13,20 +13,29 @@ double contrast(Color a, Color b) {
 void main() {
   test('editorial text roles remain readable across exact canvas, surface and selected fill', () {
     expect(FamiliarEditorialTheme.darkCanvasStops, const [
-      Color(0xFF22202A),
-      Color(0xFF312635),
-      Color(0xFF232832),
+      Color(0xFF242526),
+      Color(0xFF2E2E2F),
+      Color(0xFF26282A),
     ]);
     expect(FamiliarEditorialTheme.lightCanvasStops, const [
-      Color(0xFFFFF8EE),
-      Color(0xFFF3F4ED),
-      Color(0xFFE9EFF1),
+      Color(0xFFF8F8F8),
+      Color(0xFFF1F1F1),
+      Color(0xFFEAEBED),
     ]);
     for (final brightness in Brightness.values) {
       final p = FamiliarEditorialTheme.forBrightness(brightness);
       final backgrounds = [
         p.surface,
         p.selection,
+        if (brightness == Brightness.dark) ...[
+          FamiliarEditorialTheme.darkFoundationSurface,
+          FamiliarEditorialTheme.darkCardSurface,
+        ] else ...[
+          FamiliarEditorialTheme.lightFoundationSurface,
+          FamiliarEditorialTheme.lightCardSurface,
+          FamiliarEditorialTheme.lightContainerSurface,
+          FamiliarEditorialTheme.lightContainerHighSurface,
+        ],
         ...(brightness == Brightness.dark
             ? FamiliarEditorialTheme.darkCanvasStops
             : FamiliarEditorialTheme.lightCanvasStops),
@@ -42,15 +51,24 @@ void main() {
       }
     }
   });
-  test('teal selected/action foreground and error tokens stay legible', () {
+  test('achromatic selected/action foreground and error tokens stay legible', () {
     for (final brightness in Brightness.values) {
       final p = FamiliarEditorialTheme.forBrightness(brightness);
       final scheme = ColorScheme.fromSeed(
-        seedColor: const Color(0xFF4C8178),
+        seedColor: FamiliarEditorialTheme.brandSeed,
         brightness: brightness,
       );
       expect(contrast(p.accent, p.selection), greaterThanOrEqualTo(4.5));
       expect(contrast(p.surface, p.accent), greaterThanOrEqualTo(4.5));
+      expect(
+        contrast(
+          brightness == Brightness.dark
+              ? FamiliarEditorialTheme.darkFoundationSurface
+              : Colors.white,
+          p.accent,
+        ),
+        greaterThanOrEqualTo(4.5),
+      );
       expect(
         contrast(scheme.primary, scheme.surface),
         greaterThanOrEqualTo(4.5),
