@@ -5,7 +5,11 @@ import '../../../shared/presentation/glass_feature_page.dart';
 import '../../../shared/presentation/glass_panel.dart';
 import '../domain/workspace.dart';
 
-class ProjectOverviewScreen extends StatelessWidget {
+enum _ProjectSection { steps, instructions, memory, files }
+
+/// The overview is a compact, read-only view over the existing demo catalogue.
+/// Expansion is route-local presentation state, not project context or memory.
+class ProjectOverviewScreen extends StatefulWidget {
   const ProjectOverviewScreen({
     required this.project,
     required this.chats,
@@ -19,9 +23,35 @@ class ProjectOverviewScreen extends StatelessWidget {
   final VoidCallback? onOpenFiles;
 
   @override
+  State<ProjectOverviewScreen> createState() => _ProjectOverviewScreenState();
+}
+
+class _ProjectOverviewScreenState extends State<ProjectOverviewScreen> {
+  final _expanded = <_ProjectSection>{};
+
+  @override
+  void didUpdateWidget(covariant ProjectOverviewScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.project.id != widget.project.id) _expanded.clear();
+  }
+
+  void _toggle(_ProjectSection section) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      if (!_expanded.remove(section)) _expanded.add(section);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final ru = Localizations.localeOf(context).languageCode == 'ru';
     final theme = Theme.of(context);
+    final project = widget.project;
+    // The existing WorkspaceCatalog already scopes membership. Do not render a
+    // foreign chat even if a future fixture caller supplies a wider list.
+    final chats = widget.chats
+        .where((chat) => chat.projectId == project.id)
+        .toList(growable: false);
     return GlassFeaturePage(
       title: project.title,
       children: [
@@ -33,32 +63,122 @@ class ProjectOverviewScreen extends StatelessWidget {
           style: theme.textTheme.labelMedium,
         ),
         const SizedBox(height: 8),
-        _Section(
-          title: ru ? 'Описание' : 'Description',
-          children: [Text(project.description)],
+        GlassPanel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                ru ? 'Описание' : 'Description',
+                style: theme.textTheme.labelMedium,
+              ),
+              Text(project.description),
+              const SizedBox(height: 8),
+              Text(
+                ru ? 'Сводка и прогресс' : 'Summary and progress',
+                style: theme.textTheme.titleMedium,
+              ),
+              const SizedBox(height: 4),
+              Text(project.summary),
+              const SizedBox(height: 8),
+              Text(
+                ru
+                    ? '${project.completedSteps} из ${project.steps.length} этапов'
+                    : '${project.completedSteps} of ${project.steps.length} steps',
+                key: const Key('projectProgressLabel'),
+              ),
+              const SizedBox(height: 6),
+              LinearProgressIndicator(
+                key: const Key('projectProgress'),
+                value: project.progress,
+                semanticsLabel: ru ? 'Прогресс по этапам' : 'Step progress',
+                semanticsValue: '${(project.progress * 100).round()}%',
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ],
+          ),
         ),
-        _Section(
-          title: ru ? 'Сводка и прогресс' : 'Summary and progress',
+        const SizedBox(height: 8),
+        // Chats are the primary destination and remain directly actionable.
+        GlassPanel(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _HeadingWithCount(
+                title: ru ? 'Чаты проекта' : 'Project chats',
+                count: chats.length,
+              ),
+              if (chats.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(ru ? 'Чатов пока нет.' : 'No project chats yet.'),
+                ),
+              for (final chat in chats)
+                ListTile(
+                  key: Key('projectChat:${chat.id}'),
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.chat_bubble_outline),
+                  title: Text(chat.title),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    widget.onOpenChat(chat.id);
+                    Navigator.of(context).pop();
+                  },
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        _tile(
+          section: _ProjectSection.files,
+          icon: Icons.folder_outlined,
+          title: ru ? 'Файлы' : 'Files',
+          count: project.files.length,
+          action: widget.onOpenFiles == null
+              ? null
+              : IconButton(
+                  key: const Key('projectOpenFiles'),
+                  tooltip: ru ? 'Открыть демо-файлы' : 'Open demo files',
+                  icon: const Icon(Icons.arrow_forward_ios, size: 18),
+                  onPressed: () {
+                    HapticFeedback.selectionClick();
+                    widget.onOpenFiles?.call();
+                  },
+                ),
           children: [
-            Text(project.summary),
-            const SizedBox(height: 8),
             Text(
               ru
-                  ? '${project.completedSteps} из ${project.steps.length} этапов'
-                  : '${project.completedSteps} of ${project.steps.length} steps',
-              key: const Key('projectProgressLabel'),
+                  ? 'Демонстрационные названия, файлы не загружены.'
+                  : 'Sample names only, no files uploaded.',
+              style: theme.textTheme.labelMedium,
             ),
-            const SizedBox(height: 8),
-            LinearProgressIndicator(
-              key: const Key('projectProgress'),
-              value: project.progress,
-              semanticsLabel: ru ? 'Прогресс по этапам' : 'Step progress',
-              semanticsValue: '${(project.progress * 100).round()}%',
-              borderRadius: BorderRadius.circular(8),
-            ),
-            for (final step in project.steps)
+            if (project.files.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
+                child: Text(ru ? 'Файлов пока нет.' : 'No project files yet.'),
+              ),
+            for (final file in project.files)
+              ListTile(
+                key: Key('projectFile:${file.id}'),
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.description_outlined),
+                title: Text(file.name),
+                subtitle: Text(file.kind),
+              ),
+          ],
+        ),
+        _tile(
+          section: _ProjectSection.steps,
+          icon: Icons.checklist_rtl,
+          title: ru ? 'Этапы' : 'Steps',
+          count: project.steps.length,
+          children: [
+            if (project.steps.isEmpty)
+              Text(ru ? 'Этапов пока нет.' : 'No steps yet.'),
+            for (final step in project.steps)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
                 child: Row(
                   children: [
                     Icon(
@@ -77,18 +197,36 @@ class ProjectOverviewScreen extends StatelessWidget {
               ),
           ],
         ),
-        _Section(
+        _tile(
+          section: _ProjectSection.instructions,
+          icon: Icons.subject_outlined,
           title: ru ? 'Общие инструкции' : 'Shared instructions',
+          count: project.instructions.length,
           children: [
+            if (project.instructions.isEmpty)
+              Text(ru ? 'Инструкций пока нет.' : 'No shared instructions yet.'),
             for (final instruction in project.instructions)
               Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Text(instruction),
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 3),
+                      child: Icon(Icons.circle, size: 6),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(instruction)),
+                  ],
+                ),
               ),
           ],
         ),
-        _Section(
+        _tile(
+          section: _ProjectSection.memory,
+          icon: Icons.psychology_outlined,
           title: ru ? 'Контекст и память' : 'Context and memory',
+          count: project.context.length,
           children: [
             Text(
               ru
@@ -96,84 +234,129 @@ class ProjectOverviewScreen extends StatelessWidget {
                   : 'Example shared context. Memory retrieval and learning are not connected.',
               style: theme.textTheme.labelMedium,
             ),
+            if (project.context.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(ru ? 'Фактов пока нет.' : 'No context facts yet.'),
+              ),
             for (final fact in project.context)
               ListTile(
                 key: Key('projectFact:${fact.id}'),
                 contentPadding: EdgeInsets.zero,
                 title: Text(fact.text),
                 subtitle: Text(fact.source),
-                leading: const Icon(Icons.psychology_outlined),
-              ),
-          ],
-        ),
-        _Section(
-          title: ru ? 'Файлы' : 'Files',
-          children: [
-            Text(
-              ru
-                  ? 'Демонстрационные названия, файлы не загружены.'
-                  : 'Sample names only, no files uploaded.',
-              style: theme.textTheme.labelMedium,
-            ),
-            if (onOpenFiles != null)
-              ListTile(
-                key: const Key('projectOpenFiles'),
-                leading: const Icon(Icons.folder_outlined),
-                title: Text(ru ? 'Открыть демо-файлы' : 'Open demo files'),
-                trailing: const Icon(Icons.chevron_right),
-                contentPadding: EdgeInsets.zero,
-                onTap: onOpenFiles,
-              ),
-            for (final file in project.files)
-              ListTile(
-                key: Key('projectFile:${file.id}'),
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.description_outlined),
-                title: Text(file.name),
-                subtitle: Text(file.kind),
-              ),
-          ],
-        ),
-        _Section(
-          title: ru ? 'Чаты проекта' : 'Project chats',
-          children: [
-            for (final chat in chats)
-              ListTile(
-                key: Key('projectChat:${chat.id}'),
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.chat_bubble_outline),
-                title: Text(chat.title),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  onOpenChat(chat.id);
-                  Navigator.of(context).pop();
-                },
               ),
           ],
         ),
       ],
     );
   }
+
+  Widget _tile({
+    required _ProjectSection section,
+    required IconData icon,
+    required String title,
+    required int count,
+    required List<Widget> children,
+    Widget? action,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: _OverviewTile(
+      id: section.name,
+      icon: icon,
+      title: title,
+      count: count,
+      expanded: _expanded.contains(section),
+      onToggle: () => _toggle(section),
+      action: action,
+      children: children,
+    ),
+  );
 }
 
-class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.children});
+class _HeadingWithCount extends StatelessWidget {
+  const _HeadingWithCount({required this.title, required this.count});
   final String title;
-  final List<Widget> children;
+  final int count;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: GlassPanel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(title, style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          ...children,
-        ],
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: Text(title, style: Theme.of(context).textTheme.titleMedium),
       ),
+      const SizedBox(width: 8),
+      Text('$count', style: Theme.of(context).textTheme.labelMedium),
+    ],
+  );
+}
+
+/// Compact horizontal tile; expanded content remains inline and accessible.
+/// The file shortcut is an independent button, not an ambiguous second tap.
+class _OverviewTile extends StatelessWidget {
+  const _OverviewTile({
+    required this.id,
+    required this.icon,
+    required this.title,
+    required this.count,
+    required this.expanded,
+    required this.onToggle,
+    required this.children,
+    this.action,
+  });
+  final String id, title;
+  final IconData icon;
+  final int count;
+  final bool expanded;
+  final VoidCallback onToggle;
+  final List<Widget> children;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) => GlassPanel(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                expanded: expanded,
+                child: ListTile(
+                  key: Key('projectSection:$id'),
+                  onTap: onToggle,
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(icon),
+                  title: Text(title),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '$count',
+                        style: Theme.of(context).textTheme.labelMedium,
+                      ),
+                      const SizedBox(width: 8),
+                      Icon(expanded ? Icons.expand_less : Icons.expand_more),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            if (action != null) ...[const SizedBox(width: 4), action!],
+          ],
+        ),
+        if (expanded) ...[
+          const Divider(height: 8),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(0, 8, 0, 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: children,
+            ),
+          ),
+        ],
+      ],
     ),
   );
 }
