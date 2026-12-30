@@ -76,6 +76,14 @@ class TinyAsrLabArtifacts {
   final Abi abi;
   void verify() {
     verifyLibrary();
+    if (recognizer.bytes != 38257705 ||
+        recognizer.sha256 !=
+            '78ab8bfdf294829dcc804ec9403283bb9ce4e69483ea59812c49ea5934b7ee69' ||
+        vad.bytes != 2204103 ||
+        vad.sha256 !=
+            'f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31') {
+      throw const TinyAsrFailure(TinyAsrFailureKind.artifact);
+    }
     recognizer.verify(2 * 1024 * 1024 * 1024);
     vad.verify(64 * 1024 * 1024);
   }
