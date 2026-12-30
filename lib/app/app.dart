@@ -2,6 +2,7 @@ import 'package:familiar/shared/presentation/familiar_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../features/chat/domain/chat_repository.dart';
 import '../features/auth/data/demo_auth_repository.dart';
 import '../features/auth/data/demo_pin_protection_repository.dart';
@@ -13,6 +14,7 @@ import '../features/home/data/demo_home_feed_repository.dart';
 import '../features/home/domain/home_feed.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
+import '../features/runtime_settings/domain/runtime_settings.dart';
 import '../shared/presentation/glass_navigation.dart';
 
 class FamiliarApp extends StatelessWidget {
@@ -22,6 +24,7 @@ class FamiliarApp extends StatelessWidget {
     this.pinProtection,
     this.biometricRepository,
     this.homeFeedRepository,
+    this.runtimeModePreviewRepository,
     super.key,
   });
   final ChatRepository repository;
@@ -29,6 +32,9 @@ class FamiliarApp extends StatelessWidget {
   final PinProtectionRepository? pinProtection;
   final BiometricRepository? biometricRepository;
   final HomeFeedRepository? homeFeedRepository;
+
+  /// Only injected synthetic previews; no production connection is supported.
+  final RuntimeModeRepository? runtimeModePreviewRepository;
 
   ThemeData _theme(Brightness brightness) {
     final dark = brightness == Brightness.dark;
@@ -143,6 +149,7 @@ class FamiliarApp extends StatelessWidget {
         child: AuthGate(
           repository: repository,
           homeFeedRepository: homeFeedRepository ?? DemoHomeFeedRepository(),
+          runtimeModePreviewRepository: runtimeModePreviewRepository,
           unlockedChild: const AppShell(),
         ),
       ),
