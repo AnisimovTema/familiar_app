@@ -48,9 +48,9 @@ Covered files under `assets/icons/` (39):
 - `vertical-slider-square.svg`
 - `voice-mail.svg`
 
-## Artwork with pending redistribution verification
+## Artwork supplied by the project owner
 
-The following twelve files are intentionally **not** represented as licensed under CC BY 4.0, MIT, or the application's code license. Geometry/redistribution provenance is unresolved; this notice does not grant permission to publish them. Resolve before public distribution:
+The project owner identifies the following twelve SVGs as their own artwork and has authorized their inclusion in Familiar. Credit: author-created icons of the project owner. No independent external license (including CC BY 4.0 or MIT) is asserted for these files, and no personal name is published.
 
 - `chevron-down.svg`
 - `chevron-left.svg`

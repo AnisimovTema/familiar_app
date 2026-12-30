@@ -33,9 +33,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.textContaining(
-          'remaining 12 artwork selections are not yet verified',
-        ),
+        find.textContaining('other 12 icons as their own artwork'),
         findsOneWidget,
       );
       expect(

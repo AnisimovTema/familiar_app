@@ -132,8 +132,8 @@ class _CreditsScreenState extends State<CreditsScreen> {
           child: Text(
             orgText(
               context,
-              'This credit covers the 39 verified icons only. Redistribution rights for the remaining 12 artwork selections are not yet verified.',
-              'Эта атрибуция относится только к 39 проверенным иконкам. Право на распространение остальных 12 изображений пока не подтверждено.',
+              'The project owner identifies the other 12 icons as their own artwork. No third-party license is asserted for these icons.',
+              'Оставшиеся 12 иконок, по словам владельца проекта, нарисованы им. Сторонняя лицензия для них не заявляется.',
             ),
             style: theme.textTheme.bodySmall,
           ),
