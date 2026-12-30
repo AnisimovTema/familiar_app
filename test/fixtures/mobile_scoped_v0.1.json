@@ -1,0 +1,160 @@
+{
+  "fixture_only": true,
+  "api_prefix": "/v1/mobile",
+  "server_mode": "loopback-only/default-off/read-only",
+  "credential_note": "These opaque mock placeholder strings are intentionally not valid server credentials. Do not send them to a server.",
+  "exchange": {
+    "request": {
+      "method": "POST",
+      "path": "/session/exchange",
+      "authorization": "Bearer MOCK-ONE-TIME-ENROLLMENT",
+      "body": null
+    },
+    "response": {
+      "status": 200,
+      "json": {
+        "actor_id": "owner-local",
+        "device_id": "mock-device",
+        "session_id": "mock-session",
+        "scope": "chat.read",
+        "expires_at": 1800000000,
+        "access_token": "MOCK-SESSION-BEARER-NOT-VALID",
+        "token_type": "Bearer"
+      }
+    }
+  },
+  "session": {
+    "status": 200,
+    "json": {
+      "actor_id": "owner-local",
+      "device_id": "mock-device",
+      "session_id": "mock-session",
+      "scope": "chat.read",
+      "expires_at": 1800000000,
+      "chat_count": 1
+    }
+  },
+  "chats": {
+    "status": 200,
+    "json": {
+      "items": [
+        {
+          "id": 42,
+          "title": "Read-only chat",
+          "kind": "chat",
+          "created_at": "2026-12-30 06:00:00",
+          "last_message": 100
+        }
+      ]
+    }
+  },
+  "messages": {
+    "status": 200,
+    "json": {
+      "items": [
+        {
+          "id": 99,
+          "chat_id": 42,
+          "role": "user",
+          "kind": "message",
+          "content": "Example user text",
+          "state": "complete",
+          "created_at": "2026-12-30 06:00:00"
+        },
+        {
+          "id": 100,
+          "chat_id": 42,
+          "role": "assistant",
+          "kind": "message",
+          "content": "Example assistant text",
+          "state": "complete",
+          "created_at": "2026-12-30 06:00:01"
+        }
+      ]
+    }
+  },
+  "revoke": {
+    "status": 200,
+    "json": {
+      "revoked": true
+    }
+  },
+  "errors": [
+    {
+      "status": 401,
+      "json": {
+        "code": "unauthorized"
+      }
+    },
+    {
+      "status": 403,
+      "json": {
+        "code": "forbidden"
+      }
+    },
+    {
+      "status": 404,
+      "json": {
+        "code": "not_found"
+      }
+    },
+    {
+      "status": 413,
+      "json": {
+        "code": "unexpected_body"
+      }
+    },
+    {
+      "status": 422,
+      "json": {
+        "code": "validation"
+      }
+    },
+    {
+      "status": 429,
+      "headers": {
+        "Retry-After": "10"
+      },
+      "json": {
+        "code": "rate_limit"
+      }
+    }
+  ],
+  "events": [
+    {
+      "event": "snapshot",
+      "data": {
+        "items": [
+          {
+            "id": 99,
+            "chat_id": 42,
+            "role": "user",
+            "kind": "message",
+            "content": "Example user text",
+            "state": "complete",
+            "created_at": "2026-12-30 06:00:00"
+          },
+          {
+            "id": 100,
+            "chat_id": 42,
+            "role": "assistant",
+            "kind": "message",
+            "content": "Example assistant text",
+            "state": "complete",
+            "created_at": "2026-12-30 06:00:01"
+          }
+        ]
+      }
+    },
+    {
+      "event": "reconnect",
+      "data": {}
+    },
+    {
+      "event": "error",
+      "data": {
+        "code": "unauthorized"
+      }
+    }
+  ]
+}

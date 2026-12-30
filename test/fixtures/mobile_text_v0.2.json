@@ -1,0 +1,121 @@
+{
+  "note": "Synthetic v0.2 mock-only examples; invalid bearer placeholders. Not real production service.",
+  "capabilities": {
+    "converse": {
+      "chat_id": 17,
+      "scopes": [
+        "chat.read",
+        "chat.converse"
+      ],
+      "mock": true,
+      "actions_allowed": false,
+      "max_text_chars": 3000
+    },
+    "read_only": {
+      "chat_id": 17,
+      "scopes": [
+        "chat.read"
+      ],
+      "mock": true,
+      "actions_allowed": false,
+      "max_text_chars": 3000
+    }
+  },
+  "send": {
+    "method": "POST",
+    "path": "/v1/mobile/chats/17/conversation/turns",
+    "body": {
+      "client_id": "familiar-turn-000001",
+      "text": "Hello"
+    }
+  },
+  "pending": {
+    "status": 202,
+    "body": {
+      "chat_id": 17,
+      "client_id": "familiar-turn-000001",
+      "state": "pending",
+      "created_at": 1798590000,
+      "finished_at": null,
+      "reply": null,
+      "error": null,
+      "mock": true,
+      "actions_allowed": false
+    }
+  },
+  "complete": {
+    "status": 200,
+    "body": {
+      "chat_id": 17,
+      "client_id": "familiar-turn-000001",
+      "state": "completed",
+      "created_at": 1798590000,
+      "finished_at": 1798590001,
+      "reply": "Mock text-only reply. No actions were executed.",
+      "error": null,
+      "mock": true,
+      "actions_allowed": false
+    }
+  },
+  "failed": {
+    "status": 200,
+    "body": {
+      "chat_id": 17,
+      "client_id": "familiar-turn-000001",
+      "state": "failed",
+      "created_at": 1798590000,
+      "finished_at": 1798590015,
+      "reply": null,
+      "error": "timeout",
+      "mock": true,
+      "actions_allowed": false
+    }
+  },
+  "errors": [
+    {
+      "status": 401,
+      "body": {
+        "code": "unauthorized"
+      }
+    },
+    {
+      "status": 403,
+      "body": {
+        "code": "converse_not_granted"
+      }
+    },
+    {
+      "status": 404,
+      "body": {
+        "code": "not_found"
+      }
+    },
+    {
+      "status": 409,
+      "body": {
+        "code": "client_id_conflict"
+      }
+    },
+    {
+      "status": 409,
+      "body": {
+        "code": "conversation_busy"
+      }
+    },
+    {
+      "status": 429,
+      "body": {
+        "code": "turn_quota"
+      },
+      "headers": {
+        "Retry-After": "10"
+      }
+    },
+    {
+      "status": 503,
+      "body": {
+        "code": "auth_unavailable"
+      }
+    }
+  ]
+}

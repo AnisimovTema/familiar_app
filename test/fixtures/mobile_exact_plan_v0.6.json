@@ -1,0 +1,28 @@
+{
+  "algorithm": "ECDSA P-256 SHA-256 DER",
+  "challenge_id": "mac_CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+  "expired_epoch": true,
+  "expires_at": 10090,
+  "fixture_only": true,
+  "grant_id": "mag_EEEEEEEEEEEEEEEEEEEEEE",
+  "key_fingerprint": "f543dc98a2bdcee48e16dcf500838b1136436eec16a5c31dd52dc3ca35605161",
+  "plan": {
+    "actor_id": "owner-local",
+    "chat_id": 7,
+    "core_binding_digest": "abababababababababababababababababababababababababababababababab",
+    "device_id": "mdv_BBBBBBBBBBBBBBBB",
+    "generation": 3,
+    "operation": "fixture.record",
+    "plan_id": "mpl_AAAAAAAAAAAAAAAAAAAAAA",
+    "revision": 2,
+    "target": "fixture_demo",
+    "value": "\u0422\u0435\u0441\u0442 \u0457 42"
+  },
+  "plan_canonical_b64url": "eyJhY3Rvcl9pZCI6Im93bmVyLWxvY2FsIiwiY2hhdF9pZCI6NywiY29yZV9iaW5kaW5nX2RpZ2VzdCI6ImFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWIiLCJkZXZpY2VfaWQiOiJtZHZfQkJCQkJCQkJCQkJCQkJCQiIsImdlbmVyYXRpb24iOjMsIm9wZXJhdGlvbiI6ImZpeHR1cmUucmVjb3JkIiwicGxhbl9pZCI6Im1wbF9BQUFBQUFBQUFBQUFBQUFBQUFBQUFBIiwicmV2aXNpb24iOjIsInRhcmdldCI6ImZpeHR1cmVfZGVtbyIsInZhbHVlIjoiXHUwNDIyXHUwNDM1XHUwNDQxXHUwNDQyIFx1MDQ1NyA0MiJ9",
+  "plan_sha256": "e3c6ddde87d2ac2fb89b3bb666dd206d1e92b9c59a8db8b072aa39cbdb827a22",
+  "public_key_spki_der_b64url": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEx36lSmDdO0iRt_BrPLw3xv-zoVa83HhmS6WXb_b-PquVMhvvN47tscLI3CtpCryzQXOxK9Sr3IN5XpabYn310A",
+  "session_id": "mss_DDDDDDDDDDDDDDDD",
+  "signature_der_b64url": "MEQCIBlkCkEfibtUmKbUMpYOJPPiGVSFOP1EcLs1axKFbm9pAiAskU0l2eI7EkDrN4UycJ7w7_8VbZSP-P1U0j_QUIkNTA",
+  "signing_payload_b64url": "QXNzaXN0ZXNzYS9GYW1pbGlhci9FeGFjdFBsYW4vdjEAeyJhY3Rvcl9pZCI6Im93bmVyLWxvY2FsIiwiY2FwYWJpbGl0eSI6ImFjdGlvbi5hdXRob3JpemUiLCJjaGFsbGVuZ2VfaWQiOiJtYWNfQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQyIsImNoYXRfaWQiOjcsImNvcmVfYmluZGluZ19zaGEyNTYiOiJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiIiwiZGV2aWNlX2lkIjoibWR2X0JCQkJCQkJCQkJCQkJCQkIiLCJleHBpcmVzX2F0IjoxMDA5MCwiZ2VuZXJhdGlvbiI6MywiZ3JhbnRfaWQiOiJtYWdfRUVFRUVFRUVFRUVFRUVFRUVFRUVFRSIsImtleV9maW5nZXJwcmludCI6ImY1NDNkYzk4YTJiZGNlZTQ4ZTE2ZGNmNTAwODM4YjExMzY0MzZlZWMxNmE1YzMxZGQ1MmRjM2NhMzU2MDUxNjEiLCJwbGFuX3NoYTI1NiI6ImUzYzZkZGRlODdkMmFjMmZiODliM2JiNjY2ZGQyMDZkMWU5MmI5YzU5YThkYjhiMDcyYWEzOWNiZGI4MjdhMjIiLCJzZXNzaW9uX2lkIjoibXNzX0REREREREREREREREREREQifQ",
+  "signing_payload_sha256": "6ddbd8c93a88bebfe1003b5513b43db23cfab5227aed399808c05a5e1c57f3ee"
+}

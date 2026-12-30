@@ -1,0 +1,194 @@
+import 'package:flutter/material.dart';
+import '../../auth/presentation/auth_security_panel.dart';
+import '../../files/presentation/files_screen.dart';
+import '../../organizer/presentation/organizer_labels.dart';
+import '../../organizer/presentation/organizer_screen.dart';
+import '../../schedule/presentation/schedule_labels.dart';
+import '../../schedule/presentation/schedule_screen.dart';
+import '../../memory/presentation/memory_labels.dart';
+import '../../memory/presentation/memory_screen.dart';
+import '../../../shared/presentation/glass_panel.dart';
+
+class ProfileScreen extends StatelessWidget {
+  const ProfileScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      children: [
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1000),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  orgText(context, 'Profile', 'Профиль'),
+                  style: theme.textTheme.headlineSmall,
+                ),
+                const SizedBox(height: 8),
+                GlassPanel(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 30,
+                            backgroundColor:
+                                theme.colorScheme.secondaryContainer,
+                            child: Icon(
+                              Icons.auto_awesome,
+                              color: theme.colorScheme.onSecondaryContainer,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Assistessa',
+                                  style: theme.textTheme.titleLarge,
+                                ),
+                                Text(
+                                  orgText(context, 'Demo mode', 'Демо-режим'),
+                                ),
+                                Text(
+                                  orgText(context, 'Offline', 'Не подключена'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        orgText(context, 'What she is doing', 'Чем занята'),
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      Text(
+                        orgText(
+                          context,
+                          'No real activity, mood or load data available.',
+                          'Нет реальных данных об активности, настроении или нагрузке.',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                GlassPanel(
+                  child: Row(
+                    children: [
+                      const CircleAvatar(child: Icon(Icons.person_outline)),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              orgText(
+                                context,
+                                'Demo user',
+                                'Демо-пользователь',
+                              ),
+                              style: theme.textTheme.titleMedium,
+                            ),
+                            Text(
+                              orgText(
+                                context,
+                                'No personal account connected',
+                                'Личный аккаунт не подключён',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const AuthSecurityPanel(),
+                const SizedBox(height: 8),
+                GlassPanel(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: ListTile(
+                    key: const Key('profileFiles'),
+                    leading: const Icon(Icons.folder_outlined),
+                    title: Text(fileText(context, 'Files', 'Файлы')),
+                    subtitle: Text(
+                      fileText(context, 'Local demo', 'Локальное демо'),
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => openFiles(context),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                GlassPanel(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: ListTile(
+                    key: const Key('profileOrganizer'),
+                    leading: const Icon(Icons.checklist_rtl),
+                    title: Text(orgHeading(context)),
+                    subtitle: Text(
+                      orgText(context, 'Local demo', 'Локальное демо'),
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => openOrganizer(context),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                GlassPanel(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: ListTile(
+                    key: const Key('profileSchedule'),
+                    leading: const Icon(Icons.event_note_outlined),
+                    title: Text(scheduleHeading(context)),
+                    subtitle: Text(
+                      scheduleText(context, 'Local demo', 'Локальное демо'),
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => openSchedule(context),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                GlassPanel(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: ListTile(
+                    key: const Key('profileMemory'),
+                    leading: const Icon(Icons.psychology_outlined),
+                    title: Text(memoryHeading(context)),
+                    subtitle: Text(
+                      memoryText(context, 'Local demo', 'Локальное демо'),
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => openMemoryDevelopment(context),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                GlassPanel(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Column(
+                    children: [
+                      for (final title in [
+                        orgText(context, 'Activity log', 'Журнал действий'),
+                      ])
+                        ListTile(
+                          title: Text(title),
+                          subtitle: Text(
+                            orgText(context, 'In development', 'В разработке'),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

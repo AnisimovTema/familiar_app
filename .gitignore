@@ -1,0 +1,26 @@
+# Flutter/Dart
+.dart_tool/
+.packages
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+coverage/
+.idea/
+*.iml
+# Local-only secrets and generated signing material
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+key.properties
+GoogleService-Info.plist
+google-services.json
+# Personal data, logs and local core state
+*.sqlite
+*.sqlite3
+*.db
+*.log
+*.dpapi

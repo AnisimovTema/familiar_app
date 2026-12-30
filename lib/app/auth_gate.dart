@@ -1,0 +1,176 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../features/auth/presentation/auth_bloc.dart';
+import '../features/auth/presentation/auth_screens.dart';
+import '../features/chat/domain/chat_repository.dart';
+import '../features/chat/data/demo_chat_repository.dart';
+import '../features/projects/data/demo_workspace_repository.dart';
+import '../features/projects/presentation/workspace_bloc.dart';
+import '../features/exact_plan/domain/exact_plan_lab_ledger.dart';
+import '../features/quick_notes/data/demo_quick_notes_repository.dart';
+import '../features/files/data/demo_file_repository.dart';
+import '../features/files/presentation/files_bloc.dart';
+import '../features/quick_notes/presentation/quick_notes_bloc.dart';
+import '../features/home/domain/home_feed.dart';
+import '../features/home/presentation/home_bloc.dart';
+import '../features/organizer/data/demo_organizer_repository.dart';
+import '../features/organizer/presentation/organizer_bloc.dart';
+import '../features/schedule/data/demo_schedule_repository.dart';
+import '../features/schedule/presentation/schedule_bloc.dart';
+import '../features/memory/data/demo_memory_repository.dart';
+import '../features/memory/presentation/memory_bloc.dart';
+import '../features/development/data/demo_development_repository.dart';
+import '../features/development/presentation/development_bloc.dart';
+
+class AuthGate extends StatefulWidget {
+  const AuthGate({
+    required this.repository,
+    required this.homeFeedRepository,
+    required this.unlockedChild,
+    super.key,
+  });
+  final ChatRepository repository;
+  final HomeFeedRepository homeFeedRepository;
+  final Widget unlockedChild;
+
+  @override
+  State<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Inactive also occurs during native auth prompts. Actual backgrounding
+    // locks configured sessions without treating a prompt as a background.
+    if (state == AppLifecycleState.resumed) {
+      context.read<AuthBloc>().add(
+        const AuthLifecycleChanged(backgrounded: false),
+      );
+    } else if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      context.read<AuthBloc>().add(
+        const AuthLifecycleChanged(backgrounded: true),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocListener<AuthBloc, AuthState>(
+      listenWhen: (previous, current) =>
+          previous.stage == AuthStage.unlocked &&
+          current.stage != AuthStage.unlocked,
+      listener: (context, _) {
+        // All app-owned detail/editor sheets are above this root route.
+        // Leave no unlocked overlay visible when the session is gated.
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      },
+      child: BlocConsumer<AuthBloc, AuthState>(
+        listenWhen: (previous, current) =>
+            previous.autofillRevision != current.autofillRevision,
+        listener: (_, state) => TextInput.finishAutofillContext(
+          shouldSave: state.autofillShouldSave,
+        ),
+        builder: (context, state) {
+          final session = state.session;
+          final page = switch (state.stage) {
+            AuthStage.checking => const AuthCheckingScreen(),
+            AuthStage.signedOut || AuthStage.reauth => AuthSignInScreen(
+              key: ValueKey(state.stage),
+              state: state,
+            ),
+            AuthStage.pinCreate || AuthStage.pinConfirm || AuthStage.locked =>
+              AuthPinScreen(key: ValueKey(state.stage), state: state),
+            AuthStage.unlocked => widget.unlockedChild,
+          };
+          if (session == null) return page;
+          final russian = Localizations.localeOf(context).languageCode == 'ru';
+          // The unlocked content isn't mounted/rendered while locked. The demo
+          // chat state is retained only inside the same session scope, and is
+          // disposed on sign-out. Real transport is not connected here.
+          return MultiBlocProvider(
+            key: ValueKey(session.id),
+            providers: [
+              RepositoryProvider(create: (_) => ExactPlanLabLedger()),
+              BlocProvider(
+                create: (_) => WorkspaceBloc(
+                  DemoWorkspaceRepository(russian: russian),
+                  widget.repository.runtimeType == DemoChatRepository
+                      ? DemoChatRepository()
+                      : widget.repository,
+                  DemoChatRepository(),
+                ),
+              ),
+              BlocProvider(
+                create: (context) => FilesBloc(
+                  DemoFileRepository(
+                    projectIds: context
+                        .read<WorkspaceBloc>()
+                        .state
+                        .catalog
+                        .projects
+                        .map((project) => project.id),
+                  ),
+                ),
+              ),
+              BlocProvider(
+                create: (context) => QuickNotesBloc(
+                  DemoQuickNotesRepository(
+                    projectIds: context
+                        .read<WorkspaceBloc>()
+                        .state
+                        .catalog
+                        .projects
+                        .map((project) => project.id),
+                    russian: russian,
+                  ),
+                ),
+              ),
+              BlocProvider(
+                create: (_) =>
+                    DevelopmentBloc(DemoDevelopmentRepository(russian: russian))
+                      ..add(const DevelopmentStarted()),
+              ),
+              BlocProvider(
+                create: (_) =>
+                    MemoryBloc(DemoMemoryRepository(russian: russian))
+                      ..add(const MemoryStarted()),
+              ),
+              BlocProvider(
+                create: (_) =>
+                    ScheduleBloc(DemoScheduleRepository(russian: russian))
+                      ..add(const ScheduleStarted()),
+              ),
+              BlocProvider(
+                create: (_) =>
+                    OrganizerBloc(DemoOrganizerRepository(russian: russian))
+                      ..add(const OrganizerStarted()),
+              ),
+              BlocProvider(
+                create: (_) =>
+                    HomeBloc(widget.homeFeedRepository)
+                      ..add(const HomeStarted()),
+              ),
+            ],
+            child: page,
+          );
+        },
+      ),
+    );
+  }
+}
