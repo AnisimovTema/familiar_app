@@ -9,3 +9,5 @@ One check means verified delivered, two verified read. No mark means sending, ac
 
 ## Review
 Actual offscreen Flutter captures use synthetic fixtures at 390 dark/light, 320 at 150% text scale, and 820; no real recipient or service is connected. Physical Android/iOS, actual Core acknowledgement transport and real recipient proof remain untested/unavailable. No new asset, native dependency, media, permission or network endpoint.
+
+At 320 dp and 150% text scale, the inherited accessibility layout scrolls the complete chat chrome, so a screenshot taken after scrolling to the composer can show a partially scrolled header. Restoring the top reveals the full two-line title and the receipt simultaneously; the composer remains reachable through the same scroll. The regression verifies the title bounds, hit-testable title and receipt. No text shrinking or production layout change.

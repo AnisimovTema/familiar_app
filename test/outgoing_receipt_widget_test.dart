@@ -83,6 +83,19 @@ void main() {
         await tester.ensureVisible(mark());
         await tester.pumpAndSettle();
         expect(mark().hitTestable(), findsOneWidget);
+        if (viewport.width == 320) {
+          // The existing accessibility layout scrolls the complete chat
+          // chrome on short viewports. Restore its top after sending;
+          // both title lines must remain reachable without text shrinking.
+          final title = find.text('Личный чат');
+          await tester.ensureVisible(title);
+          await tester.pumpAndSettle();
+          expect(title.hitTestable(), findsOneWidget);
+          final titleRect = tester.getRect(title);
+          expect(titleRect.top, greaterThanOrEqualTo(0));
+          expect(titleRect.bottom, lessThan(viewport.height));
+          expect(mark().hitTestable(), findsOneWidget);
+        }
         expect(tester.takeException(), isNull);
         semantics.dispose();
       },
