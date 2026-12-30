@@ -21,8 +21,9 @@ class NativeKeyRequest {
   final String? expectedFingerprint, payloadSha256;
 }
 
-typedef NativeKeyAuthorization =
-    Future<bool> Function(NativeKeyRequest request);
+typedef NativeKeyAuthorization = Future<bool> Function(
+  NativeKeyRequest request,
+);
 
 Future<bool> _deny(NativeKeyRequest _) async => false;
 
@@ -40,12 +41,11 @@ class NativePublicKey {
 /// request; an app PIN alone is not consent or OS biometric authorization.
 class NativePairingKeyBridge {
   NativePairingKeyBridge({
-    MethodChannel channel = const MethodChannel(
+    this._channel = const MethodChannel(
       'tech.restoreinternet.familiar/pairing_key_v1',
     ),
-    NativeKeyAuthorization authorize = _deny,
-  }) : _channel = channel,
-       _authorize = authorize;
+    this._authorize = _deny,
+  });
 
   final MethodChannel _channel;
   final NativeKeyAuthorization _authorize;
@@ -154,13 +154,15 @@ class NativePairingKeyBridge {
       if (!await _authorize(request)) {
         throw const PairingFailure(PairingFailureKind.forbidden);
       }
-      final response = await _channel
-          .invokeMapMethod<Object?, Object?>(request.operation.name, {
-            'alias': request.alias,
-            if (request.expectedFingerprint != null)
-              'expected_fingerprint': request.expectedFingerprint,
-            'payload': ?payload,
-          });
+      final response = await _channel.invokeMapMethod<Object?, Object?>(
+        request.operation.name,
+        {
+          'alias': request.alias,
+          if (request.expectedFingerprint != null)
+            'expected_fingerprint': request.expectedFingerprint,
+          'payload': ?payload,
+        },
+      );
       if (response == null) {
         throw const PairingFailure(PairingFailureKind.protocol);
       }

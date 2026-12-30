@@ -5,22 +5,22 @@ declared in `pubspec.yaml`. The catalog is committed at
 `lib/gen/assets.gen.dart`; do not edit it manually.
 
 When an approved asset is added, removed, or renamed, run with the project's
-Flutter/Dart toolchain:
+FVM-pinned Flutter 3.47.5 / Dart 3.13.4 toolchain:
 
 ```sh
-flutter pub get
-dart run build_runner build
-flutter analyze
-flutter test test/familiar_icon_test.dart
+fvm flutter pub get --enforce-lockfile
+fvm dart run build_runner build
+fvm flutter analyze --no-pub
+fvm flutter test --no-pub test/familiar_icon_test.dart
 ```
 
 Commit the generated catalog together with the asset/configuration change.
 For a fresh reproducibility check with the pinned lockfile:
 
 ```sh
-flutter pub get --offline --enforce-lockfile
-dart run build_runner clean
-dart run build_runner build
+fvm flutter pub get --offline --enforce-lockfile
+fvm dart run build_runner clean
+fvm dart run build_runner build
 git diff --exit-code -- lib/gen/assets.gen.dart pubspec.lock
 ```
 
