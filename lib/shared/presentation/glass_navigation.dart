@@ -10,26 +10,26 @@ class GlassDestination {
     required this.selectedIcon,
     required this.label,
   });
-
   final String id;
   final IconData icon;
   final IconData selectedIcon;
   final String label;
 }
 
-/// Replaceable rendering layer for Familiar's navigation. This dependency-free
-/// fallback approximates frosted glass; it is not native iOS Liquid Glass.
+/// One deliberate glass overlay: bottom bar on compact screens, rail when
+/// space permits. This is a dependency-free approximation, not native Liquid Glass.
 class GlassNavigation extends StatelessWidget {
   const GlassNavigation({
     required this.destinations,
     required this.selectedIndex,
     required this.onSelected,
+    this.axis = Axis.horizontal,
     super.key,
   });
-
   final List<GlassDestination> destinations;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
+  final Axis axis;
 
   @override
   Widget build(BuildContext context) {
@@ -37,73 +37,71 @@ class GlassNavigation extends StatelessWidget {
     final dark = theme.brightness == Brightness.dark;
     final scheme = theme.colorScheme;
     final contrast = MediaQuery.highContrastOf(context);
+    final rail = axis == Axis.vertical;
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
-        : const Duration(milliseconds: 220);
-    final radius = BorderRadius.circular(32);
+        : const Duration(milliseconds: 150);
+    final radius = BorderRadius.circular(rail ? 26 : 30);
     final glassColor = dark ? const Color(0xFF35303B) : const Color(0xFFFFFAF7);
+    final tabs = List<Widget>.generate(destinations.length, (index) {
+      final tab = _GlassTab(
+        key: Key('nav:${destinations[index].id}'),
+        destination: destinations[index],
+        selected: index == selectedIndex,
+        duration: duration,
+        onTap: () {
+          if (index == selectedIndex) return;
+          HapticFeedback.selectionClick();
+          onSelected(index);
+        },
+      );
+      return rail ? tab : Expanded(child: tab);
+    });
+    final surface = DecoratedBox(
+      decoration: BoxDecoration(
+        color: glassColor.withValues(alpha: contrast ? 1 : .90),
+        borderRadius: radius,
+        border: Border.all(
+          color: contrast
+              ? scheme.outline
+              : scheme.outlineVariant.withValues(alpha: .72),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(5),
+        child: Material(
+          type: MaterialType.transparency,
+          child: Flex(
+            direction: axis,
+            mainAxisSize: rail ? MainAxisSize.min : MainAxisSize.max,
+            children: tabs,
+          ),
+        ),
+      ),
+    );
     return Center(
-      heightFactor: 1,
+      heightFactor: rail ? null : 1,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 360),
+        constraints: BoxConstraints(maxWidth: rail ? 100 : 360),
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: radius,
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: dark ? .2 : .08),
-                blurRadius: 22,
-                offset: const Offset(0, 7),
+                blurRadius: 18,
+                offset: const Offset(0, 5),
               ),
             ],
           ),
           child: ClipRRect(
             borderRadius: radius,
-            child: BackdropFilter(
-              filter: ImageFilter.blur(
-                sigmaX: contrast ? 0 : 20,
-                sigmaY: contrast ? 0 : 20,
-              ),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: glassColor.withValues(alpha: contrast ? 1 : .82),
-                  borderRadius: radius,
-                  border: Border.all(
-                    color: contrast
-                        ? scheme.outline
-                        : Colors.white.withValues(alpha: dark ? .13 : .85),
+            child: contrast
+                ? surface
+                : BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                    child: surface,
                   ),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(5),
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: Row(
-                      children: [
-                        for (
-                          var index = 0;
-                          index < destinations.length;
-                          index++
-                        )
-                          Expanded(
-                            child: _GlassTab(
-                              key: Key('nav:${destinations[index].id}'),
-                              destination: destinations[index],
-                              selected: index == selectedIndex,
-                              duration: duration,
-                              onTap: () {
-                                if (index == selectedIndex) return;
-                                HapticFeedback.selectionClick();
-                                onSelected(index);
-                              },
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
           ),
         ),
       ),
@@ -111,7 +109,7 @@ class GlassNavigation extends StatelessWidget {
   }
 }
 
-class _GlassTab extends StatelessWidget {
+class _GlassTab extends StatefulWidget {
   const _GlassTab({
     required this.destination,
     required this.selected,
@@ -119,42 +117,76 @@ class _GlassTab extends StatelessWidget {
     required this.onTap,
     super.key,
   });
-
   final GlassDestination destination;
   final bool selected;
   final Duration duration;
   final VoidCallback onTap;
+  @override
+  State<_GlassTab> createState() => _GlassTabState();
+}
 
+class _GlassTabState extends State<_GlassTab> {
+  bool focused = false;
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final foreground = widget.selected
+        ? scheme.onSecondaryContainer
+        : scheme.onSurfaceVariant;
+    final radius = BorderRadius.circular(22);
     return Semantics(
       button: true,
-      selected: selected,
-      label: destination.label,
-      onTap: onTap,
+      selected: widget.selected,
+      label: widget.destination.label,
+      onTap: widget.onTap,
       excludeSemantics: true,
       child: Tooltip(
-        message: destination.label,
+        message: widget.destination.label,
         excludeFromSemantics: true,
         child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(27),
+          onTap: widget.onTap,
+          borderRadius: radius,
+          onFocusChange: (value) => setState(() => focused = value),
           child: AnimatedContainer(
-            duration: duration,
-            curve: Curves.easeOutCubic,
-            constraints: const BoxConstraints(minHeight: 52),
+            duration: widget.duration,
+            curve: Curves.easeOut,
+            constraints: const BoxConstraints(minHeight: 52, minWidth: 48),
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 3),
             decoration: BoxDecoration(
-              color: selected ? scheme.secondaryContainer : Colors.transparent,
-              borderRadius: BorderRadius.circular(27),
+              color: widget.selected
+                  ? scheme.secondaryContainer
+                  : Colors.transparent,
+              borderRadius: radius,
+              border: Border.all(
+                color: focused ? scheme.primary : Colors.transparent,
+                width: 2,
+              ),
             ),
             alignment: Alignment.center,
-            child: Icon(
-              selected ? destination.selectedIcon : destination.icon,
-              color: selected
-                  ? scheme.onSecondaryContainer
-                  : scheme.onSurfaceVariant,
-              size: 24,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  widget.selected
+                      ? widget.destination.selectedIcon
+                      : widget.destination.icon,
+                  color: foreground,
+                  size: 23,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  widget.destination.label,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: foreground,
+                    fontWeight: widget.selected
+                        ? FontWeight.w600
+                        : FontWeight.w500,
+                    letterSpacing: 0,
+                  ),
+                ),
+              ],
             ),
           ),
         ),

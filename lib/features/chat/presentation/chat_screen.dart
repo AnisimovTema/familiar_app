@@ -62,166 +62,192 @@ class _ChatScreenState extends State<ChatScreen> {
       builder: (context, state) => Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
-          child: Column(
-            children: [
-              ListTile(
-                leading: widget.leading,
-                isThreeLine: widget.projectTitle != null,
-                title: Text(
-                  widget.title ?? (ru ? 'Личный чат' : 'Personal chat'),
-                  style: theme.textTheme.titleLarge,
-                ),
-                subtitle: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (widget.projectTitle != null)
-                      Text(
-                        widget.projectTitle!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    Text(
-                      ru
-                          ? 'Демо — без подключения к ядру'
-                          : 'Demo — not connected to Core',
-                    ),
-                  ],
-                ),
-              ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Wrap(
-                    spacing: 4,
-                    children: [
-                      TextButton.icon(
-                        key: const Key('demoProposal'),
-                        onPressed: state.isBusy
-                            ? null
-                            : () => context.read<ChatBloc>().add(
-                                ChatSubmitted(
-                                  ru
-                                      ? 'Показать пример действия'
-                                      : 'Preview an action',
-                                  mode: ChatTurnMode.demoProposal,
-                                ),
-                              ),
-                        icon: const Icon(Icons.auto_awesome_outlined, size: 18),
-                        label: Text(ru ? 'Демо действия' : 'Demo action'),
-                      ),
-                      if (widget.onReviewExactPlan != null)
-                        TextButton.icon(
-                          key: const Key('exactPlanDemo'),
-                          onPressed: widget.onReviewExactPlan,
-                          icon: const Icon(Icons.fact_check_outlined, size: 18),
-                          label: Text(ru ? 'Точный план' : 'Exact plan'),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              // Fixed conversational chrome can consume the whole viewport on
+              // short displays at accessibility text sizes. Keep all controls
+              // reachable through scrolling rather than clipping or shrinking text.
+              final scrollChrome =
+                  MediaQuery.textScalerOf(context).scale(14) > 22 ||
+                  constraints.maxHeight < 320;
+              final messages = state.messages.isEmpty && !state.isBusy
+                  ? Center(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.chat_bubble_outline,
+                              size: 36,
+                              color: theme.colorScheme.primary,
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              ru ? 'Начните разговор' : 'Start a conversation',
+                              key: const Key('chatEmptyHint'),
+                              style: theme.textTheme.titleMedium,
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              ru
+                                  ? 'Напишите сообщение или попробуйте демо-голос.'
+                                  : 'Write a message or try the voice demo.',
+                              style: theme.textTheme.bodySmall,
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
                         ),
-                    ],
+                      ),
+                    )
+                  : ListView.builder(
+                      controller: _scrollController,
+                      padding: const EdgeInsets.all(16),
+                      itemCount: state.messages.length,
+                      itemBuilder: (_, index) {
+                        final message = state.messages[index];
+                        final isUser = message.role == MessageRole.user;
+                        final proposals = state.proposals.values.where(
+                          (view) => view.proposal.messageId == message.id,
+                        );
+                        return Column(
+                          crossAxisAlignment: isUser
+                              ? CrossAxisAlignment.end
+                              : CrossAxisAlignment.start,
+                          children: [
+                            Card(
+                              color: isUser
+                                  ? theme.colorScheme.primaryContainer
+                                  : theme.colorScheme.surface,
+                              child: Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: _MessageContent(message: message),
+                              ),
+                            ),
+                            for (final view in proposals)
+                              _ProposalCard(
+                                key: ValueKey(view.proposal.id),
+                                view: view,
+                                isBusy: state.isBusy,
+                              ),
+                          ],
+                        );
+                      },
+                    );
+              final content = Column(
+                mainAxisSize: scrollChrome
+                    ? MainAxisSize.min
+                    : MainAxisSize.max,
+                children: [
+                  ListTile(
+                    leading: widget.leading,
+                    isThreeLine: widget.projectTitle != null,
+                    title: Text(
+                      widget.title ?? (ru ? 'Личный чат' : 'Personal chat'),
+                      style: theme.textTheme.titleLarge,
+                    ),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (widget.projectTitle != null)
+                          Text(
+                            widget.projectTitle!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        Text(
+                          ru
+                              ? 'Демо — без подключения к ядру'
+                              : 'Demo — not connected to Core',
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ),
-              Expanded(
-                child: state.messages.isEmpty && !state.isBusy
-                    ? Center(
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.all(24),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.chat_bubble_outline,
-                                size: 36,
-                                color: theme.colorScheme.primary,
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Wrap(
+                        spacing: 4,
+                        children: [
+                          TextButton.icon(
+                            key: const Key('demoProposal'),
+                            onPressed: state.isBusy
+                                ? null
+                                : () => context.read<ChatBloc>().add(
+                                    ChatSubmitted(
+                                      ru
+                                          ? 'Показать пример действия'
+                                          : 'Preview an action',
+                                      mode: ChatTurnMode.demoProposal,
+                                    ),
+                                  ),
+                            icon: const Icon(
+                              Icons.auto_awesome_outlined,
+                              size: 18,
+                            ),
+                            label: Text(ru ? 'Демо действия' : 'Demo action'),
+                          ),
+                          if (widget.onReviewExactPlan != null)
+                            TextButton.icon(
+                              key: const Key('exactPlanDemo'),
+                              onPressed: widget.onReviewExactPlan,
+                              icon: const Icon(
+                                Icons.fact_check_outlined,
+                                size: 18,
                               ),
-                              const SizedBox(height: 12),
-                              Text(
-                                ru
-                                    ? 'Начните разговор'
-                                    : 'Start a conversation',
-                                key: const Key('chatEmptyHint'),
-                                style: theme.textTheme.titleMedium,
-                                textAlign: TextAlign.center,
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                ru
-                                    ? 'Напишите сообщение или попробуйте демо-голос.'
-                                    : 'Write a message or try the voice demo.',
-                                style: theme.textTheme.bodySmall,
-                                textAlign: TextAlign.center,
-                              ),
-                            ],
+                              label: Text(ru ? 'Точный план' : 'Exact plan'),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (scrollChrome)
+                    SizedBox(
+                      height: (constraints.maxHeight * .42).clamp(180.0, 360.0),
+                      child: messages,
+                    )
+                  else
+                    Expanded(child: messages),
+                  if (state.isSending) const LinearProgressIndicator(),
+                  if (state.error)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Text(_failureText(state.failure, ru)),
+                    ),
+                  if (widget.voicePanel != null) widget.voicePanel!,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            key: const Key('chatInput'),
+                            controller: _controller,
+                            decoration: InputDecoration(
+                              hintText: ru ? 'Сообщение' : 'Message',
+                            ),
+                            textInputAction: TextInputAction.send,
+                            onSubmitted: (_) => _send(),
                           ),
                         ),
-                      )
-                    : ListView.builder(
-                        controller: _scrollController,
-                        padding: const EdgeInsets.all(16),
-                        itemCount: state.messages.length,
-                        itemBuilder: (_, index) {
-                          final message = state.messages[index];
-                          final isUser = message.role == MessageRole.user;
-                          final proposals = state.proposals.values.where(
-                            (view) => view.proposal.messageId == message.id,
-                          );
-                          return Column(
-                            crossAxisAlignment: isUser
-                                ? CrossAxisAlignment.end
-                                : CrossAxisAlignment.start,
-                            children: [
-                              Card(
-                                color: isUser
-                                    ? theme.colorScheme.primaryContainer
-                                    : theme.colorScheme.surface,
-                                child: Padding(
-                                  padding: const EdgeInsets.all(12),
-                                  child: _MessageContent(message: message),
-                                ),
-                              ),
-                              for (final view in proposals)
-                                _ProposalCard(
-                                  key: ValueKey(view.proposal.id),
-                                  view: view,
-                                  isBusy: state.isBusy,
-                                ),
-                            ],
-                          );
-                        },
-                      ),
-              ),
-              if (state.isSending) const LinearProgressIndicator(),
-              if (state.error)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Text(_failureText(state.failure, ru)),
-                ),
-              if (widget.voicePanel != null) widget.voicePanel!,
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        key: const Key('chatInput'),
-                        controller: _controller,
-                        decoration: InputDecoration(
-                          hintText: ru ? 'Сообщение' : 'Message',
+                        const SizedBox(width: 6),
+                        IconButton.filled(
+                          key: const Key('chatSend'),
+                          tooltip: ru ? 'Отправить' : 'Send',
+                          onPressed: state.isBusy ? null : _send,
+                          icon: const Icon(Icons.arrow_upward),
                         ),
-                        textInputAction: TextInputAction.send,
-                        onSubmitted: (_) => _send(),
-                      ),
+                      ],
                     ),
-                    IconButton(
-                      key: const Key('chatSend'),
-                      tooltip: ru ? 'Отправить' : 'Send',
-                      onPressed: state.isBusy ? null : _send,
-                      icon: const Icon(Icons.arrow_upward),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+                  ),
+                ],
+              );
+              return scrollChrome
+                  ? SingleChildScrollView(child: content)
+                  : content;
+            },
           ),
         ),
       ),
