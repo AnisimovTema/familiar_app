@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -6,6 +8,7 @@ import '../../chat/presentation/chat_bloc.dart';
 import '../../chat/presentation/chat_screen.dart';
 import '../../quick_notes/presentation/quick_notes_bloc.dart';
 import '../../quick_notes/presentation/quick_notes_screen.dart';
+import '../../voice/presentation/voice_input_panel.dart';
 import 'project_overview_screen.dart';
 import 'workspace_bloc.dart';
 import 'workspace_drawer.dart';
@@ -23,6 +26,18 @@ class WorkspaceScreen extends StatefulWidget {
 
 class _WorkspaceScreenState extends State<WorkspaceScreen> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
+  bool _drawerOpen = false, _overlayOpen = false;
+
+  Future<void> _pushOverlay(BuildContext context, Route<void> route) async {
+    setState(() => _overlayOpen = true);
+    final navigator = Navigator.of(context);
+    navigator.pop();
+    try {
+      await navigator.push(route);
+    } finally {
+      if (mounted) setState(() => _overlayOpen = false);
+    }
+  }
 
   @override
   void didUpdateWidget(covariant WorkspaceScreen oldWidget) {
@@ -44,6 +59,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
         drawerEnableOpenDragGesture: widget.active,
         backgroundColor: Colors.transparent,
         drawerEdgeDragWidth: 24,
+        onDrawerChanged: (open) => setState(() => _drawerOpen = open),
         drawer: WorkspaceDrawer(
           onOpenNotes: (scope) {
             final project = scope.projectId == null
@@ -55,12 +71,14 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                 : project!.title;
             final notes = context.read<QuickNotesBloc>();
             HapticFeedback.selectionClick();
-            Navigator.of(context).pop();
-            Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => BlocProvider.value(
-                  value: notes,
-                  child: QuickNotesScreen(scope: scope, scopeLabel: label),
+            unawaited(
+              _pushOverlay(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => BlocProvider.value(
+                    value: notes,
+                    child: QuickNotesScreen(scope: scope, scopeLabel: label),
+                  ),
                 ),
               ),
             );
@@ -74,19 +92,21 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
             final project = state.catalog.project(id);
             if (project == null) return;
             HapticFeedback.selectionClick();
-            Navigator.of(context).pop();
-            Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => ProjectOverviewScreen(
-                  project: project,
-                  chats: state.catalog.chatsForProject(id),
-                  onOpenChat: (chatId) {
-                    // Project overview may only activate its own known chats.
-                    if (!workspace.isClosed &&
-                        state.catalog.chat(chatId)?.projectId == id) {
-                      workspace.add(WorkspaceChatSelected(chatId));
-                    }
-                  },
+            unawaited(
+              _pushOverlay(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => ProjectOverviewScreen(
+                    project: project,
+                    chats: state.catalog.chatsForProject(id),
+                    onOpenChat: (chatId) {
+                      // Project overview may only activate its own known chats.
+                      if (!workspace.isClosed &&
+                          state.catalog.chat(chatId)?.projectId == id) {
+                        workspace.add(WorkspaceChatSelected(chatId));
+                      }
+                    },
+                  ),
                 ),
               ),
             );
@@ -105,6 +125,10 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                 key: ValueKey('activeChat:${active.id}'),
                 title: active.title,
                 projectTitle: project?.title,
+                voicePanel: VoiceInputPanel(
+                  chatId: active.id,
+                  active: widget.active && !_drawerOpen && !_overlayOpen,
+                ),
                 leading: IconButton(
                   key: const Key('workspaceOpen'),
                   tooltip: ru ? 'Открыть список чатов' : 'Open conversations',
@@ -112,6 +136,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                   onPressed: () {
                     FocusScope.of(scaffoldContext).unfocus();
                     HapticFeedback.selectionClick();
+                    setState(() => _drawerOpen = true);
                     Scaffold.of(scaffoldContext).openDrawer();
                   },
                 ),

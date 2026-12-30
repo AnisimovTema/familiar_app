@@ -4,9 +4,15 @@ import '../domain/chat_repository.dart';
 import 'chat_bloc.dart';
 
 class ChatScreen extends StatefulWidget {
-  const ChatScreen({this.title, this.projectTitle, this.leading, super.key});
+  const ChatScreen({
+    this.title,
+    this.projectTitle,
+    this.leading,
+    this.voicePanel,
+    super.key,
+  });
   final String? title, projectTitle;
-  final Widget? leading;
+  final Widget? leading, voicePanel;
   @override
   State<ChatScreen> createState() => _ChatScreenState();
 }
@@ -143,6 +149,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Text(_failureText(state.failure, ru)),
                 ),
+              if (widget.voicePanel != null) widget.voicePanel!,
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
                 child: Row(

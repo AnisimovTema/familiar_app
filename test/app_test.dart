@@ -52,6 +52,9 @@ void main() {
       expect(reject, findsOneWidget);
       expect(find.text('Demo: approved'), findsNothing);
       await tester.ensureVisible(approve);
+      // The voice control reduces the scroll viewport; render the scroll
+      // position before requiring a real hit on the approval button.
+      await tester.pumpAndSettle();
       await tester.tap(approve);
       await tester.pump();
       expect(tester.widget<FilledButton>(approve).onPressed, isNull);
