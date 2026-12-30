@@ -251,8 +251,12 @@ class _FeedRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ru = Localizations.localeOf(context).languageCode == 'ru';
+    // The BLoC validates the group's classification; additionally retain a
+    // visible per-row status if a future projection ever supplies a mixed row.
+    final redundantAttention =
+        attention && item.status == FeedStatus.needsAttention;
     return Semantics(
-      label: attention ? feedStatusLabel(item.status, ru) : null,
+      label: redundantAttention ? feedStatusLabel(item.status, ru) : null,
       child: FamiliarTap(
         borderRadius: BorderRadius.circular(12),
         onTap: item.action == FeedAction.openChat
@@ -270,7 +274,7 @@ class _FeedRow extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (!attention) ...[
+              if (!redundantAttention) ...[
                 FamiliarIcon(
                   feedIcon(item.status),
                   size: 20,
@@ -291,11 +295,11 @@ class _FeedRow extends StatelessWidget {
                     Text(
                       item.localizedDescription(ru),
                       style: FamiliarEditorialType.secondary(context),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                      maxLines: attention ? null : 2,
+                      overflow: attention ? null : TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 4),
-                    _FeedMetadata(item: item, showStatus: !attention),
+                    _FeedMetadata(item: item, showStatus: !redundantAttention),
                   ],
                 ),
               ),

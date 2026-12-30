@@ -20,6 +20,37 @@ Future<void> _enterDemo(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets(
+    'large-text short chat scrolls composer above floating navigation',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await _enterDemo(tester);
+      final input = find.byKey(const Key('chatInput'));
+      final send = find.byKey(const Key('chatSend'));
+      await tester.ensureVisible(send);
+      await tester.pumpAndSettle();
+      expect(send.hitTestable(), findsOneWidget);
+      expect(
+        tester.getBottomLeft(send).dy,
+        lessThanOrEqualTo(
+          tester.getTopLeft(find.byKey(const Key('nav:chat'))).dy,
+        ),
+      );
+      await tester.enterText(input, 'Reachable');
+      await tester.pump();
+      await tester.tap(send);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.text('Reachable'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('composer accent appears only while editing and draft survives', (
     tester,
   ) async {

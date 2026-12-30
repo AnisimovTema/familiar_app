@@ -150,3 +150,7 @@ Actual reviewed assets: Familiar-mode-labels-review.png (PR16), Familiar-runtime
 Визуальное сравнение: 40 actual Flutter offscreen captures (390 dark RU, 390 light EN, 320 RU 1.5×, 820 dark RU) и 6 кадров одинакового разговора/предложения/инструментов; 4+2 capture tests passed. Сравнения показывают реальные пиксели приложения, не сгенерированный макет. Original reference screenshots не были доступны для подтверждённого просмотра, поэтому не утверждаем точное совпадение. Physical iOS/Android, native glass/haptics, реальный Core/ASR и фактическую клавиатуру не тестировали.
 
 Final iteration 2: analyzer clean, offline suite 288 passed + 11 optional native/isolated Core skips; focused keyboard draft and compact mandatory attention tests passed.
+
+Дополнительная acceptance-проверка: `HomeBloc` отвергает смешанную группу, если `classifyFeedItem(item, anchor) != group`; визуальная строка дополнительно скрывает badge только при точном `FeedStatus.needsAttention`, оставляет все иные статусы и полный текст attention без ellipsis. На 320×640 при 150% масштабировании composer прокручивается выше floating nav, hit-test и отправка явного текста проходят. Отдельные реальные offscreen кадры после прокрутки подтверждают доступ к composer и Home feed; это не физическая клавиатура/устройство.
+
+Final safety/accessibility gate: 289 passed + 11 optional skips, analyzer clean.
