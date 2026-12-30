@@ -5,11 +5,38 @@ import '../../auth/presentation/auth_bloc.dart';
 import '../domain/organizer.dart';
 import 'organizer_bloc.dart';
 import 'organizer_labels.dart';
+import 'organizer_read_bloc.dart';
+import 'organizer_read_screen.dart';
 
 /// Route helper captures the current session bloc; AuthGate removes all
 /// app-owned routes on background or explicit lock.
-void openOrganizer(BuildContext context) =>
+void openOrganizer(BuildContext context) {
+  // Default app has no read fixture provider. A separately authorized
+  // fixture/test caller may provide this scoped bloc; never mix demo data.
+  final read = context.read<OrganizerReadBloc?>();
+  if (read == null) {
     _open(context, const OrganizerScreen());
+    return;
+  }
+  final auth = context.read<AuthBloc?>();
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => BlocProvider.value(
+        value: read,
+        child: auth == null
+            ? const OrganizerReadScreen()
+            : BlocProvider.value(
+                value: auth,
+                child: BlocBuilder<AuthBloc, AuthState>(
+                  builder: (_, state) => state.stage == AuthStage.unlocked
+                      ? const OrganizerReadScreen()
+                      : const SizedBox.shrink(),
+                ),
+              ),
+      ),
+    ),
+  );
+}
 
 void _open(BuildContext context, Widget screen) {
   final bloc = context.read<OrganizerBloc>();
