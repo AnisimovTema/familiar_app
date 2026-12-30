@@ -4,6 +4,8 @@ import '../../organizer/presentation/organizer_labels.dart';
 import '../../organizer/presentation/organizer_screen.dart';
 import '../../schedule/presentation/schedule_labels.dart';
 import '../../schedule/presentation/schedule_screen.dart';
+import '../../memory/presentation/memory_labels.dart';
+import '../../memory/presentation/memory_screen.dart';
 import '../../../shared/presentation/glass_panel.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -139,14 +141,23 @@ class ProfileScreen extends StatelessWidget {
                 const SizedBox(height: 8),
                 GlassPanel(
                   padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: ListTile(
+                    key: const Key('profileMemory'),
+                    leading: const Icon(Icons.psychology_outlined),
+                    title: Text(memoryHeading(context)),
+                    subtitle: Text(
+                      memoryText(context, 'Local demo', 'Локальное демо'),
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => openMemoryDevelopment(context),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                GlassPanel(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Column(
                     children: [
                       for (final title in [
-                        orgText(
-                          context,
-                          'Memory and development',
-                          'Память и развитие',
-                        ),
                         orgText(context, 'Activity log', 'Журнал действий'),
                       ])
                         ListTile(

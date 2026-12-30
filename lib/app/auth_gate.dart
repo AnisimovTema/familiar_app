@@ -12,6 +12,8 @@ import '../features/organizer/data/demo_organizer_repository.dart';
 import '../features/organizer/presentation/organizer_bloc.dart';
 import '../features/schedule/data/demo_schedule_repository.dart';
 import '../features/schedule/presentation/schedule_bloc.dart';
+import '../features/memory/data/demo_memory_repository.dart';
+import '../features/memory/presentation/memory_bloc.dart';
 
 class AuthGate extends StatefulWidget {
   const AuthGate({
@@ -96,6 +98,11 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
             key: ValueKey(session.id),
             providers: [
               BlocProvider(create: (_) => ChatBloc(widget.repository)),
+              BlocProvider(
+                create: (_) =>
+                    MemoryBloc(DemoMemoryRepository(russian: russian))
+                      ..add(const MemoryStarted()),
+              ),
               BlocProvider(
                 create: (_) =>
                     ScheduleBloc(DemoScheduleRepository(russian: russian))

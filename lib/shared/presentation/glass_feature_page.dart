@@ -7,10 +7,12 @@ class GlassFeaturePage extends StatelessWidget {
     required this.title,
     required this.children,
     this.trailing,
+    this.controller,
     super.key,
   });
   final String title;
   final Widget? trailing;
+  final ScrollController? controller;
   final List<Widget> children;
   @override
   Widget build(BuildContext context) {
@@ -58,6 +60,7 @@ class GlassFeaturePage extends StatelessWidget {
               ),
               Expanded(
                 child: ListView(
+                  controller: controller,
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                   children: [
                     Center(
