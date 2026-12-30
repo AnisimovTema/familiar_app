@@ -4,7 +4,9 @@ import '../domain/chat_repository.dart';
 import 'chat_bloc.dart';
 
 class ChatScreen extends StatefulWidget {
-  const ChatScreen({super.key});
+  const ChatScreen({this.title, this.projectTitle, this.leading, super.key});
+  final String? title, projectTitle;
+  final Widget? leading;
   @override
   State<ChatScreen> createState() => _ChatScreenState();
 }
@@ -12,6 +14,15 @@ class ChatScreen extends StatefulWidget {
 class _ChatScreenState extends State<ChatScreen> {
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+    });
+  }
 
   @override
   void dispose() {
@@ -46,14 +57,27 @@ class _ChatScreenState extends State<ChatScreen> {
           child: Column(
             children: [
               ListTile(
+                leading: widget.leading,
+                isThreeLine: widget.projectTitle != null,
                 title: Text(
-                  ru ? 'Личный чат' : 'Personal chat',
+                  widget.title ?? (ru ? 'Личный чат' : 'Personal chat'),
                   style: theme.textTheme.titleLarge,
                 ),
-                subtitle: Text(
-                  ru
-                      ? 'Демо — без подключения к ядру'
-                      : 'Demo — not connected to Core',
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (widget.projectTitle != null)
+                      Text(
+                        widget.projectTitle!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    Text(
+                      ru
+                          ? 'Демо — без подключения к ядру'
+                          : 'Demo — not connected to Core',
+                    ),
+                  ],
                 ),
               ),
               Align(

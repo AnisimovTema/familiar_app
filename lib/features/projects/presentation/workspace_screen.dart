@@ -1,0 +1,103 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../chat/presentation/chat_bloc.dart';
+import '../../chat/presentation/chat_screen.dart';
+import 'project_overview_screen.dart';
+import 'workspace_bloc.dart';
+import 'workspace_drawer.dart';
+
+/// Nested scaffold is only for the conversation drawer; the shared bottom
+/// navigation still belongs to AppShell. All detail routes are app-owned and
+/// AuthGate removes them on lock; no separate navigator or retained overlay.
+class WorkspaceScreen extends StatefulWidget {
+  const WorkspaceScreen({this.active = true, super.key});
+  final bool active;
+
+  @override
+  State<WorkspaceScreen> createState() => _WorkspaceScreenState();
+}
+
+class _WorkspaceScreenState extends State<WorkspaceScreen> {
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  @override
+  void didUpdateWidget(covariant WorkspaceScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.active && !widget.active) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !widget.active) _scaffoldKey.currentState?.closeDrawer();
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final workspace = context.read<WorkspaceBloc>();
+    final ru = Localizations.localeOf(context).languageCode == 'ru';
+    return BlocBuilder<WorkspaceBloc, WorkspaceState>(
+      builder: (context, state) => Scaffold(
+        key: _scaffoldKey,
+        drawerEnableOpenDragGesture: widget.active,
+        backgroundColor: Colors.transparent,
+        drawerEdgeDragWidth: 24,
+        drawer: WorkspaceDrawer(
+          onOpenChat: (id) {
+            HapticFeedback.selectionClick();
+            workspace.add(WorkspaceChatSelected(id));
+            Navigator.of(context).pop();
+          },
+          onOpenProject: (id) {
+            final project = state.catalog.project(id);
+            if (project == null) return;
+            HapticFeedback.selectionClick();
+            Navigator.of(context).pop();
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => ProjectOverviewScreen(
+                  project: project,
+                  chats: state.catalog.chatsForProject(id),
+                  onOpenChat: (chatId) {
+                    // Project overview may only activate its own known chats.
+                    if (!workspace.isClosed &&
+                        state.catalog.chat(chatId)?.projectId == id) {
+                      workspace.add(WorkspaceChatSelected(chatId));
+                    }
+                  },
+                ),
+              ),
+            );
+          },
+        ),
+        body: Builder(
+          builder: (scaffoldContext) {
+            final active = state.activeChat;
+            final project = active.projectId == null
+                ? null
+                : state.catalog.project(active.projectId!);
+            return BlocProvider<ChatBloc>.value(
+              key: ValueKey(active.id),
+              value: workspace.chatBloc(active.id),
+              child: ChatScreen(
+                key: ValueKey('activeChat:${active.id}'),
+                title: active.title,
+                projectTitle: project?.title,
+                leading: IconButton(
+                  key: const Key('workspaceOpen'),
+                  tooltip: ru ? 'Открыть список чатов' : 'Open conversations',
+                  icon: const Icon(Icons.menu),
+                  onPressed: () {
+                    FocusScope.of(scaffoldContext).unfocus();
+                    HapticFeedback.selectionClick();
+                    Scaffold.of(scaffoldContext).openDrawer();
+                  },
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

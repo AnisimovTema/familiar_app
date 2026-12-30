@@ -5,7 +5,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../features/auth/presentation/auth_bloc.dart';
 import '../features/auth/presentation/auth_screens.dart';
 import '../features/chat/domain/chat_repository.dart';
-import '../features/chat/presentation/chat_bloc.dart';
+import '../features/chat/data/demo_chat_repository.dart';
+import '../features/projects/data/demo_workspace_repository.dart';
+import '../features/projects/presentation/workspace_bloc.dart';
 import '../features/home/domain/home_feed.dart';
 import '../features/home/presentation/home_bloc.dart';
 import '../features/organizer/data/demo_organizer_repository.dart';
@@ -99,7 +101,15 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
           return MultiBlocProvider(
             key: ValueKey(session.id),
             providers: [
-              BlocProvider(create: (_) => ChatBloc(widget.repository)),
+              BlocProvider(
+                create: (_) => WorkspaceBloc(
+                  DemoWorkspaceRepository(russian: russian),
+                  widget.repository.runtimeType == DemoChatRepository
+                      ? DemoChatRepository()
+                      : widget.repository,
+                  DemoChatRepository(),
+                ),
+              ),
               BlocProvider(
                 create: (_) =>
                     DevelopmentBloc(DemoDevelopmentRepository(russian: russian))

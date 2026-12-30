@@ -7,7 +7,7 @@ import '../features/auth/data/demo_pin_protection_repository.dart';
 import '../features/auth/domain/auth_repository.dart';
 import '../features/auth/presentation/auth_bloc.dart';
 import 'auth_gate.dart';
-import '../features/chat/presentation/chat_screen.dart';
+import '../features/projects/presentation/workspace_screen.dart';
 import '../features/home/data/demo_home_feed_repository.dart';
 import '../features/home/domain/home_feed.dart';
 import '../features/home/presentation/home_screen.dart';
@@ -124,7 +124,7 @@ class _AppShellState extends State<AppShell> {
                   index: _index,
                   children: [
                     HomeScreen(onOpenChat: () => setState(() => _index = 1)),
-                    const ChatScreen(),
+                    WorkspaceScreen(active: _index == 1),
                     const ProfileScreen(),
                   ],
                 ),
