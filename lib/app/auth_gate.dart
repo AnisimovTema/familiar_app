@@ -10,6 +10,7 @@ import '../features/projects/data/demo_workspace_repository.dart';
 import '../features/projects/presentation/workspace_bloc.dart';
 import '../features/exact_plan/domain/exact_plan_lab_ledger.dart';
 import '../features/quick_notes/data/demo_quick_notes_repository.dart';
+import '../features/quick_notes/data/demo_async_notes_repository.dart';
 import '../features/files/data/demo_file_repository.dart';
 import '../features/files/presentation/files_bloc.dart';
 import '../features/quick_notes/presentation/quick_notes_bloc.dart';
@@ -130,14 +131,16 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
               ),
               BlocProvider(
                 create: (context) => QuickNotesBloc(
-                  DemoQuickNotesRepository(
-                    projectIds: context
-                        .read<WorkspaceBloc>()
-                        .state
-                        .catalog
-                        .projects
-                        .map((project) => project.id),
-                    russian: russian,
+                  DemoAsyncNotesRepository(
+                    DemoQuickNotesRepository(
+                      projectIds: context
+                          .read<WorkspaceBloc>()
+                          .state
+                          .catalog
+                          .projects
+                          .map((project) => project.id),
+                      russian: russian,
+                    ),
                   ),
                 ),
               ),
