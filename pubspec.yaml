@@ -12,6 +12,7 @@ dependencies:
   flutter_svg: 2.3.0
   http: 1.6.0
   crypto: 3.0.7
+  ffi: 2.2.0
   flutter_localizations:
     sdk: flutter
 dev_dependencies:
