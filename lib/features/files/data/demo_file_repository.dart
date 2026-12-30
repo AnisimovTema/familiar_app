@@ -2,8 +2,12 @@ import '../domain/files.dart';
 
 /// Synthetic session-local tree. IDs are opaque and only exact membership
 /// lookups are allowed; they never become filesystem paths.
-class DemoFileRepository implements FileRepository {
-  DemoFileRepository({required Iterable<String> projectIds}) {
+class DemoFileRepository
+    implements FileRepository, DemoFileManagementRepository {
+  DemoFileRepository({
+    required Iterable<String> projectIds,
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now {
     for (final scope in [
       const FileScope.personal(),
       const FileScope.assistant(),
@@ -13,6 +17,14 @@ class DemoFileRepository implements FileRepository {
     }
   }
   final _trees = <FileScope, Map<String, DemoFile>>{};
+  final _trashed = <FileScope, Map<String, DemoFile>>{};
+  final _plans = <String, FileOperationPlan>{};
+  final DateTime Function() _now;
+  int _serial = 0;
+  static const _planLimit = 32;
+  static const _entryLimit = 128;
+  static const _planLifetime = Duration(minutes: 2);
+
   static Iterable<DemoFile> _fixtures(FileScope scope) sync* {
     final prefix = switch (scope.origin) {
       FileOrigin.personal => 'user',
@@ -82,6 +94,8 @@ class DemoFileRepository implements FileRepository {
     String? folderId,
     String query = '',
     int limit = 20,
+    FileSort sort = FileSort.nameAscending,
+    FileGroup group = FileGroup.none,
   }) {
     final tree = _tree(scope);
     if (folderId != null && read(scope, folderId).kind != FileKind.folder) {
@@ -97,10 +111,28 @@ class DemoFileRepository implements FileRepository {
             )
             .toList()
           ..sort((a, b) {
-            final kind = (a.kind == FileKind.folder ? 0 : 1).compareTo(
+            final folderFirst = (a.kind == FileKind.folder ? 0 : 1).compareTo(
               b.kind == FileKind.folder ? 0 : 1,
             );
-            return kind != 0 ? kind : a.name.compareTo(b.name);
+            if (folderFirst != 0) return folderFirst;
+            final groupOrder = fileGroupKey(
+              a,
+              group,
+            ).compareTo(fileGroupKey(b, group));
+            if (groupOrder != 0) return groupOrder;
+            final order = switch (sort) {
+              FileSort.nameAscending => a.name.toLowerCase().compareTo(
+                b.name.toLowerCase(),
+              ),
+              FileSort.nameDescending => b.name.toLowerCase().compareTo(
+                a.name.toLowerCase(),
+              ),
+              FileSort.kind => a.kind.index.compareTo(b.kind.index),
+              FileSort.newestRevision => b.revision.compareTo(a.revision),
+            };
+            if (order != 0) return order;
+            final byName = a.name.compareTo(b.name);
+            return byName != 0 ? byName : a.id.compareTo(b.id);
           });
     return FilePage(list.take(limit.clamp(1, 200)).toList(), list.length);
   }
@@ -118,4 +150,188 @@ class DemoFileRepository implements FileRepository {
     _tree(scope)[id] = revised;
     return revised;
   }
+
+  @override
+  bool canManage(FileScope scope) =>
+      _trees.containsKey(scope) && scope.origin != FileOrigin.personal;
+
+  void _requireManagement(FileScope scope) {
+    _tree(scope);
+    if (!canManage(scope)) {
+      throw const FilesException(FileFailure.protectedOriginal);
+    }
+  }
+
+  Map<String, DemoFile> _trashTree(FileScope scope) =>
+      _trashed.putIfAbsent(scope, () => {});
+
+  @override
+  List<DemoFile> destinations(FileScope scope) {
+    _requireManagement(scope);
+    final folders =
+        _tree(scope).values
+            .where((file) => file.kind == FileKind.folder)
+            .toList()
+          ..sort((a, b) => a.name.compareTo(b.name));
+    return List.unmodifiable(folders);
+  }
+
+  @override
+  List<DemoFile> trash(FileScope scope) {
+    _requireManagement(scope);
+    final files = _trashTree(scope).values.toList()
+      ..sort((a, b) => a.name.compareTo(b.name));
+    return List.unmodifiable(files);
+  }
+
+  DemoFile _source(FileScope scope, String id, FileOperationKind kind) =>
+      kind == FileOperationKind.restore
+      ? _trashTree(scope)[id] ??
+            (throw const FilesException(FileFailure.notFound))
+      : read(scope, id);
+
+  String? _checkDestination(
+    DemoFile file,
+    FileOperationKind kind,
+    String? destination,
+  ) {
+    if (kind == FileOperationKind.trash) {
+      if (destination != null) {
+        throw const FilesException(FileFailure.invalidOperation);
+      }
+      return null;
+    }
+    final target = destination == null ? null : read(file.scope, destination);
+    if (target != null && target.kind != FileKind.folder) {
+      throw const FilesException(FileFailure.invalidOperation);
+    }
+    if (kind == FileOperationKind.move && destination == file.parentId) {
+      throw const FilesException(FileFailure.invalidOperation);
+    }
+    final collision = _tree(file.scope).values.any(
+      (other) =>
+          other.parentId == destination &&
+          other.name.toLowerCase() == file.name.toLowerCase(),
+    );
+    if (collision) throw const FilesException(FileFailure.collision);
+    return target?.name;
+  }
+
+  @override
+  FileOperationPlan preview(
+    FileScope scope,
+    String id,
+    int expectedRevision,
+    FileOperationKind kind, {
+    String? destinationParentId,
+  }) {
+    _requireManagement(scope);
+    final now = _now();
+    _plans.removeWhere((_, plan) => !plan.expiresAt.isAfter(now));
+    if (_plans.length >= _planLimit) {
+      throw const FilesException(FileFailure.capacity);
+    }
+    final file = _source(scope, id, kind);
+    if (file.kind == FileKind.folder) {
+      throw const FilesException(FileFailure.invalidOperation);
+    }
+    if (file.revision != expectedRevision) {
+      throw const FilesException(FileFailure.stale);
+    }
+    if (kind == FileOperationKind.restore && destinationParentId != null) {
+      throw const FilesException(FileFailure.invalidOperation);
+    }
+    final destination = kind == FileOperationKind.restore
+        ? file.parentId
+        : destinationParentId;
+    final destinationName = _checkDestination(file, kind, destination);
+    final plan = FileOperationPlan(
+      id: 'demo-plan-${++_serial}',
+      scope: scope,
+      kind: kind,
+      sourceId: id,
+      sourceRevision: expectedRevision,
+      sourceName: file.name,
+      originalParentId: file.parentId,
+      destinationParentId: destination,
+      destinationName: destinationName,
+      expiresAt: now.add(_planLifetime),
+    );
+    _plans[plan.id] = plan;
+    return plan;
+  }
+
+  DemoFile _relocated(DemoFile source, String? parent, {String? copyId}) =>
+      DemoFile(
+        scope: source.scope,
+        id: copyId ?? source.id,
+        name: source.name,
+        kind: source.kind,
+        parentId: parent,
+        text: source.text,
+        revision: copyId == null ? source.revision + 1 : 1,
+      );
+
+  @override
+  FileOperationReceipt commit(FileOperationPlan plan) {
+    _requireManagement(plan.scope);
+    // Exact local instance, single decision; forged or repeated previews fail.
+    if (!identical(_plans[plan.id], plan)) {
+      throw const FilesException(FileFailure.stale);
+    }
+    _plans.remove(plan.id);
+    if (!plan.expiresAt.isAfter(_now())) {
+      throw const FilesException(FileFailure.expired);
+    }
+    final source = _source(plan.scope, plan.sourceId, plan.kind);
+    if (source.revision != plan.sourceRevision ||
+        source.parentId != plan.originalParentId ||
+        source.name != plan.sourceName ||
+        source.kind == FileKind.folder) {
+      throw const FilesException(FileFailure.stale);
+    }
+    final destinationName = _checkDestination(
+      source,
+      plan.kind,
+      plan.destinationParentId,
+    );
+    if (destinationName != plan.destinationName) {
+      throw const FilesException(FileFailure.stale);
+    }
+    final tree = _tree(plan.scope);
+    final trashTree = _trashTree(plan.scope);
+    final DemoFile result;
+    switch (plan.kind) {
+      case FileOperationKind.copy:
+        if (tree.length + trashTree.length >= _entryLimit) {
+          throw const FilesException(FileFailure.capacity);
+        }
+        result = _relocated(
+          source,
+          plan.destinationParentId,
+          copyId: 'demo-copy-${++_serial}',
+        );
+        tree[result.id] = result;
+      case FileOperationKind.move:
+        result = _relocated(source, plan.destinationParentId);
+        tree[result.id] = result;
+      case FileOperationKind.trash:
+        result = _relocated(source, source.parentId);
+        trashTree[result.id] = result;
+        tree.remove(result.id);
+      case FileOperationKind.restore:
+        result = _relocated(source, source.parentId);
+        tree[result.id] = result;
+        trashTree.remove(result.id);
+    }
+    return FileOperationReceipt(planId: plan.id, kind: plan.kind, file: result);
+  }
+
+  @override
+  void reject(FileOperationPlan plan) {
+    if (identical(_plans[plan.id], plan)) _plans.remove(plan.id);
+  }
+
+  @override
+  void clearPlans() => _plans.clear();
 }

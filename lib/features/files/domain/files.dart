@@ -2,6 +2,21 @@ enum FileOrigin { personal, assistant, project }
 
 enum FileKind { folder, text, markdown, code, photo, video, unsupported }
 
+enum FileSort { nameAscending, nameDescending, kind, newestRevision }
+
+enum FileGroup { none, kind, extension }
+
+/// Group only facts already present in the fixture; no guessed dates/sizes.
+String fileGroupKey(DemoFile file, FileGroup group) {
+  if (group == FileGroup.none) return '';
+  if (file.kind == FileKind.folder) return 'folder';
+  if (group == FileGroup.kind) return 'kind:${file.kind.name}';
+  final dot = file.name.lastIndexOf('.');
+  return dot > 0 && dot < file.name.length - 1
+      ? 'ext:${file.name.substring(dot + 1).toLowerCase()}'
+      : 'ext:';
+}
+
 class FileScope {
   const FileScope.personal() : origin = FileOrigin.personal, projectId = null;
   const FileScope.assistant() : origin = FileOrigin.assistant, projectId = null;
@@ -53,7 +68,71 @@ class FilePage {
   final int total;
 }
 
-enum FileFailure { unavailable, invalidScope, notFound, invalidEdit, stale }
+enum FileFailure {
+  unavailable,
+  invalidScope,
+  notFound,
+  invalidEdit,
+  stale,
+  protectedOriginal,
+  collision,
+  invalidOperation,
+  expired,
+  capacity,
+}
+
+/// Local demo plans are never an owner permission or a Core execution receipt.
+enum FileOperationKind { copy, move, trash, restore }
+
+class FileOperationPlan {
+  const FileOperationPlan({
+    required this.id,
+    required this.scope,
+    required this.kind,
+    required this.sourceId,
+    required this.sourceRevision,
+    required this.sourceName,
+    required this.originalParentId,
+    required this.destinationParentId,
+    required this.destinationName,
+    required this.expiresAt,
+  });
+  final String id, sourceId, sourceName;
+  final FileScope scope;
+  final FileOperationKind kind;
+  final int sourceRevision;
+  final String? originalParentId, destinationParentId, destinationName;
+  final DateTime expiresAt;
+}
+
+class FileOperationReceipt {
+  const FileOperationReceipt({
+    required this.planId,
+    required this.kind,
+    required this.file,
+  });
+  final String planId;
+  final FileOperationKind kind;
+  final DemoFile file;
+}
+
+/// Separate capability; reading/editing demo text cannot grant management.
+/// No filesystem path, OS authorization, real transport or permanent purge.
+abstract interface class DemoFileManagementRepository {
+  bool canManage(FileScope scope);
+  List<DemoFile> destinations(FileScope scope);
+  List<DemoFile> trash(FileScope scope);
+  FileOperationPlan preview(
+    FileScope scope,
+    String id,
+    int expectedRevision,
+    FileOperationKind kind, {
+    String? destinationParentId,
+  });
+  FileOperationReceipt commit(FileOperationPlan plan);
+  void reject(FileOperationPlan plan);
+  void clearPlans();
+}
 
 class FilesException implements Exception {
   const FilesException(this.failure);
@@ -67,6 +146,8 @@ abstract interface class FileRepository {
     String? folderId,
     String query = '',
     int limit = 20,
+    FileSort sort = FileSort.nameAscending,
+    FileGroup group = FileGroup.none,
   });
   DemoFile read(FileScope scope, String id);
   DemoFile save(FileScope scope, String id, int expectedRevision, String body);
@@ -81,6 +162,8 @@ class UnavailableFileRepository implements FileRepository {
     String? folderId,
     String query = '',
     int limit = 20,
+    FileSort sort = FileSort.nameAscending,
+    FileGroup group = FileGroup.none,
   }) => _deny();
   @override
   DemoFile read(FileScope scope, String id) => _deny();
