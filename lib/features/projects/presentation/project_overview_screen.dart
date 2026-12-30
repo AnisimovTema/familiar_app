@@ -10,11 +10,13 @@ class ProjectOverviewScreen extends StatelessWidget {
     required this.project,
     required this.chats,
     required this.onOpenChat,
+    this.onOpenFiles,
     super.key,
   });
   final WorkspaceProject project;
   final List<WorkspaceChat> chats;
   final ValueChanged<String> onOpenChat;
+  final VoidCallback? onOpenFiles;
 
   @override
   Widget build(BuildContext context) {
@@ -113,6 +115,15 @@ class ProjectOverviewScreen extends StatelessWidget {
                   : 'Sample names only, no files uploaded.',
               style: theme.textTheme.labelMedium,
             ),
+            if (onOpenFiles != null)
+              ListTile(
+                key: const Key('projectOpenFiles'),
+                leading: const Icon(Icons.folder_outlined),
+                title: Text(ru ? 'Открыть демо-файлы' : 'Open demo files'),
+                trailing: const Icon(Icons.chevron_right),
+                contentPadding: EdgeInsets.zero,
+                onTap: onOpenFiles,
+              ),
             for (final file in project.files)
               ListTile(
                 key: Key('projectFile:${file.id}'),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../auth/presentation/auth_security_panel.dart';
+import '../../files/presentation/files_screen.dart';
 import '../../organizer/presentation/organizer_labels.dart';
 import '../../organizer/presentation/organizer_screen.dart';
 import '../../schedule/presentation/schedule_labels.dart';
@@ -110,6 +111,20 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 const AuthSecurityPanel(),
+                const SizedBox(height: 8),
+                GlassPanel(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: ListTile(
+                    key: const Key('profileFiles'),
+                    leading: const Icon(Icons.folder_outlined),
+                    title: Text(fileText(context, 'Files', 'Файлы')),
+                    subtitle: Text(
+                      fileText(context, 'Local demo', 'Локальное демо'),
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => openFiles(context),
+                  ),
+                ),
                 const SizedBox(height: 8),
                 GlassPanel(
                   padding: const EdgeInsets.symmetric(vertical: 4),

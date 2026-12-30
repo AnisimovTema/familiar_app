@@ -5,6 +5,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../chat/presentation/chat_bloc.dart';
+import '../../auth/presentation/auth_bloc.dart';
+import '../../files/domain/files.dart';
+import '../../files/presentation/files_bloc.dart';
+import '../../files/presentation/files_screen.dart';
 import '../../chat/presentation/chat_screen.dart';
 import '../../quick_notes/presentation/quick_notes_bloc.dart';
 import '../../quick_notes/presentation/quick_notes_screen.dart';
@@ -96,14 +100,25 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
           onOpenProject: (id) {
             final project = state.catalog.project(id);
             if (project == null) return;
+            final files = context.read<FilesBloc>();
+            final auth = context.read<AuthBloc?>();
             HapticFeedback.selectionClick();
             unawaited(
               _pushOverlay(
                 context,
                 MaterialPageRoute<void>(
-                  builder: (_) => ProjectOverviewScreen(
+                  builder: (routeContext) => ProjectOverviewScreen(
                     project: project,
                     chats: state.catalog.chatsForProject(id),
+                    onOpenFiles: () => pushFilesRoute(
+                      routeContext,
+                      files,
+                      auth,
+                      FileBrowser(
+                        project: FileScope.project(id),
+                        projectLabel: project.title,
+                      ),
+                    ),
                     onOpenChat: (chatId) {
                       // Project overview may only activate its own known chats.
                       if (!workspace.isClosed &&
