@@ -125,7 +125,7 @@ class _FeedGroupPanel extends StatelessWidget {
             FamiliarIcon(
               FamiliarGlyph.notificationsActiveOutlined,
               color: theme.colorScheme.primary,
-              size: 22,
+              size: 18,
             ),
             const SizedBox(width: 8),
           ],
@@ -178,6 +178,7 @@ class _FeedGroupPanel extends StatelessWidget {
                   _FeedRow(
                     key: Key('feedItem:${state.items[index].id}'),
                     item: state.items[index],
+                    attention: requiredAttention,
                     onOpenChat: onOpenChat,
                   ),
                 ],
@@ -237,62 +238,76 @@ class _FeedGroupPanel extends StatelessWidget {
 }
 
 class _FeedRow extends StatelessWidget {
-  const _FeedRow({required this.item, required this.onOpenChat, super.key});
+  const _FeedRow({
+    required this.item,
+    required this.onOpenChat,
+    this.attention = false,
+    super.key,
+  });
   final FeedItem item;
+  final bool attention;
   final VoidCallback onOpenChat;
 
   @override
   Widget build(BuildContext context) {
     final ru = Localizations.localeOf(context).languageCode == 'ru';
-    final theme = Theme.of(context);
-    return FamiliarTap(
-      borderRadius: BorderRadius.circular(12),
-      onTap: item.action == FeedAction.openChat
-          ? onOpenChat
-          : () => showModalBottomSheet<void>(
-              context: context,
-              useSafeArea: true,
-              builder: (_) => _FeedDetail(item: item),
-            ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            FamiliarIcon(
-              feedIcon(item.status),
-              size: 22,
-              color: theme.colorScheme.primary,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.localizedTitle(ru),
-                    style: FamiliarEditorialType.item(context),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    item.localizedDescription(ru),
-                    style: FamiliarEditorialType.secondary(context),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 6),
-                  _FeedMetadata(item: item),
-                ],
+    return Semantics(
+      label: attention ? feedStatusLabel(item.status, ru) : null,
+      child: FamiliarTap(
+        borderRadius: BorderRadius.circular(12),
+        onTap: item.action == FeedAction.openChat
+            ? onOpenChat
+            : () => showModalBottomSheet<void>(
+                context: context,
+                useSafeArea: true,
+                builder: (_) => _FeedDetail(item: item),
               ),
-            ),
-            const SizedBox(width: 4),
-            FamiliarIcon(
-              item.action == FeedAction.openChat
-                  ? FamiliarGlyph.chatBubbleOutline
-                  : FamiliarGlyph.chevronRight,
-              size: 18,
-            ),
-          ],
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: 8,
+            vertical: attention ? 8 : 10,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (!attention) ...[
+                FamiliarIcon(
+                  feedIcon(item.status),
+                  size: 20,
+                  color: FamiliarEditorialTheme.of(context).accent,
+                ),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.localizedTitle(ru),
+                      style: FamiliarEditorialType.item(context)
+                          .copyWith(fontWeight: FontWeight.w500),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      item.localizedDescription(ru),
+                      style: FamiliarEditorialType.secondary(context),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 4),
+                    _FeedMetadata(item: item, showStatus: !attention),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 4),
+              FamiliarIcon(
+                item.action == FeedAction.openChat
+                    ? FamiliarGlyph.chatBubbleOutline
+                    : FamiliarGlyph.chevronRight,
+                size: 18,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -300,8 +315,9 @@ class _FeedRow extends StatelessWidget {
 }
 
 class _FeedMetadata extends StatelessWidget {
-  const _FeedMetadata({required this.item});
+  const _FeedMetadata({required this.item, this.showStatus = true});
   final FeedItem item;
+  final bool showStatus;
 
   @override
   Widget build(BuildContext context) {
@@ -321,22 +337,23 @@ class _FeedMetadata extends StatelessWidget {
           '$date $time · ${feedSourceLabel(item.source, ru)}',
           style: FamiliarEditorialType.meta(context),
         ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: FamiliarEditorialTheme.of(context).selection,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            child: Text(
-              feedStatusLabel(item.status, ru),
-              style: FamiliarEditorialType.meta(context).copyWith(
-                color: FamiliarEditorialTheme.of(context).primary,
-                fontWeight: FontWeight.w500,
+        if (showStatus)
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: FamiliarEditorialTheme.of(context).selection,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              child: Text(
+                feedStatusLabel(item.status, ru),
+                style: FamiliarEditorialType.meta(context).copyWith(
+                  color: FamiliarEditorialTheme.of(context).primary,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
           ),
-        ),
       ],
     );
   }

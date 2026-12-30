@@ -268,28 +268,62 @@ class _ChatScreenState extends State<ChatScreen> {
                     ),
                   if (widget.voicePanel != null) widget.voicePanel!,
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: FamiliarTextField(
-                            key: const Key('chatInput'),
-                            controller: _controller,
-                            decoration: InputDecoration(
-                              hintText: ru ? 'Сообщение' : 'Message',
+                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 2),
+                    child: FamiliarEditorialSurface(
+                      radius: 20,
+                      padding: const EdgeInsets.all(4),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: FamiliarTextField(
+                              key: const Key('chatInput'),
+                              controller: _controller,
+                              decoration: InputDecoration(
+                                hintText: ru ? 'Сообщение' : 'Message',
+                                border: InputBorder.none,
+                                focusedBorder: OutlineInputBorder(
+                                  borderSide: BorderSide(
+                                    color: FamiliarEditorialTheme.of(context)
+                                        .accent,
+                                    width: 1.5,
+                                  ),
+                                ),
+                              ),
+                              style: FamiliarEditorialType.body(context),
+                              textInputAction: TextInputAction.send,
+                              onSubmitted: (_) => _send(),
                             ),
-                            textInputAction: TextInputAction.send,
-                            onSubmitted: (_) => _send(),
                           ),
-                        ),
-                        const SizedBox(width: 6),
-                        FamiliarIconButton.filled(
-                          key: const Key('chatSend'),
-                          tooltip: ru ? 'Отправить' : 'Send',
-                          onPressed: state.isBusy ? null : _send,
-                          icon: const FamiliarIcon(FamiliarGlyph.arrowUpward),
-                        ),
-                      ],
+                          const SizedBox(width: 4),
+                          ValueListenableBuilder<TextEditingValue>(
+                            valueListenable: _controller,
+                            builder: (context, value, _) {
+                              final active =
+                                  value.text.trim().isNotEmpty && !state.isBusy;
+                              final palette = FamiliarEditorialTheme.of(
+                                context,
+                              );
+                              return FamiliarPressable(
+                                key: const Key('chatSend'),
+                                tooltip: ru ? 'Отправить' : 'Send',
+                                onPressed: active ? _send : null,
+                                fill: active
+                                    ? palette.accent
+                                    : palette.selection,
+                                foreground: active
+                                    ? palette.surface
+                                    : palette.secondary,
+                                radius: 16,
+                                padding: const EdgeInsets.all(10),
+                                minimumSize: const Size(48, 48),
+                                child: const FamiliarIcon(
+                                  FamiliarGlyph.arrowUpward,
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],

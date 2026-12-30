@@ -20,12 +20,46 @@ Future<void> _enterDemo(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('composer accent appears only while editing and draft survives', (
+    tester,
+  ) async {
+    await _enterDemo(tester);
+    final input = find.byKey(const Key('chatInput'));
+    final ring = find.descendant(
+      of: input,
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is Container && widget.foregroundDecoration is BoxDecoration,
+      ),
+    );
+    Color color() =>
+        ((tester.widget<Container>(ring).foregroundDecoration! as BoxDecoration)
+                    .border!
+                as Border)
+            .top
+            .color;
+    expect(ring, findsOneWidget);
+    expect(color(), Colors.transparent);
+    await tester.enterText(input, 'Unsent draft');
+    await tester.pump();
+    expect(color(), isNot(Colors.transparent));
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
+    expect(color(), Colors.transparent);
+    expect(find.text('Unsent draft'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('send and receive demo text, retain conversation across tabs', (
     tester,
   ) async {
     await _enterDemo(tester);
     expect(find.byKey(const Key('chatEmptyHint')), findsOneWidget);
+    final send = find.byKey(const Key('chatSend'));
+    expect(tester.widget<FamiliarPressable>(send).onPressed, isNull);
     await tester.enterText(find.byKey(const Key('chatInput')), 'Hello');
+    await tester.pump();
+    expect(tester.widget<FamiliarPressable>(send).onPressed, isNotNull);
     await tester.tap(find.byKey(const Key('chatSend')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 250));

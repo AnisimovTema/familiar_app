@@ -36,6 +36,7 @@ Future<void> enter(WidgetTester tester, {bool pin = false}) async {
 
 Future<void> submit(WidgetTester tester, String text) async {
   await tester.enterText(key('chatInput'), text);
+  await tester.pump();
   await tester.tap(key('chatSend'));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 250));

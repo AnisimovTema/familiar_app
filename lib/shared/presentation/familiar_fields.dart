@@ -182,9 +182,12 @@ class _FamiliarTextFieldState extends State<FamiliarTextField> {
                 color: error != null
                     ? s.error
                     : focus
-                    ? s.primary
+                    ? (widget.decoration.focusedBorder?.borderSide.color ??
+                          s.primary)
                     : Colors.transparent,
-                width: 2,
+                width: error != null || MediaQuery.highContrastOf(context)
+                    ? 2
+                    : (widget.decoration.focusedBorder?.borderSide.width ?? 2),
               ),
             ),
             child: Row(
