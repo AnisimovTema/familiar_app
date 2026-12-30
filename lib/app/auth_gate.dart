@@ -8,6 +8,8 @@ import '../features/chat/domain/chat_repository.dart';
 import '../features/chat/data/demo_chat_repository.dart';
 import '../features/projects/data/demo_workspace_repository.dart';
 import '../features/projects/presentation/workspace_bloc.dart';
+import '../features/quick_notes/data/demo_quick_notes_repository.dart';
+import '../features/quick_notes/presentation/quick_notes_bloc.dart';
 import '../features/home/domain/home_feed.dart';
 import '../features/home/presentation/home_bloc.dart';
 import '../features/organizer/data/demo_organizer_repository.dart';
@@ -108,6 +110,19 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
                       ? DemoChatRepository()
                       : widget.repository,
                   DemoChatRepository(),
+                ),
+              ),
+              BlocProvider(
+                create: (context) => QuickNotesBloc(
+                  DemoQuickNotesRepository(
+                    projectIds: context
+                        .read<WorkspaceBloc>()
+                        .state
+                        .catalog
+                        .projects
+                        .map((project) => project.id),
+                    russian: russian,
+                  ),
                 ),
               ),
               BlocProvider(

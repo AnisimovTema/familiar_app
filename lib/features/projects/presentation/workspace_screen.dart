@@ -4,6 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../chat/presentation/chat_bloc.dart';
 import '../../chat/presentation/chat_screen.dart';
+import '../../quick_notes/presentation/quick_notes_bloc.dart';
+import '../../quick_notes/presentation/quick_notes_screen.dart';
 import 'project_overview_screen.dart';
 import 'workspace_bloc.dart';
 import 'workspace_drawer.dart';
@@ -43,6 +45,26 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
         backgroundColor: Colors.transparent,
         drawerEdgeDragWidth: 24,
         drawer: WorkspaceDrawer(
+          onOpenNotes: (scope) {
+            final project = scope.projectId == null
+                ? null
+                : state.catalog.project(scope.projectId!);
+            if (!scope.isPersonal && project == null) return;
+            final label = scope.isPersonal
+                ? (ru ? 'Личные заметки' : 'Personal notes')
+                : project!.title;
+            final notes = context.read<QuickNotesBloc>();
+            HapticFeedback.selectionClick();
+            Navigator.of(context).pop();
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => BlocProvider.value(
+                  value: notes,
+                  child: QuickNotesScreen(scope: scope, scopeLabel: label),
+                ),
+              ),
+            );
+          },
           onOpenChat: (id) {
             HapticFeedback.selectionClick();
             workspace.add(WorkspaceChatSelected(id));

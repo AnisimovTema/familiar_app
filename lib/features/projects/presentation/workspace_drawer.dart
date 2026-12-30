@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../shared/presentation/glass_panel.dart';
+import '../../quick_notes/domain/quick_notes.dart';
 import '../domain/workspace.dart';
 import 'workspace_bloc.dart';
 
@@ -10,10 +11,12 @@ class WorkspaceDrawer extends StatelessWidget {
   const WorkspaceDrawer({
     required this.onOpenChat,
     required this.onOpenProject,
+    required this.onOpenNotes,
     super.key,
   });
   final ValueChanged<String> onOpenChat;
   final ValueChanged<String> onOpenProject;
+  final ValueChanged<QuickNoteScope> onOpenNotes;
 
   @override
   Widget build(BuildContext context) {
@@ -61,105 +64,131 @@ class WorkspaceDrawer extends StatelessWidget {
                     ),
                   ),
                   Expanded(
-                    child: ListView(
+                    child: SingleChildScrollView(
                       padding: const EdgeInsets.only(bottom: 8),
-                      children: [
-                        _ChatRow(
-                          chat: state.catalog.chat(
-                            state.catalog.personalChatId,
-                          )!,
-                          selected:
-                              state.activeChatId ==
+                      child: Column(
+                        children: [
+                          _ChatRow(
+                            chat: state.catalog.chat(
                               state.catalog.personalChatId,
-                          onTap: () => onOpenChat(state.catalog.personalChatId),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(8, 16, 8, 6),
-                          child: Text(
-                            ru ? 'Проекты' : 'Projects',
-                            style: theme.textTheme.titleSmall,
+                            )!,
+                            selected:
+                                state.activeChatId ==
+                                state.catalog.personalChatId,
+                            onTap: () =>
+                                onOpenChat(state.catalog.personalChatId),
                           ),
-                        ),
-                        for (final project in state.catalog.projects)
+                          _NotesRow(
+                            scope: const QuickNoteScope.personal(),
+                            title: ru ? 'Личные заметки' : 'Personal notes',
+                            onTap: () =>
+                                onOpenNotes(const QuickNoteScope.personal()),
+                          ),
                           Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: GlassPanel(
-                              radius: 20,
-                              padding: const EdgeInsets.all(4),
-                              shadow: !dark,
-                              child: Column(
-                                children: [
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: ListTile(
-                                          key: Key(
-                                            'workspaceProject:${project.id}',
-                                          ),
-                                          contentPadding: const EdgeInsets.only(
-                                            left: 8,
-                                          ),
-                                          leading: const Icon(
-                                            Icons.folder_outlined,
-                                          ),
-                                          title: Text(project.title),
-                                          subtitle: Text(
-                                            ru
-                                                ? 'Открыть проект'
-                                                : 'Open project',
-                                          ),
-                                          onTap: () =>
-                                              onOpenProject(project.id),
-                                        ),
-                                      ),
-                                      IconButton(
-                                        key: Key(
-                                          'workspaceToggle:${project.id}',
-                                        ),
-                                        tooltip:
-                                            state.expandedProjectIds.contains(
-                                              project.id,
-                                            )
-                                            ? (ru
-                                                  ? 'Свернуть чаты'
-                                                  : 'Collapse chats')
-                                            : (ru
-                                                  ? 'Развернуть чаты'
-                                                  : 'Expand chats'),
-                                        icon: Icon(
-                                          state.expandedProjectIds.contains(
-                                                project.id,
-                                              )
-                                              ? Icons.expand_less
-                                              : Icons.expand_more,
-                                        ),
-                                        onPressed: () {
-                                          HapticFeedback.selectionClick();
-                                          context.read<WorkspaceBloc>().add(
-                                            WorkspaceProjectToggled(project.id),
-                                          );
-                                        },
-                                      ),
-                                    ],
-                                  ),
-                                  if (state.expandedProjectIds.contains(
-                                    project.id,
-                                  ))
-                                    for (final chat
-                                        in state.catalog.chatsForProject(
-                                          project.id,
-                                        ))
-                                      _ChatRow(
-                                        chat: chat,
-                                        selected: state.activeChatId == chat.id,
-                                        onTap: () => onOpenChat(chat.id),
-                                        inset: true,
-                                      ),
-                                ],
-                              ),
+                            padding: const EdgeInsets.fromLTRB(8, 16, 8, 6),
+                            child: Text(
+                              ru ? 'Проекты' : 'Projects',
+                              style: theme.textTheme.titleSmall,
                             ),
                           ),
-                      ],
+                          for (final project in state.catalog.projects)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: GlassPanel(
+                                radius: 20,
+                                padding: const EdgeInsets.all(4),
+                                shadow: !dark,
+                                child: Column(
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: ListTile(
+                                            key: Key(
+                                              'workspaceProject:${project.id}',
+                                            ),
+                                            contentPadding:
+                                                const EdgeInsets.only(left: 8),
+                                            leading: const Icon(
+                                              Icons.folder_outlined,
+                                            ),
+                                            title: Text(project.title),
+                                            subtitle: Text(
+                                              ru
+                                                  ? 'Открыть проект'
+                                                  : 'Open project',
+                                            ),
+                                            onTap: () =>
+                                                onOpenProject(project.id),
+                                          ),
+                                        ),
+                                        IconButton(
+                                          key: Key(
+                                            'workspaceToggle:${project.id}',
+                                          ),
+                                          tooltip:
+                                              state.expandedProjectIds.contains(
+                                                project.id,
+                                              )
+                                              ? (ru
+                                                    ? 'Свернуть чаты'
+                                                    : 'Collapse chats')
+                                              : (ru
+                                                    ? 'Развернуть чаты'
+                                                    : 'Expand chats'),
+                                          icon: Icon(
+                                            state.expandedProjectIds.contains(
+                                                  project.id,
+                                                )
+                                                ? Icons.expand_less
+                                                : Icons.expand_more,
+                                          ),
+                                          onPressed: () {
+                                            HapticFeedback.selectionClick();
+                                            context.read<WorkspaceBloc>().add(
+                                              WorkspaceProjectToggled(
+                                                project.id,
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                      ],
+                                    ),
+                                    if (state.expandedProjectIds.contains(
+                                      project.id,
+                                    ))
+                                      _NotesRow(
+                                        scope: QuickNoteScope.project(
+                                          project.id,
+                                        ),
+                                        title: ru
+                                            ? 'Заметки проекта'
+                                            : 'Project notes',
+                                        onTap: () => onOpenNotes(
+                                          QuickNoteScope.project(project.id),
+                                        ),
+                                        inset: true,
+                                      ),
+                                    if (state.expandedProjectIds.contains(
+                                      project.id,
+                                    ))
+                                      for (final chat
+                                          in state.catalog.chatsForProject(
+                                            project.id,
+                                          ))
+                                        _ChatRow(
+                                          chat: chat,
+                                          selected:
+                                              state.activeChatId == chat.id,
+                                          onTap: () => onOpenChat(chat.id),
+                                          inset: true,
+                                        ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -196,6 +225,28 @@ class _ChatRow extends StatelessWidget {
     ),
     title: Text(chat.title),
     trailing: selected ? const Icon(Icons.check, size: 18) : null,
+    onTap: onTap,
+  );
+}
+
+class _NotesRow extends StatelessWidget {
+  const _NotesRow({
+    required this.scope,
+    required this.title,
+    required this.onTap,
+    this.inset = false,
+  });
+  final QuickNoteScope scope;
+  final String title;
+  final VoidCallback onTap;
+  final bool inset;
+  @override
+  Widget build(BuildContext context) => ListTile(
+    key: Key('workspaceNotes:${scope.key}'),
+    contentPadding: EdgeInsets.only(left: inset ? 16 : 8, right: 8),
+    leading: const Icon(Icons.sticky_note_2_outlined),
+    title: Text(title),
+    trailing: const Icon(Icons.chevron_right, size: 18),
     onTap: onTap,
   );
 }
