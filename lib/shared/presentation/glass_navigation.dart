@@ -1,5 +1,8 @@
 import 'package:familiar/shared/presentation/familiar_icon.dart';
+
 import 'familiar_controls.dart';
+import 'familiar_editorial.dart';
+
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -40,7 +43,7 @@ class GlassNavigation extends StatelessWidget {
     final scheme = theme.colorScheme;
     final contrast = MediaQuery.highContrastOf(context);
     final rail = axis == Axis.vertical;
-    final radius = BorderRadius.circular(rail ? 26 : 30);
+    final radius = BorderRadius.circular(rail ? 24 : 28);
     final glassColor = dark ? const Color(0xFF35303B) : const Color(0xFFFFFAF7);
     final tabs = List<Widget>.generate(destinations.length, (index) {
       final tab = _GlassTab(
@@ -66,7 +69,7 @@ class GlassNavigation extends StatelessWidget {
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(5),
+        padding: const EdgeInsets.all(4),
         child: Material(
           type: MaterialType.transparency,
           child: Flex(
@@ -80,15 +83,15 @@ class GlassNavigation extends StatelessWidget {
     return Center(
       heightFactor: rail ? null : 1,
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: rail ? 100 : 360),
+        constraints: BoxConstraints(maxWidth: rail ? 60 : 248),
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: radius,
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: dark ? .2 : .08),
-                blurRadius: 18,
-                offset: const Offset(0, 5),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
               ),
             ],
           ),
@@ -119,39 +122,27 @@ class _GlassTab extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final foreground = selected
-        ? scheme.onSecondaryContainer
-        : scheme.onSurfaceVariant;
+    final palette = FamiliarEditorialTheme.of(context);
+    final highContrast = MediaQuery.highContrastOf(context);
+    final foreground = selected ? palette.accent : palette.secondary;
     return FamiliarPressable(
       onPressed: onTap,
       tooltip: destination.label,
       selected: selected,
-      fill: selected ? scheme.secondaryContainer : Colors.transparent,
+      fill: selected ? palette.selection : Colors.transparent,
       foreground: foreground,
+      edge: selected && highContrast
+          ? Theme.of(context).colorScheme.outline
+          : null,
       radius: 22,
-      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 3),
-      minimumSize: const Size(48, 52),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          FamiliarIcon(
-            selected ? destination.selectedIcon : destination.icon,
-            color: foreground,
-            size: 23,
-          ),
-          const SizedBox(height: 2),
-          Text(
-            destination.label,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: foreground,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-              letterSpacing: 0,
-            ),
-          ),
-        ],
+      padding: const EdgeInsets.all(8),
+      minimumSize: const Size(48, 48),
+      child: Center(
+        child: FamiliarIcon(
+          selected ? destination.selectedIcon : destination.icon,
+          color: foreground,
+          size: 25,
+        ),
       ),
     );
   }

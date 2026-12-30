@@ -46,6 +46,9 @@ void main() {
     'user explicitly previews, approves and rejects separate demo actions',
     (tester) async {
       await _enterDemo(tester);
+      expect(find.byKey(const Key('demoProposal')), findsNothing);
+      await tester.tap(find.byKey(const Key('chatDemoTools')));
+      await tester.pumpAndSettle();
       final button = find.byKey(const Key('demoProposal'));
       await tester.tap(button);
       await tester.pump();
@@ -106,10 +109,19 @@ void main() {
       expect(find.bySemanticsLabel('Home'), findsOneWidget);
       expect(find.bySemanticsLabel('Chat'), findsOneWidget);
       expect(find.bySemanticsLabel('Profile'), findsOneWidget);
+      for (final id in ['home', 'chat', 'profile']) {
+        expect(
+          find.descendant(
+            of: find.byKey(Key('nav:$id')),
+            matching: find.byType(Text),
+          ),
+          findsNothing,
+        );
+      }
       expect(tester.takeException(), isNull);
       await tester.tap(find.byKey(const Key('nav:profile')));
       await tester.pumpAndSettle();
-      expect(find.text('Demo mode'), findsOneWidget);
+      expect(find.text('Demo · offline'), findsOneWidget);
       expect(tester.takeException(), isNull);
       semantics.dispose();
     },

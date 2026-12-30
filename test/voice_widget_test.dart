@@ -233,6 +233,7 @@ void main() {
     (tester) async {
       size(tester, const Size(320, 640));
       await enter(tester);
+      await tap(tester, 'chatDemoTools');
       await tester.tap(key('demoProposal'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));

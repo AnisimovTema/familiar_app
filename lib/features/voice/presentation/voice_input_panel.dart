@@ -1,6 +1,8 @@
 import 'package:familiar/shared/presentation/familiar_icon.dart';
+
 import '../../../shared/presentation/familiar_progress.dart';
 import '../../../shared/presentation/familiar_controls.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -8,7 +10,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../shared/presentation/glass_panel.dart';
+import '../../../shared/presentation/familiar_editorial.dart';
 import '../data/demo_voice_adapter.dart';
 import '../domain/voice_session.dart';
 import 'voice_bloc.dart';
@@ -142,10 +144,9 @@ class _VoiceInputPanelState extends State<VoiceInputPanel>
             : state.transcript;
         return Padding(
           padding: const EdgeInsets.fromLTRB(12, 4, 12, 2),
-          child: GlassPanel(
-            radius: 24,
+          child: FamiliarEditorialSurface(
+            radius: 18,
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            shadow: false,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -235,7 +236,7 @@ class _VoiceInputPanelState extends State<VoiceInputPanel>
                               key: const Key('voiceStatus'),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.titleSmall,
+                              style: FamiliarEditorialType.item(context),
                             ),
                           ),
                           Text(
@@ -245,7 +246,7 @@ class _VoiceInputPanelState extends State<VoiceInputPanel>
                             key: const Key('voiceDemoDisclosure'),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelSmall,
+                            style: FamiliarEditorialType.meta(context),
                           ),
                         ],
                       ),

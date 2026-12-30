@@ -1,10 +1,12 @@
 import 'package:familiar/shared/presentation/familiar_icon.dart';
+
 import '../../../shared/presentation/familiar_progress.dart';
 import '../../../shared/presentation/familiar_controls.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../shared/presentation/glass_panel.dart';
+import '../../../shared/presentation/familiar_editorial.dart';
 import '../domain/home_feed.dart';
 import 'home_bloc.dart';
 import 'home_labels.dart';
@@ -17,7 +19,6 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ru = Localizations.localeOf(context).languageCode == 'ru';
-    final theme = Theme.of(context);
     return BlocBuilder<HomeBloc, HomeState>(
       builder: (context, state) => LayoutBuilder(
         builder: (context, constraints) {
@@ -28,7 +29,7 @@ class HomeScreen extends StatelessWidget {
             children: [
               Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1000),
+                  constraints: const BoxConstraints(maxWidth: 680),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -39,7 +40,7 @@ class HomeScreen extends StatelessWidget {
                               header: true,
                               child: Text(
                                 ru ? 'Всё актуальное' : 'Overview',
-                                style: theme.textTheme.headlineSmall,
+                                style: FamiliarEditorialType.page(context),
                               ),
                             ),
                           ),
@@ -57,7 +58,7 @@ class HomeScreen extends StatelessWidget {
                         ru
                             ? 'Демо-лента · без подключения к ядру'
                             : 'Demo feed · not connected to Core',
-                        style: theme.textTheme.bodySmall,
+                        style: FamiliarEditorialType.secondary(context),
                       ),
                       const SizedBox(height: 12),
                       // Attention comes first, independent of widget layout.
@@ -66,12 +67,12 @@ class HomeScreen extends StatelessWidget {
                         state: state.groups[FeedGroup.attention]!,
                         onOpenChat: onOpenChat,
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 24),
                       HomeQuickWidgets(
                         widgets: state.widgets,
                         onOpenChat: onOpenChat,
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 24),
                       for (final group in FeedGroup.values.where(
                         (g) => g != FeedGroup.attention,
                       )) ...[
@@ -114,7 +115,10 @@ class _FeedGroupPanel extends StatelessWidget {
     final expanded = requiredAttention || state.expanded;
     final label = feedGroupLabel(group, ru);
     final heading = Padding(
-      padding: const EdgeInsets.all(14),
+      padding: EdgeInsets.symmetric(
+        horizontal: requiredAttention ? 12 : 0,
+        vertical: 8,
+      ),
       child: Row(
         children: [
           if (requiredAttention) ...[
@@ -125,9 +129,14 @@ class _FeedGroupPanel extends StatelessWidget {
             ),
             const SizedBox(width: 8),
           ],
-          Expanded(child: Text(label, style: theme.textTheme.titleMedium)),
+          Expanded(
+            child: Text(label, style: FamiliarEditorialType.section(context)),
+          ),
           if (state.loaded)
-            Text('${state.items.length}', style: theme.textTheme.labelMedium),
+            Text(
+              '${state.items.length}',
+              style: FamiliarEditorialType.meta(context),
+            ),
           if (!requiredAttention) ...[
             const SizedBox(width: 8),
             FamiliarIcon(
@@ -137,88 +146,93 @@ class _FeedGroupPanel extends StatelessWidget {
         ],
       ),
     );
-    return GlassPanel(
-      key: Key('feedGroup:${group.name}'),
-      padding: EdgeInsets.zero,
-      radius: requiredAttention ? 22 : 16,
-      shadow: requiredAttention,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (requiredAttention)
-            Semantics(header: true, child: heading)
-          else
-            Semantics(
-              header: true,
-              button: true,
-              expanded: expanded,
-              child: FamiliarTap(
-                key: Key('feedToggle:${group.name}'),
-                onTap: () => bloc.add(HomeGroupToggled(group)),
-                child: heading,
-              ),
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (requiredAttention)
+          Semantics(header: true, child: heading)
+        else
+          Semantics(
+            header: true,
+            button: true,
+            expanded: expanded,
+            child: FamiliarTap(
+              key: Key('feedToggle:${group.name}'),
+              onTap: () => bloc.add(HomeGroupToggled(group)),
+              child: heading,
             ),
-          if (expanded)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (var index = 0; index < state.items.length; index++) ...[
-                    if (index > 0)
-                      const Divider(height: 1, indent: 14, endIndent: 14),
-                    _FeedRow(
-                      key: Key('feedItem:${state.items[index].id}'),
-                      item: state.items[index],
-                      onOpenChat: onOpenChat,
-                    ),
-                  ],
-                  if (state.loaded && state.items.isEmpty && !state.error)
-                    Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Text(
-                        ru
-                            ? 'Нет демо-записей в этом разделе.'
-                            : 'No demo entries in this section.',
-                      ),
-                    ),
-                  if (state.loading)
-                    const Padding(
-                      padding: EdgeInsets.all(8),
-                      child: FamiliarLinearProgress(),
-                    ),
-                  if (state.error) ...[
-                    Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Text(
-                        ru
-                            ? 'Не удалось загрузить раздел.'
-                            : 'Could not load this section.',
-                      ),
-                    ),
-                    FamiliarTextButton(
-                      key: Key('feedRetry:${group.name}'),
-                      onPressed: () => bloc.add(HomeGroupRetryRequested(group)),
-                      child: Text(ru ? 'Повторить' : 'Retry'),
-                    ),
-                  ],
-                  if (state.loaded &&
-                      state.nextCursor != null &&
-                      !state.loading &&
-                      !state.error)
-                    FamiliarTextButton(
-                      key: Key('feedMore:${group.name}'),
-                      onPressed: () => bloc.add(HomeMoreRequested(group)),
-                      child: Text(
-                        ru ? 'Показать больше · $label' : 'Show more · $label',
-                      ),
-                    ),
+          ),
+        if (expanded)
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              requiredAttention ? 4 : 0,
+              0,
+              requiredAttention ? 4 : 0,
+              requiredAttention ? 4 : 0,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var index = 0; index < state.items.length; index++) ...[
+                  if (index > 0) const FamiliarEditorialDivider(),
+                  _FeedRow(
+                    key: Key('feedItem:${state.items[index].id}'),
+                    item: state.items[index],
+                    onOpenChat: onOpenChat,
+                  ),
                 ],
-              ),
+                if (state.loaded && state.items.isEmpty && !state.error)
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text(
+                      ru
+                          ? 'Нет демо-записей в этом разделе.'
+                          : 'No demo entries in this section.',
+                    ),
+                  ),
+                if (state.loading)
+                  const Padding(
+                    padding: EdgeInsets.all(8),
+                    child: FamiliarLinearProgress(),
+                  ),
+                if (state.error) ...[
+                  Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Text(
+                      ru
+                          ? 'Не удалось загрузить раздел.'
+                          : 'Could not load this section.',
+                    ),
+                  ),
+                  FamiliarTextButton(
+                    key: Key('feedRetry:${group.name}'),
+                    onPressed: () => bloc.add(HomeGroupRetryRequested(group)),
+                    child: Text(ru ? 'Повторить' : 'Retry'),
+                  ),
+                ],
+                if (state.loaded &&
+                    state.nextCursor != null &&
+                    !state.loading &&
+                    !state.error)
+                  FamiliarTextButton(
+                    key: Key('feedMore:${group.name}'),
+                    onPressed: () => bloc.add(HomeMoreRequested(group)),
+                    child: Text(
+                      ru ? 'Показать больше · $label' : 'Show more · $label',
+                    ),
+                  ),
+              ],
             ),
-        ],
-      ),
+          ),
+      ],
     );
+    return requiredAttention
+        ? FamiliarEditorialSurface(
+            key: Key('feedGroup:${group.name}'),
+            padding: const EdgeInsets.all(8),
+            child: content,
+          )
+        : KeyedSubtree(key: Key('feedGroup:${group.name}'), child: content);
   }
 }
 
@@ -241,7 +255,7 @@ class _FeedRow extends StatelessWidget {
               builder: (_) => _FeedDetail(item: item),
             ),
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -257,15 +271,16 @@ class _FeedRow extends StatelessWidget {
                 children: [
                   Text(
                     item.localizedTitle(ru),
-                    style: theme.textTheme.titleSmall,
+                    style: FamiliarEditorialType.item(context),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     item.localizedDescription(ru),
+                    style: FamiliarEditorialType.secondary(context),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   _FeedMetadata(item: item),
                 ],
               ),
@@ -291,7 +306,6 @@ class _FeedMetadata extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ru = Localizations.localeOf(context).languageCode == 'ru';
-    final theme = Theme.of(context);
     final local = item.occurredAt.toLocal();
     final localization = MaterialLocalizations.of(context);
     final date = localization.formatShortDate(local);
@@ -303,22 +317,22 @@ class _FeedMetadata extends StatelessWidget {
       spacing: 8,
       runSpacing: 4,
       children: [
-        Text('$date $time', style: theme.textTheme.bodySmall),
         Text(
-          feedSourceLabel(item.source, ru),
-          style: theme.textTheme.bodySmall,
+          '$date $time · ${feedSourceLabel(item.source, ru)}',
+          style: FamiliarEditorialType.meta(context),
         ),
         DecoratedBox(
           decoration: BoxDecoration(
-            color: theme.colorScheme.secondaryContainer,
-            borderRadius: BorderRadius.circular(12),
+            color: FamiliarEditorialTheme.of(context).selection,
+            borderRadius: BorderRadius.circular(8),
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             child: Text(
               feedStatusLabel(item.status, ru),
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSecondaryContainer,
+              style: FamiliarEditorialType.meta(context).copyWith(
+                color: FamiliarEditorialTheme.of(context).primary,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
