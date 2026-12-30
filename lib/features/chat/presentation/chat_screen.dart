@@ -67,9 +67,11 @@ class _ChatScreenState extends State<ChatScreen> {
               // Fixed conversational chrome can consume the whole viewport on
               // short displays at accessibility text sizes. Keep all controls
               // reachable through scrolling rather than clipping or shrinking text.
+              final scaledBody = MediaQuery.textScalerOf(context).scale(14);
               final scrollChrome =
-                  MediaQuery.textScalerOf(context).scale(14) > 22 ||
-                  constraints.maxHeight < 320;
+                  scaledBody > 22 ||
+                  constraints.maxHeight < 320 ||
+                  (scaledBody >= 18 && constraints.maxHeight < 600);
               final messages = state.messages.isEmpty && !state.isBusy
                   ? Center(
                       child: SingleChildScrollView(

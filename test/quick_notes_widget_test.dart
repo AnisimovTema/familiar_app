@@ -107,17 +107,30 @@ void main() {
       final editedRow = find.widgetWithText(ListTile, 'Edited title');
       final delete = find.descendant(
         of: editedRow,
-        matching: find.byIcon(Icons.delete_outline),
+        matching: find.byIcon(Icons.archive_outlined),
       );
       await tester.tap(delete);
       await tester.pumpAndSettle();
-      await tap(tester, 'noteDeleteCancel');
+      await tap(tester, 'noteArchiveCancel');
       expect(find.widgetWithText(ListTile, 'Edited title'), findsOneWidget);
       await tester.tap(delete);
       await tester.pumpAndSettle();
-      await tap(tester, 'noteDeleteConfirm');
+      await tap(tester, 'noteArchiveConfirm');
       expect(find.text('No notes'), findsOneWidget);
       expect(find.widgetWithText(ListTile, 'Edited title'), findsNothing);
+      await tap(tester, 'notesArchive');
+      expect(find.widgetWithText(ListTile, 'Edited title'), findsOneWidget);
+      final restore = find.descendant(
+        of: find.widgetWithText(ListTile, 'Edited title'),
+        matching: find.byIcon(Icons.unarchive_outlined),
+      );
+      await tester.ensureVisible(restore);
+      await tester.tap(restore);
+      await tester.pumpAndSettle();
+      await tap(tester, 'noteArchiveConfirm');
+      expect(find.text('No notes'), findsOneWidget);
+      await tap(tester, 'notesActive');
+      expect(find.widgetWithText(ListTile, 'Edited title'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
