@@ -20,6 +20,9 @@ enum QuickNoteFailureKind {
   invalidDraft,
   conflict,
   unavailable,
+  unconfirmed,
+  revoked,
+  invalidReceipt,
 }
 
 class QuickNoteFailure implements Exception {
@@ -70,12 +73,14 @@ class QuickNote {
     required this.createdAt,
     required this.updatedAt,
     required this.revision,
+    this.archived = false,
   });
   final String id;
   final QuickNoteScope scope;
   final QuickNoteDraft draft;
   final DateTime createdAt, updatedAt;
   final int revision;
+  final bool archived;
   String get title => draft.displayTitle;
 }
 
@@ -84,14 +89,19 @@ class QuickNotesPage {
     required this.scope,
     required this.query,
     required this.limit,
-    required this.total,
+    this.total,
+    this.serverHasMore,
     required List<QuickNote> items,
+    this.archived = false,
   }) : items = List.unmodifiable(items);
   final QuickNoteScope scope;
   final String query;
-  final int limit, total;
+  final int limit;
+  final int? total;
+  final bool? serverHasMore;
+  final bool archived;
   final List<QuickNote> items;
-  bool get hasMore => items.length < total;
+  bool get hasMore => serverHasMore ?? (total != null && items.length < total!);
 }
 
 abstract interface class QuickNotesRepository {
@@ -100,6 +110,7 @@ abstract interface class QuickNotesRepository {
     QuickNoteScope scope, {
     required String query,
     required int limit,
+    bool archived = false,
   });
   QuickNote create(QuickNoteScope scope, QuickNoteDraft draft);
   QuickNote update(
@@ -108,5 +119,6 @@ abstract interface class QuickNotesRepository {
     int expectedRevision,
     QuickNoteDraft draft,
   );
-  void delete(QuickNoteScope scope, String id, int expectedRevision);
+  QuickNote archive(QuickNoteScope scope, String id, int expectedRevision);
+  QuickNote restore(QuickNoteScope scope, String id, int expectedRevision);
 }
