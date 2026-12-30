@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
 import 'package:familiar/shared/presentation/familiar_controls.dart';
 import 'package:familiar/app/app.dart';
 import 'package:familiar/features/chat/data/demo_chat_repository.dart';
@@ -111,7 +112,11 @@ void main() {
       final editedRow = find.widgetWithText(FamiliarTile, 'Edited title');
       final delete = find.descendant(
         of: editedRow,
-        matching: find.byIcon(Icons.delete_outline),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is FamiliarIcon &&
+              widget.glyph == FamiliarGlyph.deleteOutline,
+        ),
       );
       await tester.tap(delete);
       await tester.pumpAndSettle();

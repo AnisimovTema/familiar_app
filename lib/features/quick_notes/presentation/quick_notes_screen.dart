@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
 import '../../../shared/presentation/familiar_fields.dart';
 import '../../../shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
@@ -124,7 +125,7 @@ class _QuickNotesScreenState extends State<QuickNotesScreen> {
             key: const Key('noteCreate'),
             tooltip: ru ? 'Новая заметка' : 'New note',
             onPressed: _openEditor,
-            icon: const Icon(Icons.edit_note),
+            icon: const FamiliarIcon(FamiliarGlyph.editNote),
           ),
           children: [
             Text(
@@ -146,13 +147,13 @@ class _QuickNotesScreenState extends State<QuickNotesScreen> {
                 controller: _search,
                 maxLength: 120,
                 decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.search),
+                  prefixIcon: const FamiliarIcon(FamiliarGlyph.search),
                   hintText: ru ? 'Поиск в этой области' : 'Search this scope',
                   counterText: '',
                   suffixIcon: FamiliarIconButton(
                     key: const Key('notesClearSearch'),
                     tooltip: ru ? 'Очистить' : 'Clear',
-                    icon: const Icon(Icons.clear),
+                    icon: const FamiliarIcon(FamiliarGlyph.clear),
                     onPressed: () {
                       _search.clear();
                       context.read<QuickNotesBloc>().add(
@@ -216,7 +217,10 @@ class _QuickNotesScreenState extends State<QuickNotesScreen> {
                       trailing: FamiliarIconButton(
                         key: Key('noteDelete:${note.id}'),
                         tooltip: ru ? 'Удалить заметку' : 'Delete note',
-                        icon: const Icon(Icons.delete_outline, size: 20),
+                        icon: const FamiliarIcon(
+                          FamiliarGlyph.deleteOutline,
+                          size: 20,
+                        ),
                         onPressed: () => _delete(note),
                       ),
                       onTap: () => _openEditor(note),

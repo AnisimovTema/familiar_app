@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
 import '../../../shared/presentation/familiar_fields.dart';
 import '../../../shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
@@ -23,7 +24,7 @@ class TrainingScreen extends StatelessWidget {
       title: trainingHeading(context),
       trailing: FamiliarIconButton(
         key: const Key('trainingCreate'),
-        icon: const Icon(Icons.add),
+        icon: const FamiliarIcon(FamiliarGlyph.add),
         tooltip: devText(
           context,
           'Create training draft',
@@ -147,7 +148,7 @@ class TrainingScreen extends StatelessWidget {
                                     ],
                                   ),
                                 ),
-                                const Icon(Icons.chevron_right),
+                                const FamiliarIcon(FamiliarGlyph.chevronRight),
                               ],
                             ),
                           ),
@@ -195,7 +196,7 @@ class TrainingDetail extends StatelessWidget {
         title: trainingHeading(context),
         trailing: FamiliarIconButton(
           key: const Key('trainingEdit'),
-          icon: const Icon(Icons.edit_outlined),
+          icon: const FamiliarIcon(FamiliarGlyph.editOutlined),
           tooltip: devText(
             context,
             'Edit local learning plan',
@@ -372,7 +373,7 @@ class TrainingDetail extends StatelessWidget {
                     contentPadding: EdgeInsets.zero,
                     title: Text(linked.title),
                     subtitle: Text(skillStatus(context, linked.status)),
-                    trailing: const Icon(Icons.chevron_right),
+                    trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
                     onTap: () => openSkillDetail(context, linked.id),
                   ),
               ],

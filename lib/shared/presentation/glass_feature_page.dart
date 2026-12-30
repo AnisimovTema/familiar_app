@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
 import 'familiar_controls.dart';
 import 'package:flutter/material.dart';
 
@@ -49,7 +50,7 @@ class GlassFeaturePage extends StatelessWidget {
                       tooltip: MaterialLocalizations.of(
                         context,
                       ).backButtonTooltip,
-                      icon: const Icon(Icons.arrow_back_ios_new),
+                      icon: const FamiliarIcon(FamiliarGlyph.arrowBackIosNew),
                       onPressed: () => Navigator.of(context).maybePop(),
                     ),
                     Expanded(

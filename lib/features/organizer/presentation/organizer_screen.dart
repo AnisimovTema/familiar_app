@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
 import '../../../shared/presentation/familiar_progress.dart';
 import '../../../shared/presentation/familiar_fields.dart';
 import '../../../shared/presentation/familiar_controls.dart';
@@ -50,7 +51,7 @@ class OrganizerScreen extends StatelessWidget {
               'Create local item',
               'Создать локальную запись',
             ),
-            icon: const Icon(Icons.add),
+            icon: const FamiliarIcon(FamiliarGlyph.add),
             onPressed: () => _open(context, const OrganizerEditor()),
           ),
           children: [
@@ -137,7 +138,7 @@ class _OrganizerPage extends StatelessWidget {
                       tooltip: MaterialLocalizations.of(
                         context,
                       ).backButtonTooltip,
-                      icon: const Icon(Icons.arrow_back_ios_new),
+                      icon: const FamiliarIcon(FamiliarGlyph.arrowBackIosNew),
                       onPressed: () => Navigator.of(context).maybePop(),
                     ),
                     Expanded(
@@ -221,7 +222,11 @@ class _OrganizerGroup extends StatelessWidget {
                 tooltip: expanded
                     ? orgText(context, 'Collapse', 'Свернуть')
                     : orgText(context, 'Expand', 'Раскрыть'),
-                icon: Icon(expanded ? Icons.expand_less : Icons.expand_more),
+                icon: FamiliarIcon(
+                  expanded
+                      ? FamiliarGlyph.expandLess
+                      : FamiliarGlyph.expandMore,
+                ),
                 onPressed: () => context.read<OrganizerBloc>().add(
                   OrganizerGroupToggled(kind),
                 ),
@@ -301,7 +306,7 @@ class OrganizerTile extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right),
+              const FamiliarIcon(FamiliarGlyph.chevronRight),
             ],
           ),
         ),
@@ -315,7 +320,9 @@ class OrganizerTile extends StatelessWidget {
               onPressed: () => context.read<OrganizerBloc>().add(
                 OrganizerStepsToggled(item.id),
               ),
-              icon: Icon(expanded ? Icons.expand_less : Icons.expand_more),
+              icon: FamiliarIcon(
+                expanded ? FamiliarGlyph.expandLess : FamiliarGlyph.expandMore,
+              ),
               label: Text(
                 expanded
                     ? orgText(context, 'Hide steps', 'Скрыть этапы')
@@ -337,10 +344,10 @@ class OrganizerTile extends StatelessWidget {
                       : OrganizerStatus.done,
                 ),
               ),
-              icon: Icon(
+              icon: FamiliarIcon(
                 item.status == OrganizerStatus.done
-                    ? Icons.undo
-                    : Icons.check_circle_outline,
+                    ? FamiliarGlyph.undo
+                    : FamiliarGlyph.checkCircleOutline,
               ),
               label: Text(
                 item.status == OrganizerStatus.done
@@ -454,7 +461,7 @@ class OrganizerDetail extends StatelessWidget {
         title: orgKind(context, item.kind),
         trailing: FamiliarIconButton(
           key: const Key('organizerEdit'),
-          icon: const Icon(Icons.edit_outlined),
+          icon: const FamiliarIcon(FamiliarGlyph.editOutlined),
           tooltip: orgText(context, 'Edit demo item', 'Изменить демо-запись'),
           onPressed: () => _open(context, OrganizerEditor(item: item)),
         ),
@@ -756,7 +763,9 @@ class _OrganizerEditorState extends State<OrganizerEditor> {
                 children: [
                   FamiliarOutlinedButton.icon(
                     key: const Key('organizerDue'),
-                    icon: const Icon(Icons.calendar_today_outlined),
+                    icon: const FamiliarIcon(
+                      FamiliarGlyph.calendarTodayOutlined,
+                    ),
                     label: Text(
                       _due == null
                           ? orgText(context, 'Choose due date', 'Выбрать срок')
@@ -783,7 +792,7 @@ class _OrganizerEditorState extends State<OrganizerEditor> {
                         'Убрать срок',
                       ),
                       onPressed: () => setState(() => _due = null),
-                      icon: const Icon(Icons.close),
+                      icon: const FamiliarIcon(FamiliarGlyph.close),
                     ),
                 ],
               ),

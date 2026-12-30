@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
 import '../../../shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
 import '../../auth/presentation/auth_security_panel.dart';
@@ -44,8 +45,8 @@ class ProfileScreen extends StatelessWidget {
                             radius: 30,
                             backgroundColor:
                                 theme.colorScheme.secondaryContainer,
-                            child: Icon(
-                              Icons.auto_awesome,
+                            child: FamiliarIcon(
+                              FamiliarGlyph.autoAwesome,
                               color: theme.colorScheme.onSecondaryContainer,
                             ),
                           ),
@@ -88,7 +89,9 @@ class ProfileScreen extends StatelessWidget {
                 GlassPanel(
                   child: Row(
                     children: [
-                      const CircleAvatar(child: Icon(Icons.person_outline)),
+                      const CircleAvatar(
+                        child: FamiliarIcon(FamiliarGlyph.personOutline),
+                      ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
@@ -134,45 +137,59 @@ class ProfileScreen extends StatelessWidget {
                     children: [
                       FamiliarTile(
                         key: const Key('profileFiles'),
-                        leading: const Icon(Icons.folder_outlined),
+                        leading: const FamiliarIcon(
+                          FamiliarGlyph.folderOutlined,
+                        ),
                         title: Text(fileText(context, 'Files', 'Файлы')),
                         subtitle: Text(
                           fileText(context, 'Local demo', 'Локальное демо'),
                         ),
-                        trailing: const Icon(Icons.chevron_right),
+                        trailing: const FamiliarIcon(
+                          FamiliarGlyph.chevronRight,
+                        ),
                         onTap: () => openFiles(context),
                       ),
                       const Divider(height: 1, indent: 16, endIndent: 16),
                       FamiliarTile(
                         key: const Key('profileOrganizer'),
-                        leading: const Icon(Icons.checklist_rtl),
+                        leading: const FamiliarIcon(FamiliarGlyph.checklistRtl),
                         title: Text(orgHeading(context)),
                         subtitle: Text(
                           orgText(context, 'Local demo', 'Локальное демо'),
                         ),
-                        trailing: const Icon(Icons.chevron_right),
+                        trailing: const FamiliarIcon(
+                          FamiliarGlyph.chevronRight,
+                        ),
                         onTap: () => openOrganizer(context),
                       ),
                       const Divider(height: 1, indent: 16, endIndent: 16),
                       FamiliarTile(
                         key: const Key('profileSchedule'),
-                        leading: const Icon(Icons.event_note_outlined),
+                        leading: const FamiliarIcon(
+                          FamiliarGlyph.eventNoteOutlined,
+                        ),
                         title: Text(scheduleHeading(context)),
                         subtitle: Text(
                           scheduleText(context, 'Local demo', 'Локальное демо'),
                         ),
-                        trailing: const Icon(Icons.chevron_right),
+                        trailing: const FamiliarIcon(
+                          FamiliarGlyph.chevronRight,
+                        ),
                         onTap: () => openSchedule(context),
                       ),
                       const Divider(height: 1, indent: 16, endIndent: 16),
                       FamiliarTile(
                         key: const Key('profileMemory'),
-                        leading: const Icon(Icons.psychology_outlined),
+                        leading: const FamiliarIcon(
+                          FamiliarGlyph.psychologyOutlined,
+                        ),
                         title: Text(memoryHeading(context)),
                         subtitle: Text(
                           memoryText(context, 'Local demo', 'Локальное демо'),
                         ),
-                        trailing: const Icon(Icons.chevron_right),
+                        trailing: const FamiliarIcon(
+                          FamiliarGlyph.chevronRight,
+                        ),
                         onTap: () => openMemoryDevelopment(context),
                       ),
                     ],

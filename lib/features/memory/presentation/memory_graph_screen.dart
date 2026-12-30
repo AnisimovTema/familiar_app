@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
 import '../../../shared/presentation/familiar_controls.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -157,7 +158,11 @@ class _KnowledgeGraphScreenState extends State<KnowledgeGraphScreen> {
                 children: [
                   FamiliarTextButton.icon(
                     key: const Key('memoryGraphListToggle'),
-                    icon: Icon(_showTextList ? Icons.expand_less : Icons.list),
+                    icon: FamiliarIcon(
+                      _showTextList
+                          ? FamiliarGlyph.expandLess
+                          : FamiliarGlyph.list,
+                    ),
                     label: Text(
                       _showTextList
                           ? memoryText(
@@ -182,8 +187,8 @@ class _KnowledgeGraphScreenState extends State<KnowledgeGraphScreen> {
                         title: Text(node.label),
                         subtitle: Text(memoryGroup(context, node.group)),
                         selected: state.selectedId == node.id,
-                        leading: Icon(
-                          Icons.circle,
+                        leading: FamiliarIcon(
+                          FamiliarGlyph.circle,
                           size: 14,
                           color: _groupColor(context, node.group),
                         ),
@@ -217,25 +222,25 @@ class _GraphControls extends StatelessWidget {
           key: const Key('graphRotateLeft'),
           tooltip: memoryText(context, 'Rotate left', 'Повернуть влево'),
           onPressed: () => change(camera.rotate(-.25, 0)),
-          icon: const Icon(Icons.rotate_left),
+          icon: const FamiliarIcon(FamiliarGlyph.rotateLeft),
         ),
         FamiliarIconButton(
           key: const Key('graphRotateRight'),
           tooltip: memoryText(context, 'Rotate right', 'Повернуть вправо'),
           onPressed: () => change(camera.rotate(.25, 0)),
-          icon: const Icon(Icons.rotate_right),
+          icon: const FamiliarIcon(FamiliarGlyph.rotateRight),
         ),
         FamiliarIconButton(
           key: const Key('graphRotateUp'),
           tooltip: memoryText(context, 'Tilt up', 'Наклонить вверх'),
           onPressed: () => change(camera.rotate(0, -.2)),
-          icon: const Icon(Icons.keyboard_arrow_up),
+          icon: const FamiliarIcon(FamiliarGlyph.keyboardArrowUp),
         ),
         FamiliarIconButton(
           key: const Key('graphRotateDown'),
           tooltip: memoryText(context, 'Tilt down', 'Наклонить вниз'),
           onPressed: () => change(camera.rotate(0, .2)),
-          icon: const Icon(Icons.keyboard_arrow_down),
+          icon: const FamiliarIcon(FamiliarGlyph.keyboardArrowDown),
         ),
         FamiliarIconButton(
           key: const Key('graphZoomOut'),
@@ -243,7 +248,7 @@ class _GraphControls extends StatelessWidget {
           onPressed: camera.zoom <= GraphCamera.minZoom
               ? null
               : () => change(camera.withZoom(camera.zoom - .2)),
-          icon: const Icon(Icons.remove),
+          icon: const FamiliarIcon(FamiliarGlyph.remove),
         ),
         FamiliarIconButton(
           key: const Key('graphZoomIn'),
@@ -251,13 +256,13 @@ class _GraphControls extends StatelessWidget {
           onPressed: camera.zoom >= GraphCamera.maxZoom
               ? null
               : () => change(camera.withZoom(camera.zoom + .2)),
-          icon: const Icon(Icons.add),
+          icon: const FamiliarIcon(FamiliarGlyph.add),
         ),
         FamiliarIconButton(
           key: const Key('graphReset'),
           tooltip: memoryText(context, 'Reset view', 'Сбросить вид'),
           onPressed: () => change(const GraphCamera()),
-          icon: const Icon(Icons.center_focus_strong),
+          icon: const FamiliarIcon(FamiliarGlyph.centerFocusStrong),
         ),
         Text(
           '${(camera.zoom * 100).round()}%',

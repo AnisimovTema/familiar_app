@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
 import '../../../shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -53,7 +54,7 @@ class WorkspaceDrawer extends StatelessWidget {
                       FamiliarIconButton(
                         key: const Key('workspaceClose'),
                         tooltip: ru ? 'Закрыть меню' : 'Close menu',
-                        icon: const Icon(Icons.close),
+                        icon: const FamiliarIcon(FamiliarGlyph.close),
                         onPressed: () => Navigator.of(context).pop(),
                       ),
                     ],
@@ -111,8 +112,8 @@ class WorkspaceDrawer extends StatelessWidget {
                                             ),
                                             contentPadding:
                                                 const EdgeInsets.only(left: 8),
-                                            leading: const Icon(
-                                              Icons.folder_outlined,
+                                            leading: const FamiliarIcon(
+                                              FamiliarGlyph.folderOutlined,
                                             ),
                                             title: Text(project.title),
                                             subtitle: Text(
@@ -138,12 +139,12 @@ class WorkspaceDrawer extends StatelessWidget {
                                               : (ru
                                                     ? 'Развернуть чаты'
                                                     : 'Expand chats'),
-                                          icon: Icon(
+                                          icon: FamiliarIcon(
                                             state.expandedProjectIds.contains(
                                                   project.id,
                                                 )
-                                                ? Icons.expand_less
-                                                : Icons.expand_more,
+                                                ? FamiliarGlyph.expandLess
+                                                : FamiliarGlyph.expandMore,
                                           ),
                                           onPressed: () {
                                             HapticFeedback.selectionClick();
@@ -222,11 +223,15 @@ class _ChatRow extends StatelessWidget {
     selectedTileColor: Theme.of(
       context,
     ).colorScheme.primaryContainer.withValues(alpha: .6),
-    leading: Icon(
-      chat.isPersonal ? Icons.person_outline : Icons.chat_bubble_outline,
+    leading: FamiliarIcon(
+      chat.isPersonal
+          ? FamiliarGlyph.personOutline
+          : FamiliarGlyph.chatBubbleOutline,
     ),
     title: Text(chat.title),
-    trailing: selected ? const Icon(Icons.check, size: 18) : null,
+    trailing: selected
+        ? const FamiliarIcon(FamiliarGlyph.check, size: 18)
+        : null,
     onTap: onTap,
   );
 }
@@ -246,9 +251,9 @@ class _NotesRow extends StatelessWidget {
   Widget build(BuildContext context) => FamiliarTile(
     key: Key('workspaceNotes:${scope.key}'),
     contentPadding: EdgeInsets.only(left: inset ? 16 : 8, right: 8),
-    leading: const Icon(Icons.sticky_note_2_outlined),
+    leading: const FamiliarIcon(FamiliarGlyph.stickyNote2Outlined),
     title: Text(title),
-    trailing: const Icon(Icons.chevron_right, size: 18),
+    trailing: const FamiliarIcon(FamiliarGlyph.chevronRight, size: 18),
     onTap: onTap,
   );
 }

@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
 import '../../../shared/presentation/familiar_fields.dart';
 import '../../../shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
@@ -145,7 +146,7 @@ class MemoryDetailScreen extends StatelessWidget {
         title: memoryText(context, 'Memory fact', 'Факт памяти'),
         trailing: FamiliarIconButton(
           key: const Key('memoryCorrect'),
-          icon: const Icon(Icons.edit_outlined),
+          icon: const FamiliarIcon(FamiliarGlyph.editOutlined),
           tooltip: memoryText(
             context,
             'Correct local fact',
@@ -240,7 +241,7 @@ class MemoryDetailScreen extends StatelessWidget {
                     key: Key('memoryRelated:${related.record.id}'),
                     title: Text(related.record.fact),
                     subtitle: Text(memoryRelation(context, related.relation)),
-                    trailing: const Icon(Icons.chevron_right),
+                    trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
                     onTap: () => openMemoryDetail(context, related.record.id),
                   ),
               ],

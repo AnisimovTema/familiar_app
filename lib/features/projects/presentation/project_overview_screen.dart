@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
 import '../../../shared/presentation/familiar_progress.dart';
 import '../../../shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
@@ -63,10 +64,10 @@ class ProjectOverviewScreen extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 8),
                 child: Row(
                   children: [
-                    Icon(
+                    FamiliarIcon(
                       step.completed
-                          ? Icons.check_circle_outline
-                          : Icons.radio_button_unchecked,
+                          ? FamiliarGlyph.checkCircleOutline
+                          : FamiliarGlyph.radioButtonUnchecked,
                       size: 20,
                       semanticLabel: step.completed
                           ? (ru ? 'Готово' : 'Completed')
@@ -104,7 +105,7 @@ class ProjectOverviewScreen extends StatelessWidget {
                 contentPadding: EdgeInsets.zero,
                 title: Text(fact.text),
                 subtitle: Text(fact.source),
-                leading: const Icon(Icons.psychology_outlined),
+                leading: const FamiliarIcon(FamiliarGlyph.psychologyOutlined),
               ),
           ],
         ),
@@ -120,9 +121,9 @@ class ProjectOverviewScreen extends StatelessWidget {
             if (onOpenFiles != null)
               FamiliarTile(
                 key: const Key('projectOpenFiles'),
-                leading: const Icon(Icons.folder_outlined),
+                leading: const FamiliarIcon(FamiliarGlyph.folderOutlined),
                 title: Text(ru ? 'Открыть демо-файлы' : 'Open demo files'),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
                 contentPadding: EdgeInsets.zero,
                 onTap: onOpenFiles,
               ),
@@ -130,7 +131,7 @@ class ProjectOverviewScreen extends StatelessWidget {
               FamiliarTile(
                 key: Key('projectFile:${file.id}'),
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.description_outlined),
+                leading: const FamiliarIcon(FamiliarGlyph.descriptionOutlined),
                 title: Text(file.name),
                 subtitle: Text(file.kind),
               ),
@@ -143,9 +144,9 @@ class ProjectOverviewScreen extends StatelessWidget {
               FamiliarTile(
                 key: Key('projectChat:${chat.id}'),
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.chat_bubble_outline),
+                leading: const FamiliarIcon(FamiliarGlyph.chatBubbleOutline),
                 title: Text(chat.title),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
                 onTap: () {
                   HapticFeedback.selectionClick();
                   onOpenChat(chat.id);

@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
 import '../../../shared/presentation/familiar_progress.dart';
 import '../../../shared/presentation/familiar_controls.dart';
 import 'dart:async';
@@ -210,10 +211,10 @@ class _VoiceInputPanelState extends State<VoiceInputPanel>
                                 ? theme.colorScheme.primary
                                 : theme.colorScheme.primaryContainer,
                           ),
-                          child: Icon(
+                          child: FamiliarIcon(
                             state.phase == VoicePhase.locked
-                                ? Icons.lock_outline
-                                : Icons.mic_none,
+                                ? FamiliarGlyph.lockOutline
+                                : FamiliarGlyph.micNone,
                             color: state.hasActiveCapture
                                 ? theme.colorScheme.onPrimary
                                 : theme.colorScheme.onPrimaryContainer,
@@ -256,7 +257,7 @@ class _VoiceInputPanelState extends State<VoiceInputPanel>
                         onPressed: _enabled
                             ? () => _event(const VoiceStartLocked())
                             : null,
-                        icon: const Icon(Icons.lock_open),
+                        icon: const FamiliarIcon(FamiliarGlyph.lockOpen),
                       ),
                     if (state.phase == VoicePhase.locked)
                       FamiliarIconButton(
@@ -267,7 +268,7 @@ class _VoiceInputPanelState extends State<VoiceInputPanel>
                         onPressed: _enabled
                             ? () => _event(const VoiceStopAndSend())
                             : null,
-                        icon: const Icon(Icons.arrow_upward),
+                        icon: const FamiliarIcon(FamiliarGlyph.arrowUpward),
                       ),
                     if (state.hasActiveCapture ||
                         state.phase == VoicePhase.transcribing)
@@ -277,7 +278,7 @@ class _VoiceInputPanelState extends State<VoiceInputPanel>
                         onPressed: _enabled
                             ? () => _event(const VoiceAbort())
                             : null,
-                        icon: const Icon(Icons.close),
+                        icon: const FamiliarIcon(FamiliarGlyph.close),
                       ),
                     if (state.phase == VoicePhase.assistantSpeaking)
                       FamiliarIconButton(
@@ -288,7 +289,9 @@ class _VoiceInputPanelState extends State<VoiceInputPanel>
                         onPressed: _enabled
                             ? () => _event(const VoiceInterrupt())
                             : null,
-                        icon: const Icon(Icons.stop_circle_outlined),
+                        icon: const FamiliarIcon(
+                          FamiliarGlyph.stopCircleOutlined,
+                        ),
                       ),
                   ],
                 ),

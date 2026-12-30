@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -215,20 +216,20 @@ class _AppShellState extends State<AppShell> {
                 destinations: [
                   GlassDestination(
                     id: 'home',
-                    icon: Icons.home_outlined,
-                    selectedIcon: Icons.home,
+                    icon: FamiliarGlyph.homeOutlined,
+                    selectedIcon: FamiliarGlyph.home,
                     label: ru ? 'Главная' : 'Home',
                   ),
                   GlassDestination(
                     id: 'chat',
-                    icon: Icons.chat_bubble_outline,
-                    selectedIcon: Icons.chat_bubble,
+                    icon: FamiliarGlyph.chatBubbleOutline,
+                    selectedIcon: FamiliarGlyph.chatBubble,
                     label: ru ? 'Чат' : 'Chat',
                   ),
                   GlassDestination(
                     id: 'profile',
-                    icon: Icons.person_outline,
-                    selectedIcon: Icons.person,
+                    icon: FamiliarGlyph.personOutline,
+                    selectedIcon: FamiliarGlyph.person,
                     label: ru ? 'Профиль' : 'Profile',
                   ),
                 ],
