@@ -33,6 +33,7 @@ class WorkspaceDrawer extends StatelessWidget {
           padding: const EdgeInsets.all(8),
           child: GlassPanel(
             blur: true,
+            radius: 24,
             padding: const EdgeInsets.all(8),
             child: BlocBuilder<WorkspaceBloc, WorkspaceState>(
               builder: (context, state) => Column(

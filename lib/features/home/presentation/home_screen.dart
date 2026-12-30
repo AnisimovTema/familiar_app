@@ -32,9 +32,12 @@ class HomeScreen extends StatelessWidget {
                       Row(
                         children: [
                           Expanded(
-                            child: Text(
-                              ru ? 'Всё актуальное' : 'Overview',
-                              style: theme.textTheme.headlineSmall,
+                            child: Semantics(
+                              header: true,
+                              child: Text(
+                                ru ? 'Всё актуальное' : 'Overview',
+                                style: theme.textTheme.headlineSmall,
+                              ),
                             ),
                           ),
                           IconButton(
@@ -132,7 +135,8 @@ class _FeedGroupPanel extends StatelessWidget {
     return GlassPanel(
       key: Key('feedGroup:${group.name}'),
       padding: EdgeInsets.zero,
-      shadow: false,
+      radius: requiredAttention ? 22 : 16,
+      shadow: requiredAttention,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -155,13 +159,14 @@ class _FeedGroupPanel extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final item in state.items) ...[
+                  for (var index = 0; index < state.items.length; index++) ...[
+                    if (index > 0)
+                      const Divider(height: 1, indent: 14, endIndent: 14),
                     _FeedRow(
-                      key: Key('feedItem:${item.id}'),
-                      item: item,
+                      key: Key('feedItem:${state.items[index].id}'),
+                      item: state.items[index],
                       onOpenChat: onOpenChat,
                     ),
-                    const SizedBox(height: 8),
                   ],
                   if (state.loaded && state.items.isEmpty && !state.error)
                     Padding(
@@ -221,56 +226,53 @@ class _FeedRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final ru = Localizations.localeOf(context).languageCode == 'ru';
     final theme = Theme.of(context);
-    return GlassPanel(
-      padding: EdgeInsets.zero,
-      shadow: false,
-      child: InkWell(
-        onTap: item.action == FeedAction.openChat
-            ? onOpenChat
-            : () => showModalBottomSheet<void>(
-                context: context,
-                useSafeArea: true,
-                builder: (_) => _FeedDetail(item: item),
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: item.action == FeedAction.openChat
+          ? onOpenChat
+          : () => showModalBottomSheet<void>(
+              context: context,
+              useSafeArea: true,
+              builder: (_) => _FeedDetail(item: item),
+            ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              feedIcon(item.status),
+              size: 22,
+              color: theme.colorScheme.primary,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.localizedTitle(ru),
+                    style: theme.textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    item.localizedDescription(ru),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 8),
+                  _FeedMetadata(item: item),
+                ],
               ),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                feedIcon(item.status),
-                size: 22,
-                color: theme.colorScheme.primary,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.localizedTitle(ru),
-                      style: theme.textTheme.titleSmall,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      item.localizedDescription(ru),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 8),
-                    _FeedMetadata(item: item),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 4),
-              Icon(
-                item.action == FeedAction.openChat
-                    ? Icons.chat_bubble_outline
-                    : Icons.chevron_right,
-                size: 18,
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(width: 4),
+            Icon(
+              item.action == FeedAction.openChat
+                  ? Icons.chat_bubble_outline
+                  : Icons.chevron_right,
+              size: 18,
+            ),
+          ],
         ),
       ),
     );

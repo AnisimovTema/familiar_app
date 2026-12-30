@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../auth/presentation/auth_security_panel.dart';
 import '../../files/presentation/files_screen.dart';
 import '../../organizer/presentation/organizer_labels.dart';
@@ -25,12 +26,17 @@ class ProfileScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  orgText(context, 'Profile', 'Профиль'),
-                  style: theme.textTheme.headlineSmall,
+                Semantics(
+                  header: true,
+                  child: Text(
+                    orgText(context, 'Profile', 'Профиль'),
+                    style: theme.textTheme.headlineSmall,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 GlassPanel(
+                  radius: 24,
+                  shadow: true,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -114,65 +120,70 @@ class ProfileScreen extends StatelessWidget {
                 const SizedBox(height: 8),
                 const AuthSecurityPanel(),
                 const SizedBox(height: 8),
-                GlassPanel(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: ListTile(
-                    key: const Key('profileFiles'),
-                    leading: const Icon(Icons.folder_outlined),
-                    title: Text(fileText(context, 'Files', 'Файлы')),
-                    subtitle: Text(
-                      fileText(context, 'Local demo', 'Локальное демо'),
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => openFiles(context),
+                const SizedBox(height: 12),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    orgText(context, 'Tools', 'Инструменты'),
+                    style: theme.textTheme.titleMedium,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 GlassPanel(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: ListTile(
-                    key: const Key('profileOrganizer'),
-                    leading: const Icon(Icons.checklist_rtl),
-                    title: Text(orgHeading(context)),
-                    subtitle: Text(
-                      context.read<OrganizerReadBloc?>() == null
-                          ? orgText(context, 'Local demo', 'Локальное демо')
-                          : orgText(
-                              context,
-                              'Read-only fixture',
-                              'Только чтение · изолированный контур',
-                            ),
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => openOrganizer(context),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                GlassPanel(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: ListTile(
-                    key: const Key('profileSchedule'),
-                    leading: const Icon(Icons.event_note_outlined),
-                    title: Text(scheduleHeading(context)),
-                    subtitle: Text(
-                      scheduleText(context, 'Local demo', 'Локальное демо'),
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => openSchedule(context),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                GlassPanel(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: ListTile(
-                    key: const Key('profileMemory'),
-                    leading: const Icon(Icons.psychology_outlined),
-                    title: Text(memoryHeading(context)),
-                    subtitle: Text(
-                      memoryText(context, 'Local demo', 'Локальное демо'),
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => openMemoryDevelopment(context),
+                  radius: 16,
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    children: [
+                      ListTile(
+                        key: const Key('profileFiles'),
+                        leading: const Icon(Icons.folder_outlined),
+                        title: Text(fileText(context, 'Files', 'Файлы')),
+                        subtitle: Text(
+                          fileText(context, 'Local demo', 'Локальное демо'),
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => openFiles(context),
+                      ),
+                      const Divider(height: 1, indent: 16, endIndent: 16),
+                      ListTile(
+                        key: const Key('profileOrganizer'),
+                        leading: const Icon(Icons.checklist_rtl),
+                        title: Text(orgHeading(context)),
+                        subtitle: Text(
+                          context.read<OrganizerReadBloc?>() == null
+                              ? orgText(context, 'Local demo', 'Локальное демо')
+                              : orgText(
+                                  context,
+                                  'Read-only fixture',
+                                  'Только чтение · изолированный контур',
+                                ),
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => openOrganizer(context),
+                      ),
+                      const Divider(height: 1, indent: 16, endIndent: 16),
+                      ListTile(
+                        key: const Key('profileSchedule'),
+                        leading: const Icon(Icons.event_note_outlined),
+                        title: Text(scheduleHeading(context)),
+                        subtitle: Text(
+                          scheduleText(context, 'Local demo', 'Локальное демо'),
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => openSchedule(context),
+                      ),
+                      const Divider(height: 1, indent: 16, endIndent: 16),
+                      ListTile(
+                        key: const Key('profileMemory'),
+                        leading: const Icon(Icons.psychology_outlined),
+                        title: Text(memoryHeading(context)),
+                        subtitle: Text(
+                          memoryText(context, 'Local demo', 'Локальное демо'),
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => openMemoryDevelopment(context),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 8),
