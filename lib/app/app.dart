@@ -6,24 +6,48 @@ import '../features/chat/presentation/chat_bloc.dart';
 import '../features/chat/presentation/chat_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
+import '../shared/presentation/glass_navigation.dart';
 
 class FamiliarApp extends StatelessWidget {
   const FamiliarApp({required this.repository, super.key});
   final ChatRepository repository;
 
+  ThemeData _theme(Brightness brightness) {
+    final dark = brightness == Brightness.dark;
+    final scheme =
+        ColorScheme.fromSeed(
+          seedColor: const Color(0xFF896579),
+          brightness: brightness,
+        ).copyWith(
+          surface: dark ? const Color(0xFF211E27) : const Color(0xFFFFFAF6),
+        );
+    return ThemeData(
+      colorScheme: scheme,
+      useMaterial3: true,
+      scaffoldBackgroundColor: Colors.transparent,
+      cardTheme: CardThemeData(
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        color: dark ? const Color(0xFF302B36) : const Color(0xFFFFFCF9),
+        margin: const EdgeInsets.symmetric(vertical: 4),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: scheme.surface,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(24),
+          borderSide: BorderSide(color: scheme.outlineVariant),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Familiar',
-      theme: ThemeData(
-        colorSchemeSeed: const Color(0xFF586D5B),
-        useMaterial3: true,
-      ),
-      darkTheme: ThemeData(
-        colorSchemeSeed: const Color(0xFF586D5B),
-        brightness: Brightness.dark,
-        useMaterial3: true,
-      ),
+      theme: _theme(Brightness.light),
+      darkTheme: _theme(Brightness.dark),
       themeMode: ThemeMode.system,
       supportedLocales: const [Locale('ru'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -47,34 +71,62 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     final ru = Localizations.localeOf(context).languageCode == 'ru';
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      body: SafeArea(
-        child: IndexedStack(
-          index: _index,
-          children: const [HomeScreen(), ChatScreen(), ProfileScreen()],
+      body: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: dark
+                ? const [
+                    Color(0xFF22202A),
+                    Color(0xFF312635),
+                    Color(0xFF232832),
+                  ]
+                : const [
+                    Color(0xFFFFF8EE),
+                    Color(0xFFFFEEF2),
+                    Color(0xFFE9E9F7),
+                  ],
+          ),
         ),
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
-        onDestinationSelected: (index) => setState(() => _index = index),
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.home_outlined),
-            selectedIcon: const Icon(Icons.home),
-            label: ru ? 'Главная' : 'Home',
+        child: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: IndexedStack(
+                  index: _index,
+                  children: const [HomeScreen(), ChatScreen(), ProfileScreen()],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 6, 20, 12),
+                child: GlassNavigation(
+                  selectedIndex: _index,
+                  onSelected: (index) => setState(() => _index = index),
+                  destinations: [
+                    GlassDestination(
+                      icon: Icons.home_outlined,
+                      selectedIcon: Icons.home,
+                      label: ru ? 'Главная' : 'Home',
+                    ),
+                    GlassDestination(
+                      icon: Icons.chat_bubble_outline,
+                      selectedIcon: Icons.chat_bubble,
+                      label: ru ? 'Чат' : 'Chat',
+                    ),
+                    GlassDestination(
+                      icon: Icons.person_outline,
+                      selectedIcon: Icons.person,
+                      label: ru ? 'Профиль' : 'Profile',
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.chat_bubble_outline),
-            selectedIcon: const Icon(Icons.chat_bubble),
-            label: ru ? 'Чат' : 'Chat',
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.person_outline),
-            selectedIcon: const Icon(Icons.person),
-            label: ru ? 'Профиль' : 'Profile',
-          ),
-        ],
+        ),
       ),
     );
   }

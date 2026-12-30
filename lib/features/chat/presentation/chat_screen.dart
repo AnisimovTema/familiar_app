@@ -11,15 +11,18 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> {
   final _controller = TextEditingController();
+  final _scrollController = ScrollController();
+
   @override
   void dispose() {
     _controller.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
   void _send() {
     final text = _controller.text.trim();
-    if (text.isEmpty || context.read<ChatBloc>().state.isSending) return;
+    if (text.isEmpty || context.read<ChatBloc>().state.isBusy) return;
     context.read<ChatBloc>().add(ChatSubmitted(text));
     _controller.clear();
   }
@@ -27,73 +30,238 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final ru = Localizations.localeOf(context).languageCode == 'ru';
-    return BlocBuilder<ChatBloc, ChatState>(
-      builder: (context, state) => Column(
-        children: [
-          ListTile(
-            title: Text(ru ? 'Личный чат' : 'Personal chat'),
-            subtitle: Text(
-              ru
-                  ? 'Демо · без подключения к ядру'
-                  : 'Demo · not connected to Core',
-            ),
-          ),
-          Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: state.messages.length,
-              itemBuilder: (_, index) {
-                final message = state.messages[index];
-                final isUser = message.role == MessageRole.user;
-                return Align(
-                  alignment: isUser
-                      ? Alignment.centerRight
-                      : Alignment.centerLeft,
-                  child: Card(
-                    color: isUser
-                        ? Theme.of(context).colorScheme.primaryContainer
-                        : Theme.of(context).colorScheme.surfaceContainerHighest,
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Text(message.text),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-          if (state.isSending) const LinearProgressIndicator(),
-          if (state.error)
-            Text(
-              ru
-                  ? 'Не удалось получить ответ.'
-                  : 'Could not receive a response.',
-            ),
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    key: const Key('chatInput'),
-                    controller: _controller,
-                    decoration: InputDecoration(
-                      hintText: ru ? 'Сообщение' : 'Message',
-                    ),
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: (_) => _send(),
+    final theme = Theme.of(context);
+    return BlocConsumer<ChatBloc, ChatState>(
+      listenWhen: (previous, current) =>
+          previous.messages.length != current.messages.length,
+      listener: (_, _) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || !_scrollController.hasClients) return;
+          _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+        });
+      },
+      builder: (context, state) => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: Column(
+            children: [
+              ListTile(
+                title: Text(
+                  ru ? 'Личный чат' : 'Personal chat',
+                  style: theme.textTheme.titleLarge,
+                ),
+                subtitle: Text(
+                  ru
+                      ? 'Демо — без подключения к ядру'
+                      : 'Demo — not connected to Core',
+                ),
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: TextButton.icon(
+                    key: const Key('demoProposal'),
+                    onPressed: state.isBusy
+                        ? null
+                        : () => context.read<ChatBloc>().add(
+                            ChatSubmitted(
+                              ru
+                                  ? 'Показать пример действия'
+                                  : 'Preview an action',
+                              mode: ChatTurnMode.demoProposal,
+                            ),
+                          ),
+                    icon: const Icon(Icons.auto_awesome_outlined, size: 18),
+                    label: Text(ru ? 'Демо действия' : 'Demo action'),
                   ),
                 ),
-                IconButton(
-                  key: const Key('chatSend'),
-                  tooltip: ru ? 'Отправить' : 'Send',
-                  onPressed: state.isSending ? null : _send,
-                  icon: const Icon(Icons.arrow_upward),
+              ),
+              Expanded(
+                child: ListView.builder(
+                  controller: _scrollController,
+                  padding: const EdgeInsets.all(16),
+                  itemCount: state.messages.length,
+                  itemBuilder: (_, index) {
+                    final message = state.messages[index];
+                    final isUser = message.role == MessageRole.user;
+                    final proposals = state.proposals.values.where(
+                      (view) => view.proposal.messageId == message.id,
+                    );
+                    return Column(
+                      crossAxisAlignment: isUser
+                          ? CrossAxisAlignment.end
+                          : CrossAxisAlignment.start,
+                      children: [
+                        Card(
+                          color: isUser
+                              ? theme.colorScheme.primaryContainer
+                              : theme.colorScheme.surface,
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Text(message.text),
+                          ),
+                        ),
+                        for (final view in proposals)
+                          _ProposalCard(
+                            key: ValueKey(view.proposal.id),
+                            view: view,
+                            isBusy: state.isBusy,
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+              if (state.isSending) const LinearProgressIndicator(),
+              if (state.error)
+                Text(
+                  ru
+                      ? 'Не удалось получить ответ.'
+                      : 'Could not receive a response.',
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        key: const Key('chatInput'),
+                        controller: _controller,
+                        decoration: InputDecoration(
+                          hintText: ru ? 'Сообщение' : 'Message',
+                        ),
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: (_) => _send(),
+                      ),
+                    ),
+                    IconButton(
+                      key: const Key('chatSend'),
+                      tooltip: ru ? 'Отправить' : 'Send',
+                      onPressed: state.isBusy ? null : _send,
+                      icon: const Icon(Icons.arrow_upward),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ProposalCard extends StatelessWidget {
+  const _ProposalCard({required this.view, required this.isBusy, super.key});
+
+  final ProposalView view;
+  final bool isBusy;
+
+  @override
+  Widget build(BuildContext context) {
+    final ru = Localizations.localeOf(context).languageCode == 'ru';
+    final scheme = Theme.of(context).colorScheme;
+    final proposal = view.proposal;
+    final receipt = view.receipt;
+
+    void decide(ProposalDecision decision) {
+      context.read<ChatBloc>().add(
+        ChatProposalDecided(
+          chatId: proposal.chatId,
+          turnId: proposal.turnId,
+          proposalId: proposal.id,
+          decision: decision,
+        ),
+      );
+    }
+
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 420),
+      child: Card(
+        color: scheme.surfaceContainerLow,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                proposal.isDemo
+                    ? (ru ? 'ПРЕДЛОЖЕНИЕ · ДЕМО' : 'PROPOSAL · DEMO')
+                    : (ru ? 'ПРЕДЛОЖЕНИЕ' : 'PROPOSAL'),
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                proposal.title,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              Text(proposal.details),
+              const SizedBox(height: 12),
+              if (receipt != null)
+                Semantics(
+                  liveRegion: true,
+                  child: Row(
+                    key: Key('proposalReceipt:${proposal.id}'),
+                    children: [
+                      Icon(
+                        receipt.decision == ProposalDecision.approve
+                            ? Icons.check_circle_outline
+                            : Icons.cancel_outlined,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          receipt.decision == ProposalDecision.approve
+                              ? (ru ? 'Демо: подтверждено' : 'Demo: approved')
+                              : (ru ? 'Демо: отклонено' : 'Demo: rejected'),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else if (!proposal.isDemo)
+                Text(
+                  ru
+                      ? 'Подключение авторизации ещё не реализовано.'
+                      : 'Live authorization is not implemented.',
+                )
+              else ...[
+                if (view.isResolving) const LinearProgressIndicator(),
+                if (view.hasError)
+                  Text(
+                    ru
+                        ? 'Нет проверенной квитанции. Повторите тот же выбор.'
+                        : 'No verified receipt. Retry the same decision.',
+                    style: TextStyle(color: scheme.error),
+                  ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    OutlinedButton(
+                      key: Key('proposalReject:${proposal.id}'),
+                      onPressed:
+                          isBusy || !view.canDecide(ProposalDecision.reject)
+                          ? null
+                          : () => decide(ProposalDecision.reject),
+                      child: Text(ru ? 'Отклонить' : 'Reject'),
+                    ),
+                    FilledButton.tonal(
+                      key: Key('proposalApprove:${proposal.id}'),
+                      onPressed:
+                          isBusy || !view.canDecide(ProposalDecision.approve)
+                          ? null
+                          : () => decide(ProposalDecision.approve),
+                      child: Text(ru ? 'Подтвердить' : 'Approve'),
+                    ),
+                  ],
                 ),
               ],
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

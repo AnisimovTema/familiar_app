@@ -6,7 +6,8 @@ Private Flutter client, Android / iOS. Product name Familiar and permanent Andro
 - Feature-first; feature-local domain, data, and presentation layers.
 - BLoC coordinates state, repository interfaces separate the UI from transport.
 - Material/Cupertino-compatible shell; three icon tabs, Russian/English localization planned; system/light/dark support.
-- First vertical slice uses synthetic conversation content. Real API, authentication, approval commands and scope enforcement are not implemented yet.
+- Synthetic chat slice includes explicit **Demo action** preview, separate Approve/Reject controls, an in-memory receipt, and safe same-decision retry. Scope is checked against the exact chat, turn and proposal; no real actions execute. Real API/authentication, server authorization, durable idempotency, and device biometrics are not implemented; non-demo proposals cannot be decided through this slice.
+- The three icon-only navigation destinations have semantic labels, haptic selection and reduced-motion/high-contrast handling. `GlassNavigation` is a replaceable, dependency-free frosted-glass fallback, not native Liquid Glass.
 - Core remains the only source of truth for proposals and confirmations. Do not equate voice identity with authorization or auto-execute draft skills.
 
 ## Development
