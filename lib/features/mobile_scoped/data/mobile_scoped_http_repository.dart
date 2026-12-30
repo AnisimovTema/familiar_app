@@ -4,18 +4,26 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../../chat/domain/chat_repository.dart';
+import '../../chat/domain/chat_client_id.dart';
+import '../domain/mobile_scoped_conversation_repository.dart';
 import '../domain/mobile_scoped_repository.dart';
 
-/// RC8 v0.1 experimental loopback-only read adapter. Not wired to Familiar.
+part 'mobile_scoped_conversation_transport.dart';
+
+/// RC8 experimental loopback-only fixture adapter. Read-only unless the
+/// separate mock text capability is explicitly opted in. Not wired to Familiar.
 /// Client and bearer store are owned by the caller; no retries of enrollment
 /// or revoke, no production host, no fallback to legacy API.
-class MobileScopedHttpRepository implements MobileScopedReadRepository {
+class MobileScopedHttpRepository
+    implements MobileScopedReadRepository, MobileScopedConversationRepository {
   MobileScopedHttpRepository({
     required Uri fixtureOrigin,
     required http.Client client,
     required MobileSessionBearerStore bearerStore,
     DateTime Function()? clock,
     this.requestTimeout = const Duration(seconds: 10),
+    this.enableMockConversationFixture = false,
+    this.conversationTimeout = const Duration(seconds: 35),
   }) : _origin = fixtureOrigin,
        _client = client,
        _bearerStore = bearerStore,
@@ -27,7 +35,9 @@ class MobileScopedHttpRepository implements MobileScopedReadRepository {
         fixtureOrigin.hasQuery ||
         fixtureOrigin.hasFragment ||
         (fixtureOrigin.path.isNotEmpty && fixtureOrigin.path != '/') ||
-        requestTimeout <= Duration.zero) {
+        requestTimeout <= Duration.zero ||
+        conversationTimeout <= Duration.zero ||
+        conversationTimeout > const Duration(seconds: 40)) {
       throw const ChatFailure(ChatFailureKind.invalidRequest);
     }
     try {
@@ -42,6 +52,9 @@ class MobileScopedHttpRepository implements MobileScopedReadRepository {
   final MobileSessionBearerStore _bearerStore;
   final DateTime Function() _clock;
   final Duration requestTimeout;
+  final Duration conversationTimeout;
+  final bool enableMockConversationFixture;
+  final _conversation = _MobileConversationLedger();
   final _invalidations = StreamController<void>.broadcast();
   final _grants = <int>{};
   final _aborts = <Completer<void>>{};
@@ -73,6 +86,7 @@ class MobileScopedHttpRepository implements MobileScopedReadRepository {
     _epoch++;
     _session = null;
     _grants.clear();
+    _conversation.clear();
     _expiryTimer?.cancel();
     _expiryTimer = null;
     for (final abort in _aborts.toList()) {
@@ -216,6 +230,7 @@ class MobileScopedHttpRepository implements MobileScopedReadRepository {
         }
         if (count != _grants.length && _grants.isNotEmpty) {
           _grants.clear();
+          _conversation.clear();
           _invalidations.add(null);
         }
         return _session = MobileSession(
@@ -254,6 +269,7 @@ class MobileScopedHttpRepository implements MobileScopedReadRepository {
       );
     }
     if (_grants.any((id) => !ids.contains(id))) _invalidations.add(null);
+    _conversation.retainChats(ids);
     _grants
       ..clear()
       ..addAll(ids);
@@ -363,6 +379,7 @@ class MobileScopedHttpRepository implements MobileScopedReadRepository {
         clearLocalSession();
       } else if (failure.kind == ChatFailureKind.notFound && chatId != null) {
         _grants.remove(chatId);
+        _conversation.removeChat(chatId);
         _invalidations.add(null);
       }
       rethrow;
@@ -422,15 +439,49 @@ class MobileScopedHttpRepository implements MobileScopedReadRepository {
     );
   }
 
+  @override
+  Future<MobileConversationCapability> discoverConversation({
+    required int chatId,
+  }) => _conversation.discover(this, chatId);
+
+  @override
+  MobileTextTurnIntent prepareTurn({
+    required int chatId,
+    required String text,
+  }) => _conversation.prepare(this, chatId, text);
+
+  @override
+  Future<MobileTextTurnSnapshot> submitTurn(MobileTextTurnIntent intent) =>
+      _conversation.submit(this, intent, recover: false);
+
+  @override
+  Future<MobileTextTurnSnapshot> recoverUncertainDelivery(
+    MobileTextTurnIntent intent,
+  ) => _conversation.submit(this, intent, recover: true);
+
+  @override
+  Future<MobileTextTurnSnapshot> pollTurn(MobileTextTurnIntent intent) =>
+      _conversation.poll(this, intent);
+
   Future<Map<String, dynamic>> _request(
     String method,
     List<String> path,
     String bearer, {
     Map<String, String>? query,
+  }) async => (await _wire(method, path, bearer, query: query)).body;
+
+  Future<_MobileWireResponse> _wire(
+    String method,
+    List<String> path,
+    String bearer, {
+    Map<String, String>? query,
+    String? body,
+    bool conversation = false,
+    bool allowPending = false,
   }) async {
     final abort = Completer<void>();
     _aborts.add(abort);
-    Future<Map<String, dynamic>> perform() async {
+    Future<_MobileWireResponse> perform() async {
       final request = http.AbortableRequest(
         method,
         _origin.replace(
@@ -443,11 +494,45 @@ class MobileScopedHttpRepository implements MobileScopedReadRepository {
         'Authorization': 'Bearer $bearer',
         'Accept': 'application/json',
         'Cache-Control': 'no-store',
+        if (body != null) 'Content-Type': 'application/json; charset=utf-8',
       });
+      if (body != null) request.bodyBytes = utf8.encode(body);
       final response = await _client.send(request);
       final status = response.statusCode;
-      if (status != 200) {
+      if (status != 200 && !(allowPending && status == 202)) {
         final retry = int.tryParse(response.headers['retry-after'] ?? '');
+        if (conversation) {
+          final code = status == 401
+              ? MobileConversationErrorCode.unauthorized
+              : await _conversationErrorCode(response)
+                    .catchError(
+                      (Object _) => MobileConversationErrorCode.unknown,
+                    )
+                    .timeout(
+                      const Duration(seconds: 1),
+                      onTimeout: () => MobileConversationErrorCode.unknown,
+                    );
+          throw MobileConversationFailure(
+            switch (status) {
+              400 || 413 || 415 || 422 => ChatFailureKind.invalidRequest,
+              401 => ChatFailureKind.unauthorized,
+              403 => ChatFailureKind.forbidden,
+              404 => ChatFailureKind.notFound,
+              409 => ChatFailureKind.conflict,
+              429 => ChatFailureKind.rateLimited,
+              >= 500 => ChatFailureKind.unavailable,
+              _ => ChatFailureKind.protocol,
+            },
+            code: code,
+            statusCode: status,
+            retryAfter:
+                status == 429 && retry != null && retry >= 0 && retry <= 86400
+                ? Duration(seconds: retry)
+                : null,
+            canRetrySameRequest:
+                method == 'GET' && (status == 429 || status >= 500),
+          );
+        }
         throw ChatFailure(
           switch (status) {
             400 || 413 || 422 => ChatFailureKind.invalidRequest,
@@ -467,21 +552,31 @@ class MobileScopedHttpRepository implements MobileScopedReadRepository {
               method == 'GET' && (status == 429 || status >= 500),
         );
       }
-      if (!(response.headers['content-type'] ?? '').toLowerCase().startsWith(
-        'application/json',
-      )) {
+      final contentType = (response.headers['content-type'] ?? '')
+          .toLowerCase();
+      if (conversation
+          ? contentType.split(';').first.trim() != 'application/json'
+          : !contentType.startsWith('application/json')) {
         _protocol();
       }
       final bytes = <int>[];
       await for (final chunk in response.stream) {
-        if (bytes.length + chunk.length > _maxBytes) _protocol();
+        if (bytes.length + chunk.length >
+            (conversation ? 64 * 1024 : _maxBytes)) {
+          _protocol();
+        }
         bytes.addAll(chunk);
       }
-      return _object(jsonDecode(utf8.decode(bytes)));
+      return _MobileWireResponse(
+        status,
+        _object(jsonDecode(utf8.decode(bytes))),
+      );
     }
 
     try {
-      return await perform().timeout(requestTimeout);
+      return await perform().timeout(
+        conversation ? conversationTimeout : requestTimeout,
+      );
     } on TimeoutException {
       throw ChatFailure(
         ChatFailureKind.timeout,
