@@ -10,11 +10,13 @@ class OrganizerReadCollection {
     this.stage = OrganizerReadStage.idle,
     List<OrganizerReadItem> items = const [],
     this.nextCursor,
+    this.ownerFilter,
     this.failure,
   }) : items = List.unmodifiable(items);
   final OrganizerReadStage stage;
   final List<OrganizerReadItem> items;
   final int? nextCursor;
+  final OrganizerReadOwner? ownerFilter;
   bool get hasMore => nextCursor != null;
   final OrganizerReadFailureKind? failure;
 }
@@ -69,11 +71,13 @@ class OrganizerReadBloc extends Cubit<OrganizerReadState> {
   Object? _stamp;
   int _epoch = 0;
   final _requests = <Object, int>{};
+  final _filters = <OrganizerReadKind, OrganizerReadOwner?>{};
 
   void _revoke() {
     _epoch++;
     _stamp = null;
     _requests.clear();
+    _filters.clear();
     emit(OrganizerReadState(revoked: true));
   }
 
@@ -111,6 +115,41 @@ class OrganizerReadBloc extends Cubit<OrganizerReadState> {
     await _load(stamp, kind, collection.nextCursor, collection.items);
   }
 
+  Future<void> setOwnerFilter(
+    OrganizerReadKind kind,
+    OrganizerReadOwner? filter,
+  ) async {
+    if (isClosed ||
+        state.revoked ||
+        !repository.ownershipAvailable ||
+        _filters[kind] == filter) {
+      return;
+    }
+    final stamp = _stamp;
+    if (stamp == null || repository.scopeStamp(scope) != stamp) {
+      _revoke();
+      return;
+    }
+    _filters[kind] = filter;
+    for (final key
+        in _requests.keys
+            .whereType<OrganizerReadKey>()
+            .where((k) => k.kind == kind)
+            .toList()) {
+      _requests.remove(key);
+    }
+    emit(
+      OrganizerReadState(
+        collections: {...state.collections}..remove(kind),
+        details: {
+          for (final entry in state.details.entries)
+            if (entry.key.kind != kind) entry.key: entry.value,
+        },
+      ),
+    );
+    await _load(stamp, kind, null, const []);
+  }
+
   bool _current(Object stamp, int epoch, Object key, int request) {
     if (isClosed ||
         epoch != _epoch ||
@@ -128,6 +167,9 @@ class OrganizerReadBloc extends Cubit<OrganizerReadState> {
   int _next(Object key) => _requests[key] = (_requests[key] ?? 0) + 1;
   bool _valid(OrganizerReadItem item, OrganizerReadKind kind) =>
       item.scope == scope &&
+      (repository.ownershipAvailable
+          ? item.ownership?.validFor(scope, item.revision) == true
+          : item.ownership == null) &&
       item.kind == kind &&
       item.id > 0 &&
       item.ref.isNotEmpty &&
@@ -185,6 +227,7 @@ class OrganizerReadBloc extends Cubit<OrganizerReadState> {
     int? cursor,
     List<OrganizerReadItem> prior,
   ) async {
+    final ownerFilter = _filters[kind];
     final epoch = _epoch,
         request = _next(kind),
         limit = (maxVisible - prior.length).clamp(1, pageSize);
@@ -195,6 +238,7 @@ class OrganizerReadBloc extends Cubit<OrganizerReadState> {
             ? OrganizerReadStage.loading
             : OrganizerReadStage.paging,
         items: prior,
+        ownerFilter: ownerFilter,
       ),
     );
     try {
@@ -202,12 +246,14 @@ class OrganizerReadBloc extends Cubit<OrganizerReadState> {
         scope,
         kind,
         cursor: cursor,
+        ownerFilter: ownerFilter,
         limit: limit,
       );
       if (!_current(stamp, epoch, kind, request)) return;
       final ids = prior.map((i) => i.id).toSet();
       if (page.scope != scope ||
           page.kind != kind ||
+          page.ownerFilter != ownerFilter ||
           page.cursor != cursor ||
           page.limit != limit ||
           !_validCursor(
@@ -217,7 +263,12 @@ class OrganizerReadBloc extends Cubit<OrganizerReadState> {
             page.hasMore,
             limit,
           ) ||
-          page.items.any((i) => !_valid(i, kind) || !ids.add(i.id))) {
+          page.items.any(
+            (i) =>
+                !_valid(i, kind) ||
+                (ownerFilter != null && i.owner != ownerFilter) ||
+                !ids.add(i.id),
+          )) {
         throw const OrganizerReadFailure(OrganizerReadFailureKind.malformed);
       }
       _collection(
@@ -226,6 +277,7 @@ class OrganizerReadBloc extends Cubit<OrganizerReadState> {
           stage: OrganizerReadStage.ready,
           items: [...prior, ...page.items],
           nextCursor: page.nextCursor,
+          ownerFilter: ownerFilter,
         ),
       );
     } on OrganizerReadFailure catch (failure) {
@@ -263,6 +315,7 @@ class OrganizerReadBloc extends Cubit<OrganizerReadState> {
           kind: OrganizerReadCollection(
             stage: OrganizerReadStage.error,
             failure: failure,
+            ownerFilter: _filters[kind],
           ),
         },
         details: {
@@ -291,6 +344,7 @@ class OrganizerReadBloc extends Cubit<OrganizerReadState> {
       if (item.revision != prior.revision ||
           item.title != prior.title ||
           item.status != prior.status ||
+          item.ownership != prior.ownership ||
           item.progress != prior.progress) {
         throw const OrganizerReadFailure(OrganizerReadFailureKind.stale);
       }
@@ -382,12 +436,17 @@ class OrganizerReadBloc extends Cubit<OrganizerReadState> {
                 i.ref.isEmpty ||
                 i.title.trim().isEmpty ||
                 !validOrganizerStatus(OrganizerReadKind.task, i.status) ||
+                ((repository.ownershipAvailable &&
+                        key.kind == OrganizerReadKind.goal)
+                    ? i.ownership?.validFor(scope, i.revision) != true
+                    : i.ownership != null) ||
                 !ids.add(i.id),
           )) {
         throw const OrganizerReadFailure(OrganizerReadFailureKind.malformed);
       }
       if (page.parentRevision != item.revision ||
           page.parentState != item.status ||
+          page.parentOwnership != item.ownership ||
           page.progress != item.progress) {
         throw const OrganizerReadFailure(OrganizerReadFailureKind.stale);
       }

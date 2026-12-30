@@ -25,6 +25,52 @@ String _status(BuildContext c, OrganizerReadStatus status) => switch (status) {
   OrganizerReadStatus.cancelled => orgText(c, 'Cancelled', 'Отменено'),
 };
 
+String _owner(
+  BuildContext context,
+  OrganizerReadOwner owner,
+) => switch (owner) {
+  OrganizerReadOwner.user => orgText(context, 'User', 'Пользователь'),
+  OrganizerReadOwner.assistant => orgText(context, 'Assistessa', 'Ассистесса'),
+  OrganizerReadOwner.unknown => orgText(context, 'Not specified', 'Не указан'),
+};
+String _taskOwnerGroup(BuildContext context, OrganizerReadOwner owner) =>
+    switch (owner) {
+      OrganizerReadOwner.user => orgText(
+        context,
+        'User tasks',
+        'Личные задачи',
+      ),
+      OrganizerReadOwner.assistant => orgText(
+        context,
+        'Assistessa assignments',
+        'Поручения Ассистессы',
+      ),
+      OrganizerReadOwner.unknown => orgText(
+        context,
+        'Tasks without specified ownership',
+        'Задачи без указанного исполнителя',
+      ),
+    };
+
+String _goalOwnerGroup(BuildContext context, OrganizerReadOwner owner) =>
+    switch (owner) {
+      OrganizerReadOwner.user => orgText(
+        context,
+        'User goals',
+        'Цели пользователя',
+      ),
+      OrganizerReadOwner.assistant => orgText(
+        context,
+        'Assistessa goal assignments',
+        'Цели-поручения Ассистессы',
+      ),
+      OrganizerReadOwner.unknown => orgText(
+        context,
+        'Goals without specified assignee',
+        'Цели без указанного исполнителя',
+      ),
+    };
+
 class _OrganizerReadScreenState extends State<OrganizerReadScreen> {
   final _expanded = <OrganizerReadKey>{};
   final _collapsed = <OrganizerReadKind>{};
@@ -79,12 +125,34 @@ class _OrganizerReadScreenState extends State<OrganizerReadScreen> {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    ru
-                        ? 'Личная доска Core. Исполнитель задач не задан; поручения Ассистессы пока не поддерживаются.'
-                        : 'Core personal board. Task assignee is unspecified; Assistessa assignments are not supported.',
-                    key: const Key('organizerReadAssigneeUnsupported'),
-                  ),
+                  if (bloc.repository.ownershipAvailable) ...[
+                    Text(
+                      bloc.scope.isPersonal
+                          ? (ru ? 'Личная область Core' : 'Core personal scope')
+                          : (ru
+                                ? 'Проект Core: ${bloc.scope.projectId}'
+                                : 'Core project: ${bloc.scope.projectId}'),
+                      key: const Key('organizerReadScope'),
+                    ),
+                    Text(
+                      ru
+                          ? 'Исполнитель берётся только из явных данных Core. Старые записи без владельца отображаются отдельно.'
+                          : 'Ownership is shown only when explicitly stored. Unclassified legacy entries stay separate.',
+                      key: const Key('organizerReadOwnership'),
+                    ),
+                    Text(
+                      ru
+                          ? 'Проектный органайзер пока недоступен.'
+                          : 'Project organizer is not available.',
+                      key: const Key('organizerReadProjectsUnsupported'),
+                    ),
+                  ] else
+                    Text(
+                      ru
+                          ? 'Личная доска Core. Исполнитель задач не задан; поручения Ассистессы пока не поддерживаются.'
+                          : 'Core personal board. Task assignee is unspecified; Assistessa assignments are not supported.',
+                      key: const Key('organizerReadAssigneeUnsupported'),
+                    ),
                 ],
               ),
             ),
@@ -155,6 +223,40 @@ class _OrganizerReadScreenState extends State<OrganizerReadScreen> {
         ),
         if (!collapsed) ...[
           const SizedBox(height: 8),
+          if (bloc.repository.ownershipAvailable) ...[
+            GlassPanel(
+              padding: const EdgeInsets.all(8),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  for (final owner in <OrganizerReadOwner?>[
+                    null,
+                    ...OrganizerReadOwner.values,
+                  ])
+                    ChoiceChip(
+                      key: Key(
+                        'organizerReadOwnerFilter:${kind.name}:${owner?.name ?? 'all'}',
+                      ),
+                      label: Text(
+                        owner == null
+                            ? (ru ? 'Все' : 'All')
+                            : _owner(context, owner),
+                      ),
+                      selected: collection.ownerFilter == owner,
+                      onSelected: (_) {
+                        setState(
+                          () =>
+                              _expanded.removeWhere((key) => key.kind == kind),
+                        );
+                        bloc.setOwnerFilter(kind, owner);
+                      },
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
           if (collection.stage == OrganizerReadStage.error)
             Text(
               ru
@@ -178,39 +280,32 @@ class _OrganizerReadScreenState extends State<OrganizerReadScreen> {
                 padding: const EdgeInsets.all(8),
                 child: Text(ru ? 'Нет записей.' : 'No entries.'),
               ),
-            LayoutBuilder(
-              builder: (context, constraints) => Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final item in collection.items)
-                    SizedBox(
-                      width:
-                          constraints.maxWidth >= 560 &&
-                              item.progress.total == 0
-                          ? (constraints.maxWidth - 8) / 2
-                          : constraints.maxWidth,
-                      child: _ReadTile(
-                        item: item,
-                        expanded: _expanded.contains(item.key),
-                        detail: state.details[item.key],
-                        onMore: () => bloc.moreChildren(item.key),
-                        onToggle: () {
-                          final opened = !_expanded.contains(item.key);
-                          setState(() {
-                            if (opened) {
-                              _expanded.add(item.key);
-                            } else {
-                              _expanded.remove(item.key);
-                            }
-                          });
-                          if (opened) bloc.loadDetail(item.key);
-                        },
-                      ),
+            if (bloc.repository.ownershipAvailable) ...[
+              for (final owner in OrganizerReadOwner.values)
+                if (collection.ownerFilter == null ||
+                    collection.ownerFilter == owner) ...[
+                  Text(
+                    '${kind == OrganizerReadKind.goal ? _goalOwnerGroup(context, owner) : _taskOwnerGroup(context, owner)} · ${collection.items.where((item) => item.owner == owner).length} ${ru ? 'загружено' : 'loaded'}',
+                    key: Key(
+                      kind == OrganizerReadKind.goal
+                          ? 'organizerReadGoalOwnerGroup:${owner.name}'
+                          : 'organizerReadOwnerGroup:${owner.name}',
                     ),
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 4),
+                  _tiles(
+                    context,
+                    collection.items
+                        .where((item) => item.owner == owner)
+                        .toList(),
+                    state,
+                    bloc,
+                  ),
+                  const SizedBox(height: 8),
                 ],
-              ),
-            ),
+            ] else
+              _tiles(context, collection.items, state, bloc),
             if (collection.stage == OrganizerReadStage.paging)
               const Center(
                 child: Padding(
@@ -230,18 +325,57 @@ class _OrganizerReadScreenState extends State<OrganizerReadScreen> {
       ],
     );
   }
+
+  Widget _tiles(
+    BuildContext context,
+    List<OrganizerReadItem> items,
+    OrganizerReadState state,
+    OrganizerReadBloc bloc,
+  ) => LayoutBuilder(
+    builder: (context, constraints) => Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final item in items)
+          SizedBox(
+            width: constraints.maxWidth >= 560 && item.progress.total == 0
+                ? (constraints.maxWidth - 8) / 2
+                : constraints.maxWidth,
+            child: _ReadTile(
+              item: item,
+              showOwner: bloc.repository.ownershipAvailable,
+              expanded: _expanded.contains(item.key),
+              detail: state.details[item.key],
+              onMore: () => bloc.moreChildren(item.key),
+              onToggle: () {
+                final opened = !_expanded.contains(item.key);
+                setState(() {
+                  if (opened) {
+                    _expanded.add(item.key);
+                  } else {
+                    _expanded.remove(item.key);
+                  }
+                });
+                if (opened) bloc.loadDetail(item.key);
+              },
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 class _ReadTile extends StatelessWidget {
   const _ReadTile({
     required this.item,
     required this.expanded,
+    required this.showOwner,
     required this.detail,
     required this.onToggle,
     required this.onMore,
   });
   final OrganizerReadItem item;
-  final bool expanded;
+  final bool expanded, showOwner;
   final OrganizerReadDetail? detail;
   final VoidCallback onToggle, onMore;
   @override
@@ -260,6 +394,26 @@ class _ReadTile extends StatelessWidget {
             style: theme.textTheme.labelSmall,
           ),
           Text(item.title, style: theme.textTheme.titleMedium),
+          if (showOwner)
+            Text(
+              orgText(context, 'Assignee: ', 'Исполнитель: ') +
+                  _owner(context, item.owner),
+              key: Key('organizerReadOwner:${item.ref}'),
+            ),
+          if (showOwner && item.ownership != null)
+            Text(
+              item.ownership!.provenance ==
+                      OrganizerOwnershipProvenance.legacyUnclassified
+                  ? (ru
+                        ? 'Старая запись · не классифицирована'
+                        : 'Legacy record · unclassified')
+                  : (ru
+                        ? 'Явно задано владельцем · метаданные v${item.ownership!.metadataRevision}'
+                        : 'Explicitly classified by owner · metadata v${item.ownership!.metadataRevision}'),
+              key: Key('organizerReadProvenance:${item.ref}'),
+              style: theme.textTheme.labelSmall,
+            ),
+
           Text(
             '${ru ? 'Статус' : 'Status'}: ${_status(context, item.status)}',
             key: Key('organizerReadStatus:${item.ref}'),
@@ -308,6 +462,21 @@ class _ReadTile extends StatelessWidget {
                 key: Key('organizerReadDetailError:${item.ref}'),
               )
             else ...[
+              if (showOwner &&
+                  detail!.item?.ownership?.provenance ==
+                      OrganizerOwnershipProvenance.ownerAdopted) ...[
+                Text(
+                  ru
+                      ? 'Классификация владельцем · исходная версия записи v${detail!.item!.ownership!.sourceRecordRevision}'
+                      : 'Owner classification · source record v${detail!.item!.ownership!.sourceRecordRevision}',
+                  key: Key('organizerReadOwnershipSource:${item.ref}'),
+                ),
+                Text(
+                  ru
+                      ? 'Дата классификации (UTC): ${detail!.item!.ownership!.classifiedAt!.toIso8601String()}'
+                      : 'Classification time (UTC): ${detail!.item!.ownership!.classifiedAt!.toIso8601String()}',
+                ),
+              ],
               if (detail!.item?.criterion?.isNotEmpty == true)
                 Text(
                   '${ru ? 'Критерий' : 'Criterion'}: ${detail!.item!.criterion}',
@@ -334,7 +503,7 @@ class _ReadTile extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          '${child.ref} · ${child.title} · ${_status(context, child.status)}',
+                          '${child.ref} · ${child.title} · ${_status(context, child.status)}${child.ownership != null ? ' · ${_owner(context, child.owner)}' : ''}',
                         ),
                       ),
                     ],

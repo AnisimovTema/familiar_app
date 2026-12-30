@@ -11,8 +11,71 @@ class OrganizerReadScope {
   int get hashCode => projectId.hashCode;
 }
 
-/// Actual storage has goals and tasks on a personal board, not assignees.
+/// Stored kind is independent of explicitly verified ownership.
 enum OrganizerReadKind { goal, task }
+
+/// Unknown means no explicit stored ownership. Never infer it from titles,
+/// actors, tasks in a goal, or synthetic demo data.
+enum OrganizerReadOwner { user, assistant, unknown }
+
+enum OrganizerOwnershipProvenance { legacyUnclassified, ownerAdopted }
+
+/// Separate metadata revision/provenance, independent of business record
+/// revision. Null metadata is only permitted for legacy v0.11 transport.
+class OrganizerReadOwnership {
+  const OrganizerReadOwnership({
+    required this.scope,
+    required this.assignee,
+    required this.metadataRevision,
+    required this.provenance,
+    this.classifiedBy,
+    this.classifiedAt,
+    this.sourceRecordRevision,
+  });
+  final OrganizerReadScope scope;
+  final OrganizerReadOwner assignee;
+  final int metadataRevision;
+  final OrganizerOwnershipProvenance provenance;
+  final String? classifiedBy;
+  final DateTime? classifiedAt;
+  final int? sourceRecordRevision;
+  bool validFor(OrganizerReadScope expectedScope, int recordRevision) =>
+      scope == expectedScope &&
+      (assignee == OrganizerReadOwner.unknown
+          ? metadataRevision == 0 &&
+                provenance == OrganizerOwnershipProvenance.legacyUnclassified &&
+                classifiedBy == null &&
+                classifiedAt == null &&
+                sourceRecordRevision == null
+          : metadataRevision > 0 &&
+                provenance == OrganizerOwnershipProvenance.ownerAdopted &&
+                classifiedBy == 'owner-local' &&
+                classifiedAt != null &&
+                classifiedAt!.isUtc &&
+                sourceRecordRevision != null &&
+                sourceRecordRevision! > 0 &&
+                sourceRecordRevision! <= recordRevision);
+  @override
+  bool operator ==(Object other) =>
+      other is OrganizerReadOwnership &&
+      scope == other.scope &&
+      assignee == other.assignee &&
+      metadataRevision == other.metadataRevision &&
+      provenance == other.provenance &&
+      classifiedBy == other.classifiedBy &&
+      classifiedAt == other.classifiedAt &&
+      sourceRecordRevision == other.sourceRecordRevision;
+  @override
+  int get hashCode => Object.hash(
+    scope,
+    assignee,
+    metadataRevision,
+    provenance,
+    classifiedBy,
+    classifiedAt,
+    sourceRecordRevision,
+  );
+}
 
 enum OrganizerReadStatus {
   todo,
@@ -111,6 +174,7 @@ class OrganizerReadItem {
     required this.updatedAt,
     required this.progress,
     this.goalId,
+    this.ownership,
     this.dueDate,
     this.criterion,
     this.nextStep,
@@ -119,6 +183,9 @@ class OrganizerReadItem {
   final OrganizerReadScope scope;
   final int id, revision;
   final OrganizerReadKind kind;
+  final OrganizerReadOwnership? ownership;
+  OrganizerReadOwner get owner =>
+      ownership?.assignee ?? OrganizerReadOwner.unknown;
   final String ref, title;
   final OrganizerReadStatus status;
   final DateTime createdAt, updatedAt;
@@ -135,6 +202,7 @@ class OrganizerReadPage {
   OrganizerReadPage({
     required this.scope,
     required this.kind,
+    this.ownerFilter,
     required this.cursor,
     required this.limit,
     required this.hasMore,
@@ -143,6 +211,7 @@ class OrganizerReadPage {
   }) : items = List.unmodifiable(items);
   final OrganizerReadScope scope;
   final OrganizerReadKind kind;
+  final OrganizerReadOwner? ownerFilter;
   final int? cursor, nextCursor;
   final int limit;
   final bool hasMore;
@@ -156,10 +225,14 @@ class OrganizerReadChild {
     required this.title,
     required this.status,
     required this.revision,
+    this.ownership,
   });
   final int id, revision;
   final String ref, title;
   final OrganizerReadStatus status;
+  final OrganizerReadOwnership? ownership;
+  OrganizerReadOwner get owner =>
+      ownership?.assignee ?? OrganizerReadOwner.unknown;
 }
 
 class OrganizerReadChildrenPage {
@@ -168,6 +241,7 @@ class OrganizerReadChildrenPage {
     required this.parent,
     required this.parentRevision,
     required this.parentState,
+    this.parentOwnership,
     required this.progress,
     required this.cursor,
     required this.nextCursor,
@@ -179,6 +253,9 @@ class OrganizerReadChildrenPage {
   final OrganizerReadKey parent;
   final int parentRevision;
   final OrganizerReadStatus parentState;
+  final OrganizerReadOwnership? parentOwnership;
+  OrganizerReadOwner get parentOwner =>
+      parentOwnership?.assignee ?? OrganizerReadOwner.unknown;
   final OrganizerReadProgress progress;
   final int? cursor, nextCursor;
   final int limit;
@@ -205,11 +282,13 @@ class OrganizerReadFailure implements Exception {
 /// An async read-only boundary, with no mutation method or hidden demo fallback.
 /// An opaque local scope stamp is invalidated on source authorization changes.
 abstract interface class OrganizerReadRepository {
+  bool get ownershipAvailable;
   Object? scopeStamp(OrganizerReadScope scope);
   Stream<OrganizerReadScope> get invalidatedScopes;
   Future<OrganizerReadPage> load(
     OrganizerReadScope scope,
     OrganizerReadKind kind, {
+    OrganizerReadOwner? ownerFilter,
     required int? cursor,
     required int limit,
   });
@@ -228,6 +307,8 @@ abstract interface class OrganizerReadRepository {
 class UnavailableOrganizerReadRepository implements OrganizerReadRepository {
   const UnavailableOrganizerReadRepository();
   @override
+  bool get ownershipAvailable => false;
+  @override
   Object? scopeStamp(OrganizerReadScope scope) => null;
   @override
   Stream<OrganizerReadScope> get invalidatedScopes => const Stream.empty();
@@ -235,6 +316,7 @@ class UnavailableOrganizerReadRepository implements OrganizerReadRepository {
   Future<OrganizerReadPage> load(
     OrganizerReadScope scope,
     OrganizerReadKind kind, {
+    OrganizerReadOwner? ownerFilter,
     required int? cursor,
     required int limit,
   }) async =>

@@ -4,17 +4,21 @@ import '../../mobile_pairing/domain/mobile_pairing.dart';
 import '../domain/organizer_read.dart';
 
 /// Synthetic out-of-band grant from the trusted fixture bootstrap. It
-/// conveys no task mutation, assignment, project, or owner proof capability.
+/// conveys no task mutation, project or owner proof capability. Assignment support is read classification only.
 class OrganizerFixtureGrant {
-  OrganizerFixtureGrant.fromFixtureMetadata(Map<String, dynamic> data) {
+  OrganizerFixtureGrant.fromFixtureMetadata(
+    Map<String, dynamic> data, {
+    this.ownershipMetadata = false,
+  }) {
     if (data.length != 4 ||
         data['scope'] != 'personal' ||
         data['read'] != true ||
-        data['assignment_supported'] != false ||
+        data['assignment_supported'] != ownershipMetadata ||
         data['project_supported'] != false) {
       throw const OrganizerReadFailure(OrganizerReadFailureKind.invalidScope);
     }
   }
+  final bool ownershipMetadata;
 }
 
 enum OrganizerFixtureRoute { list, detail, children, subtaskDetail }
@@ -28,6 +32,7 @@ class OrganizerFixtureCall {
     this.id,
     this.subtaskId,
     this.cursor,
+    this.ownerFilter,
     this.limit = 20,
   }) {
     if (!scope.isPersonal) {
@@ -42,6 +47,10 @@ class OrganizerFixtureCall {
         (subtaskId != null &&
             (!_validId(subtaskId!) || kind != OrganizerReadKind.task)) ||
         (cursor != null && (!page || !_validId(cursor!))) ||
+        (ownerFilter != null &&
+            !(route == OrganizerFixtureRoute.list ||
+                (route == OrganizerFixtureRoute.children &&
+                    kind == OrganizerReadKind.goal))) ||
         limit < 1 ||
         limit > 100) {
       throw const OrganizerReadFailure(OrganizerReadFailureKind.malformed);
@@ -51,6 +60,7 @@ class OrganizerFixtureCall {
   final OrganizerReadKind kind;
   final OrganizerFixtureRoute route;
   final int? id, subtaskId, cursor;
+  final OrganizerReadOwner? ownerFilter;
   final int limit;
   static const _maxSafe = 9007199254740991;
   static bool _validId(int value) => value >= 1 && value <= _maxSafe;
@@ -70,6 +80,7 @@ class OrganizerFixtureCall {
           route == OrganizerFixtureRoute.children
       ? {
           'state': 'all',
+          if (ownerFilter != null) 'assignee': ownerFilter!.name,
           'limit': '$limit',
           if (cursor != null)
             (route == OrganizerFixtureRoute.children &&
@@ -93,7 +104,8 @@ class MobileOrganizerFixtureRepository implements OrganizerReadRepository {
     required bool Function() sessionCurrent,
     required Stream<void> sessionInvalidations,
   }) : _wire = wire,
-       _sessionCurrent = sessionCurrent {
+       _sessionCurrent = sessionCurrent,
+       ownershipAvailable = grant.ownershipMetadata {
     _sessionChanges = sessionInvalidations.listen((_) {
       if (!_sessionCurrent()) _clear();
     });
@@ -108,6 +120,8 @@ class MobileOrganizerFixtureRepository implements OrganizerReadRepository {
   Object? _stamp = Object();
   bool _closed = false;
 
+  @override
+  final bool ownershipAvailable;
   @override
   Object? scopeStamp(OrganizerReadScope scope) {
     if (_closed || !_sessionCurrent()) {
@@ -196,26 +210,44 @@ class MobileOrganizerFixtureRepository implements OrganizerReadRepository {
   Future<OrganizerReadPage> load(
     OrganizerReadScope scope,
     OrganizerReadKind kind, {
+    OrganizerReadOwner? ownerFilter,
     required int? cursor,
     required int limit,
   }) async {
+    if (ownerFilter != null && !ownershipAvailable) {
+      throw const OrganizerReadFailure(OrganizerReadFailureKind.malformed);
+    }
     final stamp = _require(scope);
     final call = OrganizerFixtureCall(
       scope: scope,
       kind: kind,
       route: OrganizerFixtureRoute.list,
       cursor: cursor,
+      ownerFilter: ownerFilter,
       limit: limit,
     );
     final data = await _call(call, stamp);
     _keys(data, {'items', 'limit', 'has_more', 'next_cursor'});
     final rows = _rows(data, limit),
-        items = rows.map((row) => _item(row, scope, kind)).toList();
+        items = rows
+            .map(
+              (row) => _item(
+                row,
+                scope,
+                kind,
+                ownershipAvailable: ownershipAvailable,
+              ),
+            )
+            .toList();
+    if (ownerFilter != null && items.any((item) => item.owner != ownerFilter)) {
+      _protocol();
+    }
     _cursor(data, items.map((i) => i.id).toList(), cursor, ascending: false);
     return OrganizerReadPage(
       scope: scope,
       kind: kind,
       cursor: cursor,
+      ownerFilter: ownerFilter,
       nextCursor: data['next_cursor'] as int?,
       limit: limit,
       hasMore: data['has_more'] as bool,
@@ -238,7 +270,13 @@ class MobileOrganizerFixtureRepository implements OrganizerReadRepository {
       ),
       stamp,
     );
-    final item = _item(data, scope, key.kind, detail: true);
+    final item = _item(
+      data,
+      scope,
+      key.kind,
+      detail: true,
+      ownershipAvailable: ownershipAvailable,
+    );
     if (item.key != key) _protocol();
     return item;
   }
@@ -270,6 +308,7 @@ class MobileOrganizerFixtureRepository implements OrganizerReadRepository {
       'parent_id',
       'parent_rev',
       'parent_state',
+      if (ownershipAvailable) 'parent_ownership',
       'progress',
     });
     if (_id(data['parent_id']) != key.id) _protocol();
@@ -280,7 +319,12 @@ class MobileOrganizerFixtureRepository implements OrganizerReadRepository {
       if (taskParent) {
         items.add(_subtask(row, key.id));
       } else {
-        final task = _item(row, scope, OrganizerReadKind.task);
+        final task = _item(
+          row,
+          scope,
+          OrganizerReadKind.task,
+          ownershipAvailable: ownershipAvailable,
+        );
         if (task.goalId != key.id) _protocol();
         items.add(
           OrganizerReadChild(
@@ -289,6 +333,7 @@ class MobileOrganizerFixtureRepository implements OrganizerReadRepository {
             title: task.title,
             status: task.status,
             revision: task.revision,
+            ownership: task.ownership,
           ),
         );
       }
@@ -304,6 +349,9 @@ class MobileOrganizerFixtureRepository implements OrganizerReadRepository {
       parent: key,
       parentRevision: _id(data['parent_rev']),
       parentState: _status(data['parent_state'], key.kind),
+      parentOwnership: ownershipAvailable
+          ? _ownership(data['parent_ownership'], scope, _id(data['parent_rev']))
+          : null,
       progress: _progress(data['progress']),
       cursor: cursor,
       nextCursor: data['next_cursor'] as int?,
@@ -348,11 +396,13 @@ class MobileOrganizerFixtureRepository implements OrganizerReadRepository {
     OrganizerReadScope scope,
     OrganizerReadKind kind, {
     bool detail = false,
+    required bool ownershipAvailable,
   }) {
     final value = _object(raw), task = kind == OrganizerReadKind.task;
     _keys(value, {
       ..._base,
       'progress',
+      if (ownershipAvailable) 'ownership',
       if (task) ...{'goal_id', 'due_date'},
       if (detail) ...(task ? {'next_step', 'note'} : {'criterion'}),
     });
@@ -369,6 +419,9 @@ class MobileOrganizerFixtureRepository implements OrganizerReadRepository {
       title: _requiredTitle(value['title']),
       status: _status(value['state'], kind),
       revision: _id(value['rev']),
+      ownership: ownershipAvailable
+          ? _ownership(value['ownership'], scope, _id(value['rev']))
+          : null,
       createdAt: created,
       updatedAt: updated,
       progress: _progress(value['progress']),
@@ -380,6 +433,78 @@ class MobileOrganizerFixtureRepository implements OrganizerReadRepository {
       note: detail && task ? _text(value['note']) : null,
       criterion: detail && !task ? _text(value['criterion']) : null,
     );
+  }
+
+  static OrganizerReadOwnership _ownership(
+    Object? raw,
+    OrganizerReadScope scope,
+    int recordRevision,
+  ) {
+    final value = _object(raw);
+    _keys(value, {
+      'scope',
+      'project_id',
+      'assignee',
+      'metadata_rev',
+      'provenance',
+      'classified_by',
+      'classified_at',
+      'source_record_rev',
+    });
+    if (!scope.isPersonal ||
+        value['scope'] != 'personal' ||
+        value['project_id'] != null) {
+      _protocol();
+    }
+    final owner = OrganizerReadOwner.values
+        .where((owner) => owner.name == value['assignee'])
+        .firstOrNull;
+    final provenance = switch (value['provenance']) {
+      'legacy_unclassified' => OrganizerOwnershipProvenance.legacyUnclassified,
+      'owner_adopted' => OrganizerOwnershipProvenance.ownerAdopted,
+      _ => null,
+    };
+    if (owner == null || provenance == null) _protocol();
+    final ownership = OrganizerReadOwnership(
+      scope: scope,
+      assignee: owner,
+      metadataRevision: _count(value['metadata_rev']),
+      provenance: provenance,
+      classifiedBy: value['classified_by'] == null
+          ? null
+          : _text(value['classified_by']),
+      classifiedAt: value['classified_at'] == null
+          ? null
+          : _classificationDate(value['classified_at']),
+      sourceRecordRevision: value['source_record_rev'] == null
+          ? null
+          : _id(value['source_record_rev']),
+    );
+    if (!ownership.validFor(scope, recordRevision)) _protocol();
+    return ownership;
+  }
+
+  static DateTime _classificationDate(Object? raw) {
+    final text = _text(raw);
+    if (!RegExp(
+      r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}\+00:00$',
+    ).hasMatch(text)) {
+      _protocol();
+    }
+    final date = DateTime.tryParse(text);
+    if (date == null ||
+        !date.isUtc ||
+        date.year != int.parse(text.substring(0, 4)) ||
+        date.month != int.parse(text.substring(5, 7)) ||
+        date.day != int.parse(text.substring(8, 10)) ||
+        date.hour != int.parse(text.substring(11, 13)) ||
+        date.minute != int.parse(text.substring(14, 16)) ||
+        date.second != int.parse(text.substring(17, 19)) ||
+        date.millisecond * 1000 + date.microsecond !=
+            int.parse(text.substring(20, 26))) {
+      _protocol();
+    }
+    return date;
   }
 
   static OrganizerReadChild _subtask(Object? raw, int parentId) {
