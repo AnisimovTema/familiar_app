@@ -8,6 +8,17 @@ import 'familiar_icon.dart';
 /// Card restyle. The approved canvas gradients and SVG assets are unchanged.
 @immutable
 class FamiliarEditorialTheme extends ThemeExtension<FamiliarEditorialTheme> {
+  static const List<Color> darkCanvasStops = [
+    Color(0xFF22202A),
+    Color(0xFF312635),
+    Color(0xFF232832),
+  ];
+  static const List<Color> lightCanvasStops = [
+    Color(0xFFFFF8EE),
+    Color(0xFFF3F4ED),
+    Color(0xFFE9EFF1),
+  ];
+
   const FamiliarEditorialTheme({
     required this.surface,
     required this.primary,

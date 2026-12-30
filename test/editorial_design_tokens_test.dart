@@ -12,22 +12,24 @@ double contrast(Color a, Color b) {
 
 void main() {
   test('editorial text roles remain readable across exact canvas, surface and selected fill', () {
+    expect(FamiliarEditorialTheme.darkCanvasStops, const [
+      Color(0xFF22202A),
+      Color(0xFF312635),
+      Color(0xFF232832),
+    ]);
+    expect(FamiliarEditorialTheme.lightCanvasStops, const [
+      Color(0xFFFFF8EE),
+      Color(0xFFF3F4ED),
+      Color(0xFFE9EFF1),
+    ]);
     for (final brightness in Brightness.values) {
       final p = FamiliarEditorialTheme.forBrightness(brightness);
       final backgrounds = [
         p.surface,
         p.selection,
         ...(brightness == Brightness.dark
-            ? [
-                const Color(0xFF22202A),
-                const Color(0xFF312635),
-                const Color(0xFF232832),
-              ]
-            : [
-                const Color(0xFFFFF8EE),
-                const Color(0xFFF3F4ED),
-                const Color(0xFFE9EFF1),
-              ]),
+            ? FamiliarEditorialTheme.darkCanvasStops
+            : FamiliarEditorialTheme.lightCanvasStops),
       ];
       for (final text in [p.primary, p.secondary, p.meta, p.accent]) {
         for (final background in backgrounds) {

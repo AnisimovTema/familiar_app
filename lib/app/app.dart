@@ -182,16 +182,8 @@ class _AppShellState extends State<AppShell> {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: dark
-                ? const [
-                    Color(0xFF22202A),
-                    Color(0xFF312635),
-                    Color(0xFF232832),
-                  ]
-                : const [
-                    Color(0xFFFFF8EE),
-                    Color(0xFFF3F4ED),
-                    Color(0xFFE9EFF1),
-                  ],
+                ? FamiliarEditorialTheme.darkCanvasStops
+                : FamiliarEditorialTheme.lightCanvasStops,
           ),
         ),
         child: SafeArea(
@@ -209,17 +201,18 @@ class _AppShellState extends State<AppShell> {
                     child: BlocBuilder<WorkspaceBloc, WorkspaceState>(
                       buildWhen: (previous, current) =>
                           previous.activeChatId != current.activeChatId,
-                      builder: (context, workspace) => HomeScreen(
-                        onOpenChat: () => setState(() => _index = 1),
-                        onOpenOrganizer: () => openOrganizer(context),
-                        activeChatTitle: workspace.activeChat.title,
-                        activeProjectTitle:
-                            workspace.activeChat.projectId == null
-                            ? null
-                            : workspace.catalog
-                                  .project(workspace.activeChat.projectId!)
-                                  ?.title,
-                      ),
+                      builder: (context, workspace) {
+                        final chat = workspace.activeChat;
+                        final projectId = chat.projectId;
+                        return HomeScreen(
+                          onOpenChat: () => setState(() => _index = 1),
+                          onOpenOrganizer: () => openOrganizer(context),
+                          activeChatTitle: chat.title,
+                          activeProjectTitle: projectId == null
+                              ? null
+                              : workspace.catalog.project(projectId)?.title,
+                        );
+                      },
                     ),
                   ),
                   ExcludeFocus(
