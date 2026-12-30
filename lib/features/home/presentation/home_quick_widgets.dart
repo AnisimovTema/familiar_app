@@ -59,9 +59,11 @@ class HomeQuickWidgets extends StatelessWidget {
           LayoutBuilder(
             builder: (context, constraints) {
               final width = constraints.maxWidth;
-              final columns = width >= 820
+              final compactText =
+                  MediaQuery.textScalerOf(context).scale(14) <= 18;
+              final columns = width >= 820 && compactText
                   ? 4
-                  : width >= 470
+                  : width >= 350 && compactText
                   ? 2
                   : 1;
               const gap = 8.0;

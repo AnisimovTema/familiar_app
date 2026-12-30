@@ -50,6 +50,40 @@ Future<HomeBloc> _home(
 }
 
 void main() {
+  testWidgets('phone 390 quick widgets use two columns without overflow', (
+    tester,
+  ) async {
+    _size(tester, const Size(390, 844));
+    await _home(tester);
+    final timer = _key('quickWidget:timer');
+    final stopwatch = _key('quickWidget:stopwatch');
+    await tester.ensureVisible(timer);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(timer).dy, tester.getTopLeft(stopwatch).dy);
+    expect(
+      tester.getTopLeft(timer).dx,
+      lessThan(tester.getTopLeft(stopwatch).dx),
+    );
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('large text switches narrow quick widgets to one column', (
+    tester,
+  ) async {
+    _size(tester, const Size(390, 844));
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _home(tester);
+    final timer = _key('quickWidget:timer');
+    final stopwatch = _key('quickWidget:stopwatch');
+    await tester.ensureVisible(timer);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(timer).dx, tester.getTopLeft(stopwatch).dx);
+    expect(
+      tester.getTopLeft(timer).dy,
+      lessThan(tester.getTopLeft(stopwatch).dy),
+    );
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
     'narrow overview retains mandatory attention, expands recent and paginates',
     (tester) async {

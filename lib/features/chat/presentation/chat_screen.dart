@@ -122,40 +122,73 @@ class _ChatScreenState extends State<ChatScreen> {
                 ),
               ),
               Expanded(
-                child: ListView.builder(
-                  controller: _scrollController,
-                  padding: const EdgeInsets.all(16),
-                  itemCount: state.messages.length,
-                  itemBuilder: (_, index) {
-                    final message = state.messages[index];
-                    final isUser = message.role == MessageRole.user;
-                    final proposals = state.proposals.values.where(
-                      (view) => view.proposal.messageId == message.id,
-                    );
-                    return Column(
-                      crossAxisAlignment: isUser
-                          ? CrossAxisAlignment.end
-                          : CrossAxisAlignment.start,
-                      children: [
-                        Card(
-                          color: isUser
-                              ? theme.colorScheme.primaryContainer
-                              : theme.colorScheme.surface,
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: _MessageContent(message: message),
+                child: state.messages.isEmpty && !state.isBusy
+                    ? Center(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.chat_bubble_outline,
+                                size: 36,
+                                color: theme.colorScheme.primary,
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                ru
+                                    ? 'Начните разговор'
+                                    : 'Start a conversation',
+                                key: const Key('chatEmptyHint'),
+                                style: theme.textTheme.titleMedium,
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                ru
+                                    ? 'Напишите сообщение или попробуйте демо-голос.'
+                                    : 'Write a message or try the voice demo.',
+                                style: theme.textTheme.bodySmall,
+                                textAlign: TextAlign.center,
+                              ),
+                            ],
                           ),
                         ),
-                        for (final view in proposals)
-                          _ProposalCard(
-                            key: ValueKey(view.proposal.id),
-                            view: view,
-                            isBusy: state.isBusy,
-                          ),
-                      ],
-                    );
-                  },
-                ),
+                      )
+                    : ListView.builder(
+                        controller: _scrollController,
+                        padding: const EdgeInsets.all(16),
+                        itemCount: state.messages.length,
+                        itemBuilder: (_, index) {
+                          final message = state.messages[index];
+                          final isUser = message.role == MessageRole.user;
+                          final proposals = state.proposals.values.where(
+                            (view) => view.proposal.messageId == message.id,
+                          );
+                          return Column(
+                            crossAxisAlignment: isUser
+                                ? CrossAxisAlignment.end
+                                : CrossAxisAlignment.start,
+                            children: [
+                              Card(
+                                color: isUser
+                                    ? theme.colorScheme.primaryContainer
+                                    : theme.colorScheme.surface,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(12),
+                                  child: _MessageContent(message: message),
+                                ),
+                              ),
+                              for (final view in proposals)
+                                _ProposalCard(
+                                  key: ValueKey(view.proposal.id),
+                                  view: view,
+                                  isBusy: state.isBusy,
+                                ),
+                            ],
+                          );
+                        },
+                      ),
               ),
               if (state.isSending) const LinearProgressIndicator(),
               if (state.error)

@@ -23,11 +23,13 @@ void main() {
     tester,
   ) async {
     await _enterDemo(tester);
+    expect(find.byKey(const Key('chatEmptyHint')), findsOneWidget);
     await tester.enterText(find.byKey(const Key('chatInput')), 'Hello');
     await tester.tap(find.byKey(const Key('chatSend')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 250));
     expect(find.text('Hello'), findsOneWidget);
+    expect(find.byKey(const Key('chatEmptyHint')), findsNothing);
     expect(find.text('Демонстрационный ответ / Demo response'), findsOneWidget);
     expect(find.text('Approve'), findsNothing);
     await tester.tap(find.byKey(const Key('nav:home')));
@@ -36,6 +38,7 @@ void main() {
     await tester.tap(find.byKey(const Key('nav:chat')));
     await tester.pumpAndSettle();
     expect(find.text('Hello'), findsOneWidget);
+    expect(find.byKey(const Key('chatEmptyHint')), findsNothing);
   });
 
   testWidgets(
