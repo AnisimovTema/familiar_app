@@ -8,6 +8,7 @@ import '../features/chat/domain/chat_repository.dart';
 import '../features/chat/data/demo_chat_repository.dart';
 import '../features/projects/data/demo_workspace_repository.dart';
 import '../features/projects/presentation/workspace_bloc.dart';
+import '../features/exact_plan/domain/exact_plan_lab_ledger.dart';
 import '../features/quick_notes/data/demo_quick_notes_repository.dart';
 import '../features/quick_notes/presentation/quick_notes_bloc.dart';
 import '../features/home/domain/home_feed.dart';
@@ -103,6 +104,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
           return MultiBlocProvider(
             key: ValueKey(session.id),
             providers: [
+              RepositoryProvider(create: (_) => ExactPlanLabLedger()),
               BlocProvider(
                 create: (_) => WorkspaceBloc(
                   DemoWorkspaceRepository(russian: russian),

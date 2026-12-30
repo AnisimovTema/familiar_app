@@ -9,6 +9,11 @@ import '../../chat/presentation/chat_screen.dart';
 import '../../quick_notes/presentation/quick_notes_bloc.dart';
 import '../../quick_notes/presentation/quick_notes_screen.dart';
 import '../../voice/presentation/voice_input_panel.dart';
+import '../../exact_plan/data/demo_exact_plan_factory.dart';
+import '../../exact_plan/domain/exact_plan.dart';
+import '../../exact_plan/domain/exact_plan_lab_ledger.dart';
+import '../../exact_plan/presentation/exact_plan_review_bloc.dart';
+import '../../exact_plan/presentation/exact_plan_review_screen.dart';
 import 'project_overview_screen.dart';
 import 'workspace_bloc.dart';
 import 'workspace_drawer.dart';
@@ -124,6 +129,48 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
               child: ChatScreen(
                 key: ValueKey('activeChat:${active.id}'),
                 title: active.title,
+                onReviewExactPlan: () async {
+                  if (_overlayOpen || _drawerOpen || !widget.active) return;
+                  // Only deterministic synthetic catalogue positions, never real Core IDs.
+                  final fixtureChatId =
+                      state.catalog.chats.indexWhere(
+                        (chat) => chat.id == active.id,
+                      ) +
+                      1;
+                  if (fixtureChatId < 1) return;
+                  FocusScope.of(scaffoldContext).unfocus();
+                  final ledger = context.read<ExactPlanLabLedger>();
+                  try {
+                    final review = DemoExactPlanFactory().create(
+                      fixtureChatId: fixtureChatId,
+                      russian: ru,
+                    );
+                    HapticFeedback.selectionClick();
+                    setState(() => _overlayOpen = true);
+                    await Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => BlocProvider(
+                          create: (_) => ExactPlanReviewBloc(review, ledger),
+                          child: ExactPlanReviewScreen(chatLabel: active.title),
+                        ),
+                      ),
+                    );
+                  } on ExactPlanFailure {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            ru
+                                ? 'Демо-план недоступен'
+                                : 'Demo plan unavailable',
+                          ),
+                        ),
+                      );
+                    }
+                  } finally {
+                    if (mounted) setState(() => _overlayOpen = false);
+                  }
+                },
                 projectTitle: project?.title,
                 voicePanel: VoiceInputPanel(
                   chatId: active.id,

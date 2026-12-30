@@ -9,10 +9,12 @@ class ChatScreen extends StatefulWidget {
     this.projectTitle,
     this.leading,
     this.voicePanel,
+    this.onReviewExactPlan,
     super.key,
   });
   final String? title, projectTitle;
   final Widget? leading, voicePanel;
+  final VoidCallback? onReviewExactPlan;
   @override
   State<ChatScreen> createState() => _ChatScreenState();
 }
@@ -90,20 +92,32 @@ class _ChatScreenState extends State<ChatScreen> {
                 alignment: Alignment.centerLeft,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: TextButton.icon(
-                    key: const Key('demoProposal'),
-                    onPressed: state.isBusy
-                        ? null
-                        : () => context.read<ChatBloc>().add(
-                            ChatSubmitted(
-                              ru
-                                  ? 'Показать пример действия'
-                                  : 'Preview an action',
-                              mode: ChatTurnMode.demoProposal,
-                            ),
-                          ),
-                    icon: const Icon(Icons.auto_awesome_outlined, size: 18),
-                    label: Text(ru ? 'Демо действия' : 'Demo action'),
+                  child: Wrap(
+                    spacing: 4,
+                    children: [
+                      TextButton.icon(
+                        key: const Key('demoProposal'),
+                        onPressed: state.isBusy
+                            ? null
+                            : () => context.read<ChatBloc>().add(
+                                ChatSubmitted(
+                                  ru
+                                      ? 'Показать пример действия'
+                                      : 'Preview an action',
+                                  mode: ChatTurnMode.demoProposal,
+                                ),
+                              ),
+                        icon: const Icon(Icons.auto_awesome_outlined, size: 18),
+                        label: Text(ru ? 'Демо действия' : 'Demo action'),
+                      ),
+                      if (widget.onReviewExactPlan != null)
+                        TextButton.icon(
+                          key: const Key('exactPlanDemo'),
+                          onPressed: widget.onReviewExactPlan,
+                          icon: const Icon(Icons.fact_check_outlined, size: 18),
+                          label: Text(ru ? 'Точный план' : 'Exact plan'),
+                        ),
+                    ],
                   ),
                 ),
               ),
