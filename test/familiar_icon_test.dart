@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:familiar/gen/assets.gen.dart';
 import 'package:familiar/shared/presentation/familiar_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -21,8 +22,17 @@ void main() {
           .listAssets()
           .where((path) => path.startsWith('assets/icons/'))
           .toSet();
-      expect(bundled, mapped);
-      expect(mapped, isNotEmpty);
+      final generated = Assets.icons.values.map((icon) => icon.path).toSet();
+      expect(generated, hasLength(51));
+      expect(bundled, generated);
+      expect(mapped, generated);
+      for (final glyph in FamiliarGlyph.values) {
+        expect(
+          glyph.asset == null,
+          glyph.materialFallback != null,
+          reason: glyph.name,
+        );
+      }
 
       for (final path in mapped) {
         final picture = await vg.loadPicture(SvgAssetLoader(path), null);
