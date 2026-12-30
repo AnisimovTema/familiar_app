@@ -37,7 +37,7 @@ class PairingFailure implements Exception {
 
 /// Future native implementation must hold a nonexportable P-256 key and use
 /// ECDSA with SHA-256 over these exact bytes, returning canonical ASN.1 DER.
-/// No private key leaves the signer. No native signer is implemented here.
+/// No private key leaves the signer. The separate platform lab bridge is disabled.
 abstract interface class DeviceKeySigner {
   Future<Uint8List> publicKeySpkiDer();
   Future<Uint8List> signP256Sha256Der(Uint8List exactPayload);
