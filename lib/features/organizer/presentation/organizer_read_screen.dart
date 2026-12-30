@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../shared/presentation/glass_feature_page.dart';
 import '../../../shared/presentation/glass_panel.dart';
+import '../../auth/presentation/auth_bloc.dart';
 import '../domain/organizer_read.dart';
 import 'organizer_labels.dart';
 import 'organizer_read_bloc.dart';
@@ -74,15 +75,26 @@ String _goalOwnerGroup(BuildContext context, OrganizerReadOwner owner) =>
 class _OrganizerReadScreenState extends State<OrganizerReadScreen> {
   final _expanded = <OrganizerReadKey>{};
   final _collapsed = <OrganizerReadKind>{};
+  late final OrganizerReadBloc _bloc;
   @override
   void initState() {
     super.initState();
-    context.read<OrganizerReadBloc>().refresh();
+    _bloc = context.read<OrganizerReadBloc>();
+    final auth = context.read<AuthBloc?>();
+    if (auth == null || _bloc.bindAppSession(auth.state.session?.id)) {
+      _bloc.refresh();
+    }
+  }
+
+  @override
+  void dispose() {
+    _bloc.clearVisible();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final bloc = context.read<OrganizerReadBloc>();
+    final bloc = _bloc;
     return BlocBuilder<OrganizerReadBloc, OrganizerReadState>(
       builder: (context, state) {
         final ru = Localizations.localeOf(context).languageCode == 'ru';
