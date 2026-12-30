@@ -222,7 +222,7 @@ void main() {
       await tester.pump();
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
-      expect(status(tester), 'Голосовая демоверсия');
+      expect(status(tester), 'Демо-голос');
       expect(key('voiceFixtureText'), findsNothing);
       expect(tester.takeException(), isNull);
       semantics.dispose();

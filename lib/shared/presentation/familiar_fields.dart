@@ -24,6 +24,7 @@ class FamiliarTextField extends StatefulWidget {
     this.onChanged,
     this.onSubmitted,
     this.errorText,
+    this.externalFocusChrome = false,
     super.key,
   });
   final TextEditingController? controller;
@@ -37,6 +38,10 @@ class FamiliarTextField extends StatefulWidget {
   final TextStyle? style;
   final ValueChanged<String>? onChanged, onSubmitted;
   final String? errorText;
+
+  /// Bare fields in a composite may delegate their focus ring to that surface.
+  /// Error chrome and native input focus remain local.
+  final bool externalFocusChrome;
   @override
   State<FamiliarTextField> createState() => _FamiliarTextFieldState();
 }
@@ -169,7 +174,10 @@ class _FamiliarTextFieldState extends State<FamiliarTextField> {
               color: bare ? Colors.transparent : s.surface,
               borderRadius: radius,
               border: Border.all(
-                color: bare && !focus && error == null
+                color:
+                    bare &&
+                        (!focus || widget.externalFocusChrome) &&
+                        error == null
                     ? Colors.transparent
                     : s.outlineVariant,
               ),
@@ -181,7 +189,7 @@ class _FamiliarTextFieldState extends State<FamiliarTextField> {
               border: Border.all(
                 color: error != null
                     ? s.error
-                    : focus
+                    : focus && !widget.externalFocusChrome
                     ? (widget.decoration.focusedBorder?.borderSide.color ??
                           s.primary)
                     : Colors.transparent,

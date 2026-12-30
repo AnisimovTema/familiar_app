@@ -287,7 +287,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
 /// Keep input and implemented voice controls in one surface. The voice widget
 /// retains its identity through text edits, IME resizing and voice phases.
-class _ChatComposer extends StatelessWidget {
+class _ChatComposer extends StatefulWidget {
   const _ChatComposer({
     required this.controller,
     required this.isBusy,
@@ -300,73 +300,89 @@ class _ChatComposer extends StatelessWidget {
   final Widget? voicePanel;
 
   @override
+  State<_ChatComposer> createState() => _ChatComposerState();
+}
+
+class _ChatComposerState extends State<_ChatComposer> {
+  bool _inputFocused = false;
+
+  @override
   Widget build(BuildContext context) {
     final ru = Localizations.localeOf(context).languageCode == 'ru';
     final palette = FamiliarEditorialTheme.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 2),
-      child: FamiliarEditorialSurface(
-        key: const Key('chatComposer'),
-        radius: 24,
-        padding: const EdgeInsets.all(4),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(
-                  child: FamiliarTextField(
-                    key: const Key('chatInput'),
-                    controller: controller,
-                    decoration: InputDecoration(
-                      hintText: ru ? 'Сообщение' : 'Message',
-                      border: InputBorder.none,
-                      focusedBorder: OutlineInputBorder(
-                        borderSide: BorderSide(
-                          color: palette.accent,
-                          width: 1.5,
-                        ),
-                      ),
-                    ),
-                    style: FamiliarEditorialType.body(context),
-                    keyboardType: TextInputType.multiline,
-                    minLines: 1,
-                    maxLines: 4,
-                    // Newline is editing, not submission; only the explicit
-                    // send control commits this draft.
-                    textInputAction: TextInputAction.newline,
+      child: Container(
+        key: const Key('chatComposerFocus'),
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: _inputFocused ? palette.accent : Colors.transparent,
+            width: 2,
+          ),
+        ),
+        child: FamiliarEditorialSurface(
+          key: const Key('chatComposer'),
+          radius: 24,
+          padding: const EdgeInsets.all(4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Focus(
+                canRequestFocus: false,
+                skipTraversal: true,
+                onFocusChange: (focused) {
+                  if (mounted && focused != _inputFocused) {
+                    setState(() => _inputFocused = focused);
+                  }
+                },
+                child: FamiliarTextField(
+                  key: const Key('chatInput'),
+                  controller: widget.controller,
+                  decoration: InputDecoration(
+                    hintText: ru ? 'Сообщение' : 'Message',
+                    border: InputBorder.none,
                   ),
+                  externalFocusChrome: true,
+                  style: FamiliarEditorialType.body(context),
+                  keyboardType: TextInputType.multiline,
+                  minLines: 1,
+                  maxLines: 4,
+                  // Newline is editing, not submission; only the explicit
+                  // send control commits this draft.
+                  textInputAction: TextInputAction.newline,
                 ),
-                const SizedBox(width: 4),
-                ValueListenableBuilder<TextEditingValue>(
-                  valueListenable: controller,
-                  builder: (context, value, _) {
-                    final active = value.text.trim().isNotEmpty && !isBusy;
-                    return FamiliarPressable(
-                      key: const Key('chatSend'),
-                      tooltip: ru ? 'Отправить' : 'Send',
-                      onPressed: active ? onSend : null,
-                      fill: active ? palette.accent : palette.selection,
-                      foreground: active ? palette.surface : palette.secondary,
-                      radius: 16,
-                      padding: const EdgeInsets.all(10),
-                      minimumSize: const Size(48, 48),
-                      child: const FamiliarIcon(FamiliarGlyph.arrowUpward),
-                    );
-                  },
-                ),
-              ],
-            ),
-            if (voicePanel != null) ...[
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 8),
-                child: FamiliarEditorialDivider(),
               ),
-              voicePanel!,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: widget.voicePanel ?? const SizedBox.shrink()),
+                  const SizedBox(width: 4),
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: widget.controller,
+                    builder: (context, value, _) {
+                      final active =
+                          value.text.trim().isNotEmpty && !widget.isBusy;
+                      return FamiliarPressable(
+                        key: const Key('chatSend'),
+                        tooltip: ru ? 'Отправить' : 'Send',
+                        onPressed: active ? widget.onSend : null,
+                        fill: active ? palette.accent : palette.selection,
+                        foreground: active
+                            ? palette.surface
+                            : palette.secondary,
+                        radius: 16,
+                        padding: const EdgeInsets.all(10),
+                        minimumSize: const Size(48, 48),
+                        child: const FamiliarIcon(FamiliarGlyph.arrowUpward),
+                      );
+                    },
+                  ),
+                ],
+              ),
             ],
-          ],
+          ),
         ),
       ),
     );

@@ -43,6 +43,23 @@ void main() {
       await tester.enterText(input, 'First line\nSecond line');
       await tester.pump();
       expect(tester.getSize(input).height, greaterThan(box.height));
+      // Above four lines, keep editing inside the bounded multiline viewport.
+      await tester.enterText(input, List.filled(6, 'line').join('\n'));
+      await tester.pump();
+      final boundedHeight = tester.getSize(input).height;
+      await tester.enterText(input, List.filled(12, 'line').join('\n'));
+      await tester.pump();
+      expect(tester.getSize(input).height, boundedHeight);
+      final fieldScroll = find.descendant(
+        of: input,
+        matching: find.byType(Scrollable),
+      );
+      expect(
+        tester.state<ScrollableState>(fieldScroll).position.maxScrollExtent,
+        greaterThan(0),
+      );
+      await tester.enterText(input, 'First line\nSecond line');
+      await tester.pump();
       final editable = find.descendant(
         of: input,
         matching: find.byType(EditableText),
@@ -109,13 +126,21 @@ void main() {
   ) async {
     await _enterDemo(tester);
     final input = find.byKey(const Key('chatInput'));
-    final ring = find.descendant(
+    final ring = find.byKey(const Key('chatComposerFocus'));
+    final inner = find.descendant(
       of: input,
       matching: find.byWidgetPredicate(
         (widget) =>
             widget is Container && widget.foregroundDecoration is BoxDecoration,
       ),
     );
+    Color innerColor() =>
+        ((tester.widget<Container>(inner).foregroundDecoration!
+                        as BoxDecoration)
+                    .border!
+                as Border)
+            .top
+            .color;
     Color color() =>
         ((tester.widget<Container>(ring).foregroundDecoration! as BoxDecoration)
                     .border!
@@ -127,6 +152,11 @@ void main() {
     await tester.enterText(input, 'Unsent draft');
     await tester.pump();
     expect(color(), isNot(Colors.transparent));
+    expect(innerColor(), Colors.transparent);
+    expect(
+      tester.getSize(input).width,
+      greaterThan(tester.getSize(ring).width - 16),
+    );
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pump();
     expect(color(), Colors.transparent);
