@@ -21,6 +21,59 @@ Future<void> _enterDemo(WidgetTester tester) async {
 
 void main() {
   testWidgets(
+    'multiline composer groups voice, retains draft, and explicit send remains reachable with IME',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await _enterDemo(tester);
+      final composer = find.byKey(const Key('chatComposer'));
+      final input = find.byKey(const Key('chatInput'));
+      final send = find.byKey(const Key('chatSend'));
+      final voice = find.byKey(const Key('voiceMic'));
+      expect(find.descendant(of: composer, matching: voice), findsOneWidget);
+      expect(find.descendant(of: composer, matching: send), findsOneWidget);
+      await tester.ensureVisible(input);
+      await tester.pumpAndSettle();
+      final box = tester.getSize(input);
+      await tester.enterText(input, 'First line\nSecond line');
+      await tester.pump();
+      expect(tester.getSize(input).height, greaterThan(box.height));
+      final editable = find.descendant(
+        of: input,
+        matching: find.byType(EditableText),
+      );
+      expect(
+        tester.widget<EditableText>(editable).textInputAction,
+        TextInputAction.newline,
+      );
+      expect(find.byKey(const Key('chatEmptyHint')), findsOneWidget);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 250);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(send);
+      await tester.pumpAndSettle();
+      expect(send.hitTestable(), findsOneWidget);
+      expect(tester.getBottomLeft(send).dy, lessThanOrEqualTo(390));
+      expect(
+        tester.widget<EditableText>(editable).controller.text,
+        'First line\nSecond line',
+      );
+      await tester.tap(send);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      expect(find.text('First line\nSecond line'), findsOneWidget);
+      expect(find.byKey(const Key('chatEmptyHint')), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'large-text short chat scrolls composer above floating navigation',
     (tester) async {
       tester.view.physicalSize = const Size(320, 640);

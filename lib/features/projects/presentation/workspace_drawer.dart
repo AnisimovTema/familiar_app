@@ -96,7 +96,7 @@ class WorkspaceDrawer extends StatelessWidget {
                                 onOpenNotes(const QuickNoteScope.personal()),
                           ),
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(8, 16, 8, 6),
+                            padding: const EdgeInsets.fromLTRB(8, 20, 8, 6),
                             child: Text(
                               ru ? 'Проекты' : 'Projects',
                               style: FamiliarEditorialType.section(context),
@@ -120,11 +120,15 @@ class WorkspaceDrawer extends StatelessWidget {
                                           leading: const FamiliarIcon(
                                             FamiliarGlyph.folderOutlined,
                                           ),
-                                          title: Text(project.title),
-                                          subtitle: Text(
-                                            ru
-                                                ? 'Открыть проект'
-                                                : 'Open project',
+                                          title: Text(
+                                            project.title,
+                                            style: FamiliarEditorialType.item(
+                                              context,
+                                            ),
+                                          ),
+                                          trailing: const FamiliarIcon(
+                                            FamiliarGlyph.chevronRight,
+                                            size: 16,
                                           ),
                                           onTap: () =>
                                               onOpenProject(project.id),
@@ -216,17 +220,21 @@ class _ChatRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => FamiliarTile(
     key: Key('workspaceChat:${chat.id}'),
-    contentPadding: EdgeInsets.only(left: inset ? 16 : 8, right: 8),
+    contentPadding: EdgeInsets.only(left: inset ? 32 : 8, right: 8),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     selected: selected,
-    selectedTileColor: Theme.of(context).colorScheme.primaryContainer
-        .withValues(alpha: .6),
+    selectedTileColor: FamiliarEditorialTheme.of(context).selection,
     leading: FamiliarIcon(
       chat.isPersonal
           ? FamiliarGlyph.personOutline
           : FamiliarGlyph.chatBubbleOutline,
     ),
-    title: Text(chat.title),
+    title: Text(
+      chat.title,
+      style: (selected
+          ? FamiliarEditorialType.item(context)
+          : FamiliarEditorialType.body(context)),
+    ),
     trailing: selected
         ? const FamiliarIcon(FamiliarGlyph.check, size: 18)
         : null,
@@ -248,9 +256,9 @@ class _NotesRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => FamiliarTile(
     key: Key('workspaceNotes:${scope.key}'),
-    contentPadding: EdgeInsets.only(left: inset ? 16 : 8, right: 8),
+    contentPadding: EdgeInsets.only(left: inset ? 32 : 8, right: 8),
     leading: const FamiliarIcon(FamiliarGlyph.stickyNote2Outlined),
-    title: Text(title),
+    title: Text(title, style: FamiliarEditorialType.body(context)),
     trailing: const FamiliarIcon(FamiliarGlyph.chevronRight, size: 18),
     onTap: onTap,
   );

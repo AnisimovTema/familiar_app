@@ -231,7 +231,8 @@ class _VoiceInputPanelState extends State<VoiceInputPanel>
                           key: const Key('voiceStatus'),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: FamiliarEditorialType.item(context),
+                          style: FamiliarEditorialType.secondary(context)
+                              .copyWith(fontWeight: FontWeight.w500),
                         ),
                       ),
                       Text(
@@ -327,7 +328,7 @@ class _VoiceInputPanelState extends State<VoiceInputPanel>
           ],
         );
         return Padding(
-          padding: const EdgeInsets.fromLTRB(12, 2, 12, 2),
+          padding: const EdgeInsets.fromLTRB(0, 0, 0, 0),
           // Stable wrapper across phase changes: never dispose/reparent the
           // active pointer listener merely to change the visual surface.
           child: DecoratedBox(
@@ -343,7 +344,7 @@ class _VoiceInputPanelState extends State<VoiceInputPanel>
                   : null,
             ),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
               child: content,
             ),
           ),
