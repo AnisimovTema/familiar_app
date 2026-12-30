@@ -5,11 +5,13 @@ import 'package:flutter/services.dart';
 
 class GlassDestination {
   const GlassDestination({
+    required this.id,
     required this.icon,
     required this.selectedIcon,
     required this.label,
   });
 
+  final String id;
   final IconData icon;
   final IconData selectedIcon;
   final String label;
@@ -85,6 +87,7 @@ class GlassNavigation extends StatelessWidget {
                         )
                           Expanded(
                             child: _GlassTab(
+                              key: Key('nav:${destinations[index].id}'),
                               destination: destinations[index],
                               selected: index == selectedIndex,
                               duration: duration,
@@ -114,6 +117,7 @@ class _GlassTab extends StatelessWidget {
     required this.selected,
     required this.duration,
     required this.onTap,
+    super.key,
   });
 
   final GlassDestination destination;

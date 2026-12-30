@@ -10,6 +10,7 @@ Private Flutter client, Android / iOS. Product name Familiar and permanent Andro
 - The three icon-only navigation destinations have semantic labels, haptic selection and reduced-motion/high-contrast handling. `GlassNavigation` is a replaceable, dependency-free frosted-glass fallback, not native Liquid Glass.
 - See [the Core HTTP contract checkpoint](docs/core-chat-contract.md). The default app remains demo-only; no live switch or production endpoint is configured.
 - The [local authentication and lock checkpoint](docs/local-auth-checkpoint.md) adds an explicit demo entry, native autofill hints, six-digit demo PIN/confirmation, rate limit, lock/reset flow, and biometric prerequisites. Real credentials, persistent protected storage, native biometrics and Core login remain disconnected.
+- The [Home feed and quick widget checkpoint](docs/home-feed-checkpoint.md) implements grouped synthetic entries, paginated history, configurable preview widgets and context navigation. No actual tasks, timer, reminder or weather operation executes.
 - Core remains the only source of truth for proposals and confirmations. Do not equate voice identity with authorization or auto-execute draft skills.
 
 ## Development

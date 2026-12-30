@@ -6,14 +6,18 @@ import '../features/auth/presentation/auth_bloc.dart';
 import '../features/auth/presentation/auth_screens.dart';
 import '../features/chat/domain/chat_repository.dart';
 import '../features/chat/presentation/chat_bloc.dart';
+import '../features/home/domain/home_feed.dart';
+import '../features/home/presentation/home_bloc.dart';
 
 class AuthGate extends StatefulWidget {
   const AuthGate({
     required this.repository,
+    required this.homeFeedRepository,
     required this.unlockedChild,
     super.key,
   });
   final ChatRepository repository;
+  final HomeFeedRepository homeFeedRepository;
   final Widget unlockedChild;
 
   @override
@@ -52,33 +56,51 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<AuthBloc, AuthState>(
+    return BlocListener<AuthBloc, AuthState>(
       listenWhen: (previous, current) =>
-          previous.autofillRevision != current.autofillRevision,
-      listener: (_, state) =>
-          TextInput.finishAutofillContext(shouldSave: state.autofillShouldSave),
-      builder: (context, state) {
-        final session = state.session;
-        final page = switch (state.stage) {
-          AuthStage.checking => const AuthCheckingScreen(),
-          AuthStage.signedOut || AuthStage.reauth => AuthSignInScreen(
-            key: ValueKey(state.stage),
-            state: state,
-          ),
-          AuthStage.pinCreate || AuthStage.pinConfirm || AuthStage.locked =>
-            AuthPinScreen(key: ValueKey(state.stage), state: state),
-          AuthStage.unlocked => widget.unlockedChild,
-        };
-        if (session == null) return page;
-        // The unlocked content isn't mounted/rendered while locked. The demo
-        // chat state is retained only inside the same session scope, and is
-        // disposed on sign-out. Real transport is not connected here.
-        return BlocProvider(
-          key: ValueKey(session.id),
-          create: (_) => ChatBloc(widget.repository),
-          child: page,
-        );
+          previous.stage == AuthStage.unlocked &&
+          current.stage != AuthStage.unlocked,
+      listener: (context, _) {
+        // All app-owned detail/editor sheets are above this root route.
+        // Leave no unlocked overlay visible when the session is gated.
+        Navigator.of(context).popUntil((route) => route.isFirst);
       },
+      child: BlocConsumer<AuthBloc, AuthState>(
+        listenWhen: (previous, current) =>
+            previous.autofillRevision != current.autofillRevision,
+        listener: (_, state) => TextInput.finishAutofillContext(
+          shouldSave: state.autofillShouldSave,
+        ),
+        builder: (context, state) {
+          final session = state.session;
+          final page = switch (state.stage) {
+            AuthStage.checking => const AuthCheckingScreen(),
+            AuthStage.signedOut || AuthStage.reauth => AuthSignInScreen(
+              key: ValueKey(state.stage),
+              state: state,
+            ),
+            AuthStage.pinCreate || AuthStage.pinConfirm || AuthStage.locked =>
+              AuthPinScreen(key: ValueKey(state.stage), state: state),
+            AuthStage.unlocked => widget.unlockedChild,
+          };
+          if (session == null) return page;
+          // The unlocked content isn't mounted/rendered while locked. The demo
+          // chat state is retained only inside the same session scope, and is
+          // disposed on sign-out. Real transport is not connected here.
+          return MultiBlocProvider(
+            key: ValueKey(session.id),
+            providers: [
+              BlocProvider(create: (_) => ChatBloc(widget.repository)),
+              BlocProvider(
+                create: (_) =>
+                    HomeBloc(widget.homeFeedRepository)
+                      ..add(const HomeStarted()),
+              ),
+            ],
+            child: page,
+          );
+        },
+      ),
     );
   }
 }

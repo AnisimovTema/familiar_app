@@ -8,6 +8,8 @@ import '../features/auth/domain/auth_repository.dart';
 import '../features/auth/presentation/auth_bloc.dart';
 import 'auth_gate.dart';
 import '../features/chat/presentation/chat_screen.dart';
+import '../features/home/data/demo_home_feed_repository.dart';
+import '../features/home/domain/home_feed.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
 import '../shared/presentation/glass_navigation.dart';
@@ -18,12 +20,14 @@ class FamiliarApp extends StatelessWidget {
     this.authRepository,
     this.pinProtection,
     this.biometricRepository,
+    this.homeFeedRepository,
     super.key,
   });
   final ChatRepository repository;
   final AuthRepository? authRepository;
   final PinProtectionRepository? pinProtection;
   final BiometricRepository? biometricRepository;
+  final HomeFeedRepository? homeFeedRepository;
 
   ThemeData _theme(Brightness brightness) {
     final dark = brightness == Brightness.dark;
@@ -72,6 +76,7 @@ class FamiliarApp extends StatelessWidget {
         )..add(const AuthStarted()),
         child: AuthGate(
           repository: repository,
+          homeFeedRepository: homeFeedRepository ?? DemoHomeFeedRepository(),
           unlockedChild: const AppShell(),
         ),
       ),
@@ -117,7 +122,11 @@ class _AppShellState extends State<AppShell> {
               Expanded(
                 child: IndexedStack(
                   index: _index,
-                  children: const [HomeScreen(), ChatScreen(), ProfileScreen()],
+                  children: [
+                    HomeScreen(onOpenChat: () => setState(() => _index = 1)),
+                    const ChatScreen(),
+                    const ProfileScreen(),
+                  ],
                 ),
               ),
               Padding(
@@ -127,16 +136,19 @@ class _AppShellState extends State<AppShell> {
                   onSelected: (index) => setState(() => _index = index),
                   destinations: [
                     GlassDestination(
+                      id: 'home',
                       icon: Icons.home_outlined,
                       selectedIcon: Icons.home,
                       label: ru ? 'Главная' : 'Home',
                     ),
                     GlassDestination(
+                      id: 'chat',
                       icon: Icons.chat_bubble_outline,
                       selectedIcon: Icons.chat_bubble,
                       label: ru ? 'Чат' : 'Chat',
                     ),
                     GlassDestination(
+                      id: 'profile',
                       icon: Icons.person_outline,
                       selectedIcon: Icons.person,
                       label: ru ? 'Профиль' : 'Profile',

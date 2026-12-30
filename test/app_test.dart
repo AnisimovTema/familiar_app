@@ -30,10 +30,10 @@ void main() {
     expect(find.text('Hello'), findsOneWidget);
     expect(find.text('Демонстрационный ответ / Demo response'), findsOneWidget);
     expect(find.text('Approve'), findsNothing);
-    await tester.tap(find.byIcon(Icons.home_outlined));
+    await tester.tap(find.byKey(const Key('nav:home')));
     await tester.pumpAndSettle();
     expect(find.text('Overview'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.chat_bubble_outline));
+    await tester.tap(find.byKey(const Key('nav:chat')));
     await tester.pumpAndSettle();
     expect(find.text('Hello'), findsOneWidget);
   });
@@ -70,9 +70,9 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
       expect(find.text('Demo: rejected'), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.home_outlined));
+      await tester.tap(find.byKey(const Key('nav:home')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.chat_bubble_outline));
+      await tester.tap(find.byKey(const Key('nav:chat')));
       await tester.pumpAndSettle();
       expect(find.text('Demo: rejected'), findsOneWidget);
     },
@@ -97,7 +97,7 @@ void main() {
       expect(find.bySemanticsLabel('Chat'), findsOneWidget);
       expect(find.bySemanticsLabel('Profile'), findsOneWidget);
       expect(tester.takeException(), isNull);
-      await tester.tap(find.byIcon(Icons.person_outline));
+      await tester.tap(find.byKey(const Key('nav:profile')));
       await tester.pumpAndSettle();
       expect(find.text('Demo mode'), findsOneWidget);
       expect(tester.takeException(), isNull);

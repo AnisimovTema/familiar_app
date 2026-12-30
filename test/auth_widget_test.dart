@@ -135,7 +135,7 @@ void main() {
     await tester.tap(_key('chatSend'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 250));
-    await tester.tap(find.byIcon(Icons.person_outline));
+    await tester.tap(find.byKey(const Key('nav:profile')));
     await tester.pumpAndSettle();
     await _tap(tester, 'authLockNow');
     expect(find.text('Familiar is locked'), findsOneWidget);
@@ -148,7 +148,7 @@ void main() {
     expect(find.text('Familiar is locked'), findsOneWidget);
     await _pin(tester, '123456');
     expect(find.text('retained demo'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.person_outline));
+    await tester.tap(find.byKey(const Key('nav:profile')));
     await tester.pumpAndSettle();
     await _tap(tester, 'authLockNow');
     await _tap(tester, 'authResetPin');
