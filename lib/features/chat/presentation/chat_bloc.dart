@@ -1,6 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../domain/chat_client_id.dart';
 import '../domain/chat_repository.dart';
+import '../domain/outgoing_receipt.dart';
 
 sealed class ChatEvent {
   const ChatEvent();
@@ -23,6 +25,14 @@ class ChatProposalDecided extends ChatEvent {
   final String turnId;
   final String proposalId;
   final ProposalDecision decision;
+}
+
+/// Future authenticated transport may observe an already-recorded receipt
+/// after generation ends; this is never a new acknowledgement write. The
+/// trusted verifier must enforce terminal/expiry and recipient rules.
+class ChatReceiptObserved extends ChatEvent {
+  const ChatReceiptObserved(this.evidence);
+  final OutgoingReceiptEvidence evidence;
 }
 
 class ProposalView {
@@ -52,14 +62,17 @@ class ChatState {
   ChatState({
     List<ChatMessage> messages = const [],
     Map<String, ProposalView> proposals = const {},
+    Map<String, OutgoingStatus> outgoing = const {},
     this.isSending = false,
     this.error = false,
     this.failure,
   }) : messages = List.unmodifiable(messages),
-       proposals = Map.unmodifiable(proposals);
+       proposals = Map.unmodifiable(proposals),
+       outgoing = Map.unmodifiable(outgoing);
 
   final List<ChatMessage> messages;
   final Map<String, ProposalView> proposals;
+  final Map<String, OutgoingStatus> outgoing;
   final bool isSending;
   final bool error;
   final ChatFailure? failure;
@@ -69,6 +82,7 @@ class ChatState {
   ChatState copyWith({
     List<ChatMessage>? messages,
     Map<String, ProposalView>? proposals,
+    Map<String, OutgoingStatus>? outgoing,
     bool? isSending,
     bool? error,
     ChatFailure? failure,
@@ -76,6 +90,7 @@ class ChatState {
   }) => ChatState(
     messages: messages ?? this.messages,
     proposals: proposals ?? this.proposals,
+    outgoing: outgoing ?? this.outgoing,
     isSending: isSending ?? this.isSending,
     error: error ?? this.error,
     failure: clearFailure ? null : failure ?? this.failure,
@@ -83,18 +98,63 @@ class ChatState {
 }
 
 class ChatBloc extends Bloc<ChatEvent, ChatState> {
-  ChatBloc(this._repository, {this.chatId = 'demo-personal'})
-    : super(ChatState()) {
+  ChatBloc(
+    this._repository, {
+    this.chatId = 'demo-personal',
+    this.receiptVerifier,
+  }) : super(ChatState()) {
     on<ChatSubmitted>(_submit);
     on<ChatProposalDecided>(_decide);
+    on<ChatReceiptObserved>(_observeReceipt);
   }
 
   final ChatRepository _repository;
   final String chatId;
+  final OutgoingReceiptVerifier? receiptVerifier;
+  final _receiptLedgers = <String, OutgoingReceiptLedger>{};
+  bool _closing = false;
+  Map<String, OutgoingStatus> _outgoingStatuses() => {
+    for (final ledger in _receiptLedgers.values) ledger.rowId: ledger.status,
+  };
+
+  void _observeReceipt(ChatReceiptObserved event, Emitter<ChatState> emit) {
+    if (_closing || event.evidence.chatId != chatId) return;
+    final ledger = _receiptLedgers[event.evidence.turnId];
+    if (ledger == null) return;
+    final next = ledger.observe(event.evidence, receiptVerifier);
+    if (identical(next, ledger)) return;
+    _receiptLedgers[event.evidence.turnId] = next;
+    emit(state.copyWith(outgoing: _outgoingStatuses()));
+  }
+
+  void _finishReceipt(String id, {bool explicitSendFailure = false}) {
+    final ledger = _receiptLedgers[id];
+    if (ledger != null) {
+      _receiptLedgers[id] = ledger.finish(
+        explicitSendFailure: explicitSendFailure,
+      );
+    }
+  }
+
+  bool _definitiveSendFailure(ChatFailureKind kind) => switch (kind) {
+    ChatFailureKind.invalidRequest ||
+    ChatFailureKind.unauthorized ||
+    ChatFailureKind.forbidden ||
+    ChatFailureKind.notFound ||
+    ChatFailureKind.unsupported => true,
+    _ => false,
+  };
+
+  @override
+  Future<void> close() {
+    _closing = true;
+    _receiptLedgers.clear();
+    return super.close();
+  }
 
   Future<void> _submit(ChatSubmitted event, Emitter<ChatState> emit) async {
     final text = event.text.trim();
-    if (text.isEmpty || state.isBusy) return;
+    if (_closing || text.isEmpty || state.isBusy) return;
     final id = newChatClientId();
     final prior = [...state.messages];
     final priorProposals = {...state.proposals};
@@ -105,6 +165,13 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       text: text,
       state: ChatDeliveryState.queued,
     );
+    _receiptLedgers[id] = OutgoingReceiptLedger.start(
+      chatId: chatId,
+      turnId: id,
+      optimisticId: user.id,
+      text: text,
+      verifier: receiptVerifier,
+    );
     final byId = <String, ChatMessage>{
       for (final message in prior) message.id: message,
       user.id: user,
@@ -112,6 +179,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     emit(
       state.copyWith(
         messages: byId.values.toList(),
+        outgoing: _outgoingStatuses(),
         isSending: true,
         error: false,
         clearFailure: true,
@@ -126,6 +194,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         turnId: id,
         mode: event.mode,
       )) {
+        if (_closing || emit.isDone) return;
         if (snapshot.chatId != chatId || snapshot.turnId != id) continue;
         if (snapshot.messages.any((message) => priorIds.contains(message.id))) {
           throw const ChatFailure(ChatFailureKind.protocol);
@@ -137,11 +206,21 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
                     !snapshot.messages.any(
                       (message) =>
                           message.id == nextAccepted &&
-                          message.role == MessageRole.user,
+                          message.role == MessageRole.user &&
+                          message.text == text,
                     )))) {
           throw const ChatFailure(ChatFailureKind.protocol);
         }
         acceptedUserId = nextAccepted;
+        var ledger = _receiptLedgers[id]!;
+        if (nextAccepted != null) {
+          ledger = ledger.bindPersistedRow(nextAccepted);
+        }
+        for (final evidence in snapshot.outgoingReceipts) {
+          ledger = ledger.observe(evidence, receiptVerifier);
+        }
+        if (snapshot.isFinal) ledger = ledger.finish();
+        _receiptLedgers[id] = ledger;
         final current = <String, ChatMessage>{
           if (acceptedUserId == null) user.id: user,
           for (final message in snapshot.messages)
@@ -171,6 +250,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         emit(
           state.copyWith(
             messages: next,
+            outgoing: _outgoingStatuses(),
             proposals: proposals,
             isSending: !snapshot.isFinal,
             error: snapshot.state == ChatDeliveryState.failed,
@@ -184,21 +264,39 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
           break;
         }
       }
+      if (_closing || emit.isDone) return;
       if (!completed) {
+        _finishReceipt(id);
         emit(
           state.copyWith(
             isSending: false,
+            outgoing: _outgoingStatuses(),
             error: true,
             failure: const ChatFailure(ChatFailureKind.protocol),
           ),
         );
       }
     } on ChatFailure catch (failure) {
-      emit(state.copyWith(isSending: false, error: true, failure: failure));
-    } catch (_) {
+      if (_closing || emit.isDone) return;
+      _finishReceipt(
+        id,
+        explicitSendFailure: _definitiveSendFailure(failure.kind),
+      );
       emit(
         state.copyWith(
           isSending: false,
+          outgoing: _outgoingStatuses(),
+          error: true,
+          failure: failure,
+        ),
+      );
+    } catch (_) {
+      if (_closing || emit.isDone) return;
+      _finishReceipt(id);
+      emit(
+        state.copyWith(
+          isSending: false,
+          outgoing: _outgoingStatuses(),
           error: true,
           failure: const ChatFailure(ChatFailureKind.protocol),
         ),
