@@ -12,6 +12,8 @@ import '../../files/presentation/files_screen.dart';
 import '../../chat/presentation/chat_screen.dart';
 import '../../quick_notes/presentation/quick_notes_bloc.dart';
 import '../../quick_notes/presentation/quick_notes_screen.dart';
+import '../../project_organizer/presentation/project_organizer_read_bloc.dart';
+import '../../project_organizer/presentation/project_organizer_read_screen.dart';
 import '../../voice/presentation/voice_input_panel.dart';
 import '../../exact_plan/data/demo_exact_plan_factory.dart';
 import '../../exact_plan/domain/exact_plan.dart';
@@ -61,6 +63,11 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
   @override
   Widget build(BuildContext context) {
     final workspace = context.read<WorkspaceBloc>();
+    final fixtureAccess = context.read<ProjectOrganizerFixtureAccess?>();
+    final appAuth = context.read<AuthBloc?>();
+    if (fixtureAccess != null && appAuth?.state.stage == AuthStage.unlocked) {
+      fixtureAccess.observeAppSession(appAuth?.state.session?.id);
+    }
     final ru = Localizations.localeOf(context).languageCode == 'ru';
     return BlocBuilder<WorkspaceBloc, WorkspaceState>(
       builder: (context, state) => Scaffold(
@@ -102,6 +109,10 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
             if (project == null) return;
             final files = context.read<FilesBloc>();
             final auth = context.read<AuthBloc?>();
+            final organizer = fixtureAccess?.forProject(
+              id,
+              appSessionId: auth?.state.session?.id,
+            );
             HapticFeedback.selectionClick();
             unawaited(
               _pushOverlay(
@@ -110,6 +121,13 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                   builder: (routeContext) => ProjectOverviewScreen(
                     project: project,
                     chats: state.catalog.chatsForProject(id),
+                    onOpenOrganizer: organizer == null
+                        ? null
+                        : () => openProjectOrganizerFixture(
+                            routeContext,
+                            organizer,
+                            auth,
+                          ),
                     onOpenFiles: () => pushFilesRoute(
                       routeContext,
                       files,

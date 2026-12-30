@@ -15,12 +15,13 @@ class ProjectOverviewScreen extends StatefulWidget {
     required this.chats,
     required this.onOpenChat,
     this.onOpenFiles,
+    this.onOpenOrganizer,
     super.key,
   });
   final WorkspaceProject project;
   final List<WorkspaceChat> chats;
   final ValueChanged<String> onOpenChat;
-  final VoidCallback? onOpenFiles;
+  final VoidCallback? onOpenFiles, onOpenOrganizer;
 
   @override
   State<ProjectOverviewScreen> createState() => _ProjectOverviewScreenState();
@@ -168,6 +169,25 @@ class _ProjectOverviewScreenState extends State<ProjectOverviewScreen> {
               ),
           ],
         ),
+        if (widget.onOpenOrganizer != null) ...[
+          GlassPanel(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            child: ListTile(
+              key: const Key('projectOpenOrganizer'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.checklist_rtl),
+              title: Text(ru ? 'Органайзер проекта' : 'Project organizer'),
+              subtitle: Text(
+                ru
+                    ? 'Изолированный контур · только чтение'
+                    : 'Isolated fixture · read only',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: widget.onOpenOrganizer,
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
         _tile(
           section: _ProjectSection.steps,
           icon: Icons.checklist_rtl,
