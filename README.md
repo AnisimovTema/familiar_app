@@ -9,6 +9,7 @@ Private Flutter client, Android / iOS. Product name Familiar and permanent Andro
 - Synthetic chat slice includes explicit **Demo action** preview, separate Approve/Reject controls, an in-memory receipt, and safe same-decision retry. Scope is checked against the exact chat, turn and proposal; no real actions execute. The isolated Core 0.7.0 HTTP transport is implemented and fixture-tested; authentication, server authorization, durable idempotency, and device biometrics are not implemented; non-demo proposals cannot be decided through this slice.
 - The three icon-only navigation destinations have semantic labels, haptic selection and reduced-motion/high-contrast handling. `GlassNavigation` is a replaceable, dependency-free frosted-glass fallback, not native Liquid Glass.
 - See [the Core HTTP contract checkpoint](docs/core-chat-contract.md). The default app remains demo-only; no live switch or production endpoint is configured.
+- The [local authentication and lock checkpoint](docs/local-auth-checkpoint.md) adds an explicit demo entry, native autofill hints, six-digit demo PIN/confirmation, rate limit, lock/reset flow, and biometric prerequisites. Real credentials, persistent protected storage, native biometrics and Core login remain disconnected.
 - Core remains the only source of truth for proposals and confirmations. Do not equate voice identity with authorization or auto-execute draft skills.
 
 ## Development

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../auth/presentation/auth_security_panel.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -33,6 +34,8 @@ class ProfileScreen extends StatelessWidget {
             subtitle: Text(ru ? 'Демонстрационный режим' : 'Demo mode'),
           ),
         ),
+        const SizedBox(height: 8),
+        const AuthSecurityPanel(),
         const SizedBox(height: 8),
         Card(
           margin: EdgeInsets.zero,

@@ -3,11 +3,26 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:familiar/app/app.dart';
 import 'package:familiar/features/chat/data/demo_chat_repository.dart';
 
+Future<void> _enterDemo(WidgetTester tester) async {
+  await tester.pumpWidget(FamiliarApp(repository: DemoChatRepository()));
+  await tester.pumpAndSettle();
+  final enter = find.byKey(const Key('authDemoEntry'));
+  await tester.ensureVisible(enter);
+  await tester.pumpAndSettle();
+  await tester.tap(enter);
+  await tester.pumpAndSettle();
+  final skip = find.byKey(const Key('authSkipDemoPin'));
+  await tester.ensureVisible(skip);
+  await tester.pumpAndSettle();
+  await tester.tap(skip);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('send and receive demo text, retain conversation across tabs', (
     tester,
   ) async {
-    await tester.pumpWidget(FamiliarApp(repository: DemoChatRepository()));
+    await _enterDemo(tester);
     await tester.enterText(find.byKey(const Key('chatInput')), 'Hello');
     await tester.tap(find.byKey(const Key('chatSend')));
     await tester.pump();
@@ -26,7 +41,7 @@ void main() {
   testWidgets(
     'user explicitly previews, approves and rejects separate demo actions',
     (tester) async {
-      await tester.pumpWidget(FamiliarApp(repository: DemoChatRepository()));
+      await _enterDemo(tester);
       final button = find.byKey(const Key('demoProposal'));
       await tester.tap(button);
       await tester.pump();
@@ -77,7 +92,7 @@ void main() {
       );
       final semantics = tester.ensureSemantics();
 
-      await tester.pumpWidget(FamiliarApp(repository: DemoChatRepository()));
+      await _enterDemo(tester);
       expect(find.bySemanticsLabel('Home'), findsOneWidget);
       expect(find.bySemanticsLabel('Chat'), findsOneWidget);
       expect(find.bySemanticsLabel('Profile'), findsOneWidget);

@@ -2,15 +2,28 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../features/chat/domain/chat_repository.dart';
-import '../features/chat/presentation/chat_bloc.dart';
+import '../features/auth/data/demo_auth_repository.dart';
+import '../features/auth/data/demo_pin_protection_repository.dart';
+import '../features/auth/domain/auth_repository.dart';
+import '../features/auth/presentation/auth_bloc.dart';
+import 'auth_gate.dart';
 import '../features/chat/presentation/chat_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
 import '../shared/presentation/glass_navigation.dart';
 
 class FamiliarApp extends StatelessWidget {
-  const FamiliarApp({required this.repository, super.key});
+  const FamiliarApp({
+    required this.repository,
+    this.authRepository,
+    this.pinProtection,
+    this.biometricRepository,
+    super.key,
+  });
   final ChatRepository repository;
+  final AuthRepository? authRepository;
+  final PinProtectionRepository? pinProtection;
+  final BiometricRepository? biometricRepository;
 
   ThemeData _theme(Brightness brightness) {
     final dark = brightness == Brightness.dark;
@@ -52,8 +65,15 @@ class FamiliarApp extends StatelessWidget {
       supportedLocales: const [Locale('ru'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: BlocProvider(
-        create: (_) => ChatBloc(repository),
-        child: const AppShell(),
+        create: (_) => AuthBloc(
+          authRepository ?? DemoAuthRepository(),
+          pinProtection ?? DemoPinProtectionRepository(),
+          biometricRepository ?? UnavailableBiometricRepository(),
+        )..add(const AuthStarted()),
+        child: AuthGate(
+          repository: repository,
+          unlockedChild: const AppShell(),
+        ),
       ),
     );
   }
