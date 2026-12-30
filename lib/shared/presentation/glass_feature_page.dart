@@ -41,8 +41,8 @@ class GlassFeaturePage extends StatelessWidget {
                   ]
                 : const [
                     Color(0xFFFFF8EE),
-                    Color(0xFFFFEEF2),
-                    Color(0xFFE9E9F7),
+                    Color(0xFFF3F4ED),
+                    Color(0xFFE9EFF1),
                   ],
           ),
         ),

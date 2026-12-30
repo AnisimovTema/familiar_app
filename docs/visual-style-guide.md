@@ -10,7 +10,7 @@ Familiar — личный помощник, которым пользуются 
 - Apple-like означает хорошие пропорции, типографику, группировку, системную доступность, понятную реакцию на действие; это не попытка скопировать iOS пиксель в пиксель и не blur на каждом контейнере.
 - Собственные видимые Flutter-компоненты. MaterialApp/Theme/Navigator/Scaffold, системные механизмы клавиатуры и accessibility допустимы как инфраструктура. Не возвращать видимые Material defaults.
 - SVG из утверждённого набора владельца, использовать только по смыслу. Шесть ранее отмеченных fallback-иконок временно допустимы до совпадающей авторской замены; не добавлять новые Material icons, не выбирать приблизительный неверный знак, не импортировать целую коллекцию.
-- Тёмный фон **не менять**: exact #22202A → #312635 → #232832, top-left → bottom-right. Светлый режим и системный выбор обязательны; существующий светлый фон #FFF8EE → #FFEEF2 → #E9E9F7 сохраняется в первой итерации. Один спокойный gradient на canvas, не на кнопках, заголовках и карточках. Сакура — один акцент, а не розовая заливка каждого объекта.
+- Тёмный фон **не менять**: exact #22202A → #312635 → #232832, top-left → bottom-right. Светлый режим и системный выбор обязательны; светлый кандидат: #FFF8EE → #F3F4ED → #E9EFF1 (warm porcelain, off-white sage, cool neutral). Один спокойный gradient на canvas, не на кнопках, заголовках и карточках. Один приглушённый teal/sage акцент, не массовая заливка; розовый акцент отменён владельцем.
 - Никаких фиктивных данных, интерфейсных обещаний или статусных чисел ради красоты. Демонстрационные и недоступные функции честно обозначены. Улучшаем размещение этих предупреждений, а не их смысл.
 
 ## 1. Визуальный диагноз (фактические Flutter sheets)
@@ -37,7 +37,7 @@ Familiar — личный помощник, которым пользуются 
 
 ### Цвет
 
-Сохранить canvas и существующий brand seed #896579. Предлагаемые семантические образцы первой итерации (не утверждённые навсегда):
+Dark canvas неизменен; brand seed #4C8178. Актуальные семантические образцы пилота после просьбы отказаться от розового акцента:
 
 | Роль | Light | Dark | Применение |
 |---|---|---|---|
@@ -46,10 +46,11 @@ Familiar — личный помощник, которым пользуются 
 | primary text | #27212A | #F3E9F0 | основной текст |
 | secondary text | #625562 | #C7B9C4 | пояснения |
 | tertiary text | #6C5C66 | #BDAFBA | дата, метаданные, не disabled primary |
-| action/accent text | #7B4268 | #F2B1D7 | один акцент |
+| action/accent text | #386F68 | #9ACDBE | один приглушённый teal/sage акцент |
+| selected surface | #DCECE6 | #304440 | тихое выделение текущего выбора |
 | semantic edge | theme outlineVariant | theme outlineVariant | только если граница нужна; high contrast усилить |
 
-Расчёт контраста предложенных сплошных цветов по WCAG luminance против всех трёх canvas stops и указанной surface: минимумы primary 13.06/10.83, secondary 5.83/6.82, tertiary 4.73/5.35, accent 6.19/7.36 (light/dark). **Это расчёт токенов, не проверка рендера**; CTA fill/foreground, selected/disabled/error/status, gradient blending и glass проверить отдельно. Текст ≥4.5:1, крупный ≥3:1, визуально обязательные outlines/icons ≥3:1. Успех/ошибка/предупреждение — отдельные semantic colors только по необходимости + текст/иконка, без colour-only. Не превращать предупреждение в декоративный badge.
+Проверяем контраст сплошных semantic tokens по WCAG luminance на всех canvas stops, content и selected surface не ниже 4.5:1. Отдельно проверяем action fill/foreground и error/error-container from ColorScheme. **Это расчёт токенов, не проверка рендера**; CTA fill/foreground, selected/disabled/error/status, gradient blending и glass проверить отдельно. Текст ≥4.5:1, крупный ≥3:1, визуально обязательные outlines/icons ≥3:1. Успех/ошибка/предупреждение — отдельные semantic colors только по необходимости + текст/иконка, без colour-only. Не превращать предупреждение в декоративный badge.
 
 ### Типографика
 
@@ -135,7 +136,7 @@ Actual reviewed assets: Familiar-mode-labels-review.png (PR16), Familiar-runtime
 
 ## Реализованный пилот (первая итерация)
 
-В PR-пилоте централизованы семантические роли `FamiliarEditorialTheme` / `FamiliarEditorialType` и целевые компоненты `FamiliarEditorialSurface`, `FamiliarSectionHeading`, `FamiliarEditorialChoice`, `FamiliarEditorialDivider`. Утверждённые градиенты и SVG остаются без изменений. Финальные оттенки metadata слегка усилены до #6C5C66 (light) / #BDAFBA (dark), чтобы контраст сохранялся и на selected surface (#F3DCE7 / #50404D). Проверяем ≥4.5:1 для четырёх текстовых ролей против каждого canvas stop, content и selected surface. На high contrast дополнительно видимая граница; обычная тень только на floating navigation.
+В PR-пилоте централизованы семантические роли `FamiliarEditorialTheme` / `FamiliarEditorialType` и целевые компоненты `FamiliarEditorialSurface`, `FamiliarSectionHeading`, `FamiliarEditorialChoice`, `FamiliarEditorialDivider`. Утверждённые градиенты и SVG остаются без изменений. Финальные оттенки metadata слегка усилены до #6C5C66 (light) / #BDAFBA (dark), чтобы контраст сохранялся и на selected surface (актуальные #DCECE6 / #304440; первоначальные розовые токены заменены). Проверяем ≥4.5:1 для четырёх текстовых ролей против каждого canvas stop, content и selected surface. На high contrast дополнительно видимая граница; обычная тень только на floating navigation.
 
 Применено к Runtime (640dp, осмысленные Maid/Agent, safety state и recovery сохранены), Home (680dp, одна featured attention group + плоские даты), Profile (640dp, видимые инструменты; account/protection ниже), Chat и drawer (plain assistant reply, отдельное предложение, вторичное раскрытие тестовых действий). Навигация: три иконки без визуальных подписей, ≥48dp и сохранённые tooltip/semantics/selection. Это не глобальный редизайн всех экранов, не новый функционал и не новый ассистент. Не переносить изменения scope/permissions из визуального PR.
 
@@ -161,7 +162,7 @@ Final safety/accessibility gate: 289 passed + 11 optional skips, analyzer clean.
 
 В чате одна compose surface: редактируемое поле растёт от одной до четырёх строк, явная отправка и существующая голосовая демоверсия внутри неё. Перенос строки не отправляет сообщение. Keyboard inset и large text сохраняют scroll-to-compose, безопасность explicit send и границы текущего чата. Голосовые жесты, состояния и disclosure остаются полностью доступны; демо не просит микрофон и не создаёт настоящий голосовой вызов. В future attachment chips — собственный превью-тип и удаление каждого файла только после появления настоящих разрешённых загрузок/вложения; пока кнопка добавления и фиктивные превью не нужны. Внешние изображения/тексты в код, тесты, assets, документы или общий репозиторий не переносятся.
 
-Home и профиль уже используют calm grouping из первого пилота; не ломаем первый viewport «Сегодня», не добавляем фальшивую активность, дату, progress или медицинские/другие специализированные экраны. Статус и факты показываем только по фактическому контракту. Сохраняем исходную Sakura light palette, exact dark gradient, утверждённые SVG, собственные controls и существующие scopes.
+Home и профиль уже используют calm grouping из первого пилота; не ломаем первый viewport «Сегодня», не добавляем фальшивую активность, дату, progress или медицинские/другие специализированные экраны. Статус и факты показываем только по фактическому контракту. Сохраняем exact dark gradient, утверждённые SVG, собственные controls и существующие scopes; актуальный accent и light neutral описаны выше (прежняя Sakura palette superseded).
 
 Reference refinement QA: analyzer clean; 290 passed + 11 opt-in skips; direct chat/voice/workspace/auth/approval 23/23, new simulated 320×640 150% IME/draft case passed. 29 offscreen frames per exact revision, same synthetic fixture; Home/Profile pixels unchanged at 390 RU dark, EN light and 820dp dark. Simulated inset is not real keyboard rendering; native device still unverified.
 
@@ -170,3 +171,13 @@ Reference refinement QA: analyzer clean; 290 passed + 11 opt-in skips; direct ch
 Из визуальных референсов для будущего реального Home/Organizer/Schedule: спокойный date/summary header, временная лента с компактными рядами, сегмент календаря/фильтров только при действующем scope; linear progress только по подтверждённым числителю/знаменателю, checkbox только при реальном состоянии и разрешённой операции. Это patterns для существующего контрактного функционала, не повод рендерить медицинские данные, недоступные календарные события или фиктивные действия.
 
 Final unified composer QA: analyzer clean, offline 290 passed + 11 optional skips; 24/24 targeted chat/voice/workspace/auth/approval cases before final small localized copy/alignment; full final suite covers those changes. New tests verify outer focus, transparent inner chrome, width, stable bounded 4-line viewport with internal scroll, newline without submission, explicit send and simulated IME at 150%. 31 actual final offscreen frames. Home/Profile unchanged by pixel comparison across 390 RU dark, EN light and 820dp dark.
+
+## Ежедневный сценарий: настроение создаётся полезностью, не декором
+
+Следующий пилот — реальный Home → последний чат → существующие задачи/поручения. В первой зоне Home спокойная локальная дата, обязательное внимание и понятные действия. Контекстный вход «Продолжить» показывает текущий точный чат/проект из WorkspaceBloc, не придумывает недавнюю активность. «Задачи и поручения» использует тот же route helper, что профиль, со всеми существующими проверками сессии. «Сегодня» размещён до сетки предосмотров, поэтому добирается до двух рядов в первом 390dp viewport; не сокращать предупреждения ради этого. Группа настраиваемых быстрых виджетов и порядок пользователя остаются, но их синтетические значения не доминируют. Дата/час не дублируются в каждой строке «Сегодня»/«Вчера»; полная дата остаётся в detail. Важность и статус никогда не выводятся из цвета.
+
+Пустой Chat — не центральная стандартная placeholder-иконка: небольшая знакомая эмблема, спокойный вопрос, обычный текст, два конкретных editable beginnings рядом с composer. Нажатие только ставит текст в поле, с выделенным курсором в конце, открывает focus; не отправляет, не меняет готовый или пробельный draft. При вводе подсказки уходят, composer сохраняет единую поверхность и явную отправку. Нет обещания, что модель реально составит план или выполнит действие: demo/voice disclosure остаются видимы. При short/narrow accessibility viewport убираем только декоративную эмблему и сокращаем приветствие, не уменьшая системный масштаб или touch targets. Все действия прокручиваемы, IME и 4-линейный ввод сохраняются, session lock/смена чата маскируют или очищают draft как прежде.
+
+Do: один осмысленный next step, контекстное название вместо общего «Открыть», понятный editable starter, stable focus, existing haptic and press state, собственные controls, локальный язык. Don't: fake presence/progress, бессмысленные метрики, одинаковые большие preview cards выше реальной ленты, случайное автосообщение, копия частного скриншота, декоративные лишние иконки. Два реальных состояния data vs demo не смешиваются. Тёмный canvas остаётся exact #22202A→#312635→#232832; приглушённый teal/sage используется для действия/выбора, не меняет error semantics. Светлый neutral candidate не считается утверждённым до визуального ревью. Все снимки снимаются с одного synthetic Flutter fixture, не генерируются.
+
+Daily-flow candidate QA: exact PR22 base `73fb14bb704c7260ac0e670548ab079b8fd68e7a`; final analyzer clean and default offline 319 passed + 11 existing optional skips; 39 targeted tests on first teal iteration, actual final neutral/compact capture 4/4 (29 frames), baseline 4/4 (25 frames). The light canvas comparison is also an actual Flutter run, not a colorized screenshot. Physical Apple/Android, native haptic/IME and live Core still unverified. No new asset, model, credentials or private example. Integration gates recorded separately.

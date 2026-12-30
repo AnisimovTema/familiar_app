@@ -25,8 +25,8 @@ class FamiliarEditorialTheme extends ThemeExtension<FamiliarEditorialTheme> {
           primary: Color(0xFFF3E9F0),
           secondary: Color(0xFFC7B9C4),
           meta: Color(0xFFBDAFBA),
-          accent: Color(0xFFF2B1D7),
-          selection: Color(0xFF50404D),
+          accent: Color(0xFF9ACDBE),
+          selection: Color(0xFF304440),
           divider: Color(0xFF514854),
         )
       : const FamiliarEditorialTheme(
@@ -34,8 +34,8 @@ class FamiliarEditorialTheme extends ThemeExtension<FamiliarEditorialTheme> {
           primary: Color(0xFF27212A),
           secondary: Color(0xFF625562),
           meta: Color(0xFF6C5C66),
-          accent: Color(0xFF7B4268),
-          selection: Color(0xFFF3DCE7),
+          accent: Color(0xFF386F68),
+          selection: Color(0xFFDCECE6),
           divider: Color(0xFFE0D4D8),
         );
   static FamiliarEditorialTheme of(BuildContext context) =>

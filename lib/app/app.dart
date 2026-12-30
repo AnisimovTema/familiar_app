@@ -10,6 +10,8 @@ import '../features/auth/domain/auth_repository.dart';
 import '../features/auth/presentation/auth_bloc.dart';
 import 'auth_gate.dart';
 import '../features/projects/presentation/workspace_screen.dart';
+import '../features/projects/presentation/workspace_bloc.dart';
+import '../features/organizer/presentation/organizer_screen.dart';
 import '../features/home/data/demo_home_feed_repository.dart';
 import '../features/home/domain/home_feed.dart';
 import '../features/home/presentation/home_screen.dart';
@@ -41,7 +43,7 @@ class FamiliarApp extends StatelessWidget {
     final dark = brightness == Brightness.dark;
     final scheme =
         ColorScheme.fromSeed(
-          seedColor: const Color(0xFF896579),
+          seedColor: const Color(0xFF4C8178),
           brightness: brightness,
         ).copyWith(
           surface: dark ? const Color(0xFF211E27) : const Color(0xFFFFFAF6),
@@ -187,8 +189,8 @@ class _AppShellState extends State<AppShell> {
                   ]
                 : const [
                     Color(0xFFFFF8EE),
-                    Color(0xFFFFEEF2),
-                    Color(0xFFE9E9F7),
+                    Color(0xFFF3F4ED),
+                    Color(0xFFE9EFF1),
                   ],
           ),
         ),
@@ -204,8 +206,20 @@ class _AppShellState extends State<AppShell> {
                 children: [
                   ExcludeFocus(
                     excluding: _index != 0,
-                    child: HomeScreen(
-                      onOpenChat: () => setState(() => _index = 1),
+                    child: BlocBuilder<WorkspaceBloc, WorkspaceState>(
+                      buildWhen: (previous, current) =>
+                          previous.activeChatId != current.activeChatId,
+                      builder: (context, workspace) => HomeScreen(
+                        onOpenChat: () => setState(() => _index = 1),
+                        onOpenOrganizer: () => openOrganizer(context),
+                        activeChatTitle: workspace.activeChat.title,
+                        activeProjectTitle:
+                            workspace.activeChat.projectId == null
+                            ? null
+                            : workspace.catalog
+                                  .project(workspace.activeChat.projectId!)
+                                  ?.title,
+                      ),
                     ),
                   ),
                   ExcludeFocus(

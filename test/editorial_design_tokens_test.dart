@@ -25,8 +25,8 @@ void main() {
               ]
             : [
                 const Color(0xFFFFF8EE),
-                const Color(0xFFFFEEF2),
-                const Color(0xFFE9E9F7),
+                const Color(0xFFF3F4ED),
+                const Color(0xFFE9EFF1),
               ]),
       ];
       for (final text in [p.primary, p.secondary, p.meta, p.accent]) {
@@ -38,6 +38,30 @@ void main() {
           );
         }
       }
+    }
+  });
+  test('teal selected/action foreground and error tokens stay legible', () {
+    for (final brightness in Brightness.values) {
+      final p = FamiliarEditorialTheme.forBrightness(brightness);
+      final scheme = ColorScheme.fromSeed(
+        seedColor: const Color(0xFF4C8178),
+        brightness: brightness,
+      );
+      expect(contrast(p.accent, p.selection), greaterThanOrEqualTo(4.5));
+      expect(contrast(p.surface, p.accent), greaterThanOrEqualTo(4.5));
+      expect(
+        contrast(scheme.primary, scheme.surface),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        contrast(scheme.onPrimary, scheme.primary),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(contrast(scheme.onError, scheme.error), greaterThanOrEqualTo(4.5));
+      expect(
+        contrast(scheme.onErrorContainer, scheme.errorContainer),
+        greaterThanOrEqualTo(4.5),
+      );
     }
   });
   testWidgets(

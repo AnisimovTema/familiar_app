@@ -25,6 +25,7 @@ class FamiliarTextField extends StatefulWidget {
     this.onSubmitted,
     this.errorText,
     this.externalFocusChrome = false,
+    this.focusNode,
     super.key,
   });
   final TextEditingController? controller;
@@ -42,6 +43,7 @@ class FamiliarTextField extends StatefulWidget {
   /// Bare fields in a composite may delegate their focus ring to that surface.
   /// Error chrome and native input focus remain local.
   final bool externalFocusChrome;
+  final FocusNode? focusNode;
   @override
   State<FamiliarTextField> createState() => _FamiliarTextFieldState();
 }
@@ -49,12 +51,24 @@ class FamiliarTextField extends StatefulWidget {
 class _FamiliarTextFieldState extends State<FamiliarTextField> {
   late TextEditingController _controller;
   late bool _owned;
-  final _focus = FocusNode();
+  late FocusNode _focus;
+  late bool _ownedFocus;
   @override
   void initState() {
     super.initState();
     _attach();
+    _attachFocus();
+  }
+
+  void _attachFocus() {
+    _ownedFocus = widget.focusNode == null;
+    _focus = widget.focusNode ?? FocusNode();
     _focus.addListener(_redraw);
+  }
+
+  void _detachFocus() {
+    _focus.removeListener(_redraw);
+    if (_ownedFocus) _focus.dispose();
   }
 
   void _attach() {
@@ -75,6 +89,10 @@ class _FamiliarTextFieldState extends State<FamiliarTextField> {
   @override
   void didUpdateWidget(covariant FamiliarTextField old) {
     super.didUpdateWidget(old);
+    if (old.focusNode != widget.focusNode) {
+      _detachFocus();
+      _attachFocus();
+    }
     if (old.controller != widget.controller) {
       _detach();
       _attach();
@@ -83,8 +101,7 @@ class _FamiliarTextFieldState extends State<FamiliarTextField> {
 
   @override
   void dispose() {
-    _focus.removeListener(_redraw);
-    _focus.dispose();
+    _detachFocus();
     _detach();
     super.dispose();
   }
