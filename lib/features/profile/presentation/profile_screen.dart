@@ -15,6 +15,7 @@ import '../../schedule/presentation/schedule_labels.dart';
 import '../../schedule/presentation/schedule_screen.dart';
 import '../../memory/presentation/memory_labels.dart';
 import '../../memory/presentation/memory_screen.dart';
+import '../../plugins/presentation/plugin_catalog_screen.dart';
 import '../../../shared/presentation/familiar_editorial.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -195,6 +196,14 @@ class ProfileScreen extends StatelessWidget {
                       title: Text(memoryHeading(context)),
                       trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
                       onTap: () => openMemoryDevelopment(context),
+                    ),
+                    const FamiliarEditorialDivider(),
+                    FamiliarTile(
+                      key: const Key('profilePlugins'),
+                      leading: const FamiliarIcon(FamiliarGlyph.hubOutlined),
+                      title: Text(pluginHeading(context)),
+                      trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
+                      onTap: () => openPluginCatalog(context),
                     ),
                   ],
                 ),
