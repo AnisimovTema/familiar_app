@@ -8,9 +8,36 @@ import '../../auth/presentation/auth_bloc.dart';
 import '../domain/schedule.dart';
 import 'schedule_bloc.dart';
 import 'schedule_labels.dart';
+import 'schedule_read_bloc.dart';
+import 'schedule_read_screen.dart';
 
-void openSchedule(BuildContext context) =>
+void openSchedule(BuildContext context) {
+  // Default app has no scoped fixture provider. Never mix read-only and demo.
+  final read = context.read<ScheduleReadBloc?>();
+  if (read == null) {
     _open(context, const ScheduleScreen());
+    return;
+  }
+  final auth = context.read<AuthBloc?>();
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => BlocProvider.value(
+        value: read,
+        child: auth == null
+            ? const ScheduleReadScreen()
+            : BlocProvider.value(
+                value: auth,
+                child: BlocBuilder<AuthBloc, AuthState>(
+                  builder: (_, state) => state.stage == AuthStage.unlocked
+                      ? const ScheduleReadScreen()
+                      : const SizedBox.shrink(),
+                ),
+              ),
+      ),
+    ),
+  );
+}
+
 void _open(BuildContext context, Widget screen) {
   final bloc = context.read<ScheduleBloc>();
   final auth = context.read<AuthBloc?>();

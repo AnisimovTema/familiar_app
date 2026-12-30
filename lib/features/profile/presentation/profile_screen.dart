@@ -1,9 +1,12 @@
 import '../../../shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../auth/presentation/auth_security_panel.dart';
 import '../../files/presentation/files_screen.dart';
 import '../../organizer/presentation/organizer_labels.dart';
 import '../../organizer/presentation/organizer_screen.dart';
+import '../../organizer/presentation/organizer_read_bloc.dart';
 import '../../schedule/presentation/schedule_labels.dart';
 import '../../schedule/presentation/schedule_screen.dart';
 import '../../memory/presentation/memory_labels.dart';
@@ -148,7 +151,13 @@ class ProfileScreen extends StatelessWidget {
                         leading: const Icon(Icons.checklist_rtl),
                         title: Text(orgHeading(context)),
                         subtitle: Text(
-                          orgText(context, 'Local demo', 'Локальное демо'),
+                          context.read<OrganizerReadBloc?>() == null
+                              ? orgText(context, 'Local demo', 'Локальное демо')
+                              : orgText(
+                                  context,
+                                  'Read-only fixture',
+                                  'Только чтение · изолированный контур',
+                                ),
                         ),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => openOrganizer(context),
