@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../shared/presentation/glass_feature_page.dart';
 import '../../../shared/presentation/glass_panel.dart';
 import '../domain/memory.dart';
+import '../../development/presentation/development_tiles.dart';
 import 'memory_bloc.dart';
 import 'memory_detail_screen.dart';
 import 'memory_graph_screen.dart';
@@ -55,31 +56,7 @@ class _MemoryDevelopmentScreenState extends State<MemoryDevelopmentScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        GlassPanel(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: ListTile(
-            key: const Key('memorySkillsTile'),
-            leading: const Icon(Icons.psychology_outlined),
-            title: Text(memoryText(context, 'Skills', 'Скиллы')),
-            subtitle: Text(
-              memoryText(context, 'In development', 'В разработке'),
-            ),
-            enabled: false,
-          ),
-        ),
-        const SizedBox(height: 8),
-        GlassPanel(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: ListTile(
-            key: const Key('memoryTrainingTile'),
-            leading: const Icon(Icons.school_outlined),
-            title: Text(memoryText(context, 'Training', 'Обучение')),
-            subtitle: Text(
-              memoryText(context, 'In development', 'В разработке'),
-            ),
-            enabled: false,
-          ),
-        ),
+        const DevelopmentTiles(),
         const SizedBox(height: 8),
         GlassPanel(
           padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
