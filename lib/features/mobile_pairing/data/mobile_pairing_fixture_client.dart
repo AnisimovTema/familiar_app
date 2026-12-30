@@ -7,6 +7,7 @@ import 'package:http/io_client.dart';
 import '../../chat/domain/chat_repository.dart';
 import '../../mobile_scoped/domain/mobile_scoped_repository.dart';
 import '../domain/mobile_pairing.dart';
+import '../../organizer/data/mobile_organizer_fixture_repository.dart';
 import '../../quick_notes/data/mobile_notes_fixture_repository.dart';
 import 'pairing_proof.dart';
 
@@ -580,6 +581,53 @@ class MobilePairingFixtureClient implements MobilePairingFixtureRepository {
             throw const PairingFailure(PairingFailureKind.unauthorized);
           }
           return result;
+        } on PairingFailure catch (failure) {
+          if (failure.kind == PairingFailureKind.unauthorized &&
+              epoch == _epoch) {
+            clearLocalSession();
+          }
+          rethrow;
+        }
+      },
+    );
+  }
+
+  /// Explicit synthetic personal organizer.read fixture grant. No project,
+  /// action, write, token exposure or change to the pairing exchange.
+  MobileOrganizerFixtureRepository openOrganizerReadFixture(
+    OrganizerFixtureGrant grant,
+  ) {
+    final bound = _requireSession();
+    bool current() {
+      final active = activeSession;
+      return !_disposed &&
+          active != null &&
+          active.sessionId == bound.sessionId &&
+          active.deviceId == bound.deviceId &&
+          active.generation == bound.generation;
+    }
+
+    return MobileOrganizerFixtureRepository(
+      grant: grant,
+      sessionCurrent: current,
+      sessionInvalidations: invalidations,
+      wire: (call) async {
+        if (!current() || _exchangeBusy || _revoking) {
+          throw const PairingFailure(PairingFailureKind.unauthorized);
+        }
+        final epoch = _epoch, bearer = _bearer();
+        try {
+          final data = await _wire(
+            'GET',
+            call.path,
+            bearer,
+            query: call.params,
+          );
+          _requireEpoch(epoch);
+          if (!current()) {
+            throw const PairingFailure(PairingFailureKind.unauthorized);
+          }
+          return data;
         } on PairingFailure catch (failure) {
           if (failure.kind == PairingFailureKind.unauthorized &&
               epoch == _epoch) {
