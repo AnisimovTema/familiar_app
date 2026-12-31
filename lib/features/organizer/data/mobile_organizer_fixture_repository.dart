@@ -92,20 +92,19 @@ class OrganizerFixtureCall {
       : null;
 }
 
-typedef OrganizerFixtureWire =
-    Future<Map<String, dynamic>> Function(OrganizerFixtureCall call);
+typedef OrganizerFixtureWire = Future<Map<String, dynamic>> Function(
+  OrganizerFixtureCall call,
+);
 
 /// Fixture-only Core organizer projection. Created with an already paired
 /// pinned HTTPS client and an explicit, independent personal grant. No write.
 class MobileOrganizerFixtureRepository implements OrganizerReadRepository {
   MobileOrganizerFixtureRepository({
     required OrganizerFixtureGrant grant,
-    required OrganizerFixtureWire wire,
-    required bool Function() sessionCurrent,
+    required this._wire,
+    required this._sessionCurrent,
     required Stream<void> sessionInvalidations,
-  }) : _wire = wire,
-       _sessionCurrent = sessionCurrent,
-       ownershipAvailable = grant.ownershipMetadata {
+  }) : ownershipAvailable = grant.ownershipMetadata {
     _sessionChanges = sessionInvalidations.listen((_) {
       if (!_sessionCurrent()) _clear();
     });
@@ -486,9 +485,8 @@ class MobileOrganizerFixtureRepository implements OrganizerReadRepository {
 
   static DateTime _classificationDate(Object? raw) {
     final text = _text(raw);
-    if (!RegExp(
-      r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}\+00:00$',
-    ).hasMatch(text)) {
+    if (!RegExp(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}\+00:00$')
+        .hasMatch(text)) {
       _protocol();
     }
     final date = DateTime.tryParse(text);

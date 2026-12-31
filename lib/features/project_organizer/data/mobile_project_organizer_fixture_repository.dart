@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import '../../mobile_pairing/domain/mobile_pairing.dart';
 import '../domain/project_organizer_read.dart';
 
@@ -83,19 +84,18 @@ class ProjectOrganizerFixtureCall {
         };
 }
 
-typedef ProjectOrganizerFixtureWire =
-    Future<Map<String, dynamic>> Function(ProjectOrganizerFixtureCall call);
+typedef ProjectOrganizerFixtureWire = Future<Map<String, dynamic>> Function(
+  ProjectOrganizerFixtureCall call,
+);
 
 class MobileProjectOrganizerFixtureRepository
     implements ProjectOrganizerReadRepository {
   MobileProjectOrganizerFixtureRepository({
     required ProjectOrganizerFixtureTarget target,
-    required ProjectOrganizerFixtureWire wire,
-    required bool Function() sessionCurrent,
+    required this._wire,
+    required this._sessionCurrent,
     required Stream<void> sessionInvalidations,
-  }) : _scope = target.scope,
-       _wire = wire,
-       _sessionCurrent = sessionCurrent {
+  }) : _scope = target.scope {
     _sessionChanges = sessionInvalidations.listen((_) {
       if (!_sessionCurrent()) _clear();
     });
@@ -447,9 +447,8 @@ ProjectOrganizerStatus _status(Object? value) => switch (value) {
 };
 DateTime _time(Object? value) {
   final text = _text(value);
-  if (!RegExp(
-    r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}\+00:00$',
-  ).hasMatch(text)) {
+  if (!RegExp(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}\+00:00$')
+      .hasMatch(text)) {
     _malformed();
   }
   final d = DateTime.tryParse(text);

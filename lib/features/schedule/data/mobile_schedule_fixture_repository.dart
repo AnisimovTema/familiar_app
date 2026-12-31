@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+
 import '../../mobile_pairing/domain/mobile_pairing.dart';
 import '../domain/schedule.dart';
 import '../domain/schedule_read.dart';
@@ -79,8 +80,9 @@ class ScheduleFixtureCall {
         };
 }
 
-typedef ScheduleFixtureWire =
-    Future<Map<String, dynamic>> Function(ScheduleFixtureCall call);
+typedef ScheduleFixtureWire = Future<Map<String, dynamic>> Function(
+  ScheduleFixtureCall call,
+);
 
 class ScheduleCalendarPage {
   ScheduleCalendarPage({
@@ -96,11 +98,10 @@ class ScheduleCalendarPage {
 class MobileScheduleFixtureRepository implements ScheduleReadRepository {
   MobileScheduleFixtureRepository({
     required ScheduleFixtureGrant grant,
-    required ScheduleFixtureWire wire,
-    required bool Function() sessionCurrent,
+    required this._wire,
+    required this._sessionCurrent,
     required Stream<void> sessionInvalidations,
-  }) : _wire = wire,
-       _sessionCurrent = sessionCurrent {
+  }) {
     _sessionChanges = sessionInvalidations.listen((_) {
       if (!_sessionCurrent()) _clear();
     });
@@ -443,9 +444,8 @@ DateTime _day(String value) {
 ScheduleReadInstant? _instant(Object? value) {
   if (value == null) return null;
   if (value is! String ||
-      !RegExp(
-        r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}\+00:00$',
-      ).hasMatch(value)) {
+      !RegExp(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}\+00:00$')
+          .hasMatch(value)) {
     _malformed();
   }
   final dt = DateTime.tryParse(value);

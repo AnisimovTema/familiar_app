@@ -134,8 +134,9 @@ class NotesFixtureCall {
         };
 }
 
-typedef NotesFixtureWire =
-    Future<Map<String, dynamic>> Function(NotesFixtureCall call);
+typedef NotesFixtureWire = Future<Map<String, dynamic>> Function(
+  NotesFixtureCall call,
+);
 
 class NotesHistoryRevision {
   const NotesHistoryRevision({
@@ -167,11 +168,10 @@ class NotesHistoryPage {
 class MobileNotesFixtureRepository implements AsyncQuickNotesRepository {
   MobileNotesFixtureRepository({
     required List<NotesFixtureGrant> grants,
-    required NotesFixtureWire wire,
-    required bool Function() sessionCurrent,
+    required this._wire,
+    required this._sessionCurrent,
     required Stream<void> sessionInvalidations,
-  }) : _wire = wire,
-       _sessionCurrent = sessionCurrent {
+  }) {
     for (final grant in grants) {
       NotesFixtureCall._scopeId(grant.scope);
       if (_stamps.containsKey(grant.scope)) {
@@ -531,9 +531,8 @@ class MobileNotesFixtureRepository implements AsyncQuickNotesRepository {
 
   static DateTime _date(Object? value) {
     if (value is! String ||
-        !RegExp(
-          r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}\+00:00$',
-        ).hasMatch(value)) {
+        !RegExp(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}\+00:00$')
+            .hasMatch(value)) {
       _protocol();
     }
     final date = DateTime.tryParse(value);
