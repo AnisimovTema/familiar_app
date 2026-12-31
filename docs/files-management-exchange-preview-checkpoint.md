@@ -1,0 +1,22 @@
+# File management and exchange preview
+
+Base: exact published draft PR23 `20bd312fdf8cc1794925c599546d76d3b6d62df4` (owner-selected achromatic theme). This extends the existing synthetic file browser/editor, not a second file manager. Existing Profile and project overview entry routes, exact scopes, file viewers, text revision checks, search and pagination remain.
+
+## Session-local demo operations
+
+- Sort by actual name ascending/descending, kind or stored local revision; group by kind or extension. Sorting/grouping happens before pagination and is view-only; search remains current-folder scoped, 20-item page, stable ties. No invented size, timestamps or real metadata.
+- Assistant/project working fixtures only: copy or move to the exact root or existing folder in the same scope; move to recoverable demo trash; restore to original parent. Explicit review displays source/revision, operation and destination before Apply demo change. A plan is exact local instance, bounded, expires, one use; commit rechecks scope/source/revision and destination/name collision. Rejection, stale/expired/replay, duplicate/foreign IDs and unavailable scope deny. No recursive folder mutation, cross-scope copy, overwrite or permanent deletion. User-upload originals protected from management moves/trash; existing synthetic text editor remains local demo, not actual original editing. No claim real authority.
+- Separate capability interface `DemoFileManagementRepository`, explicitly enabled only in demo AuthSession; non-demo/default/unavailable adapters deny. Lock removes routes, abandons reviewed plan and disposes exchange; signout closes repository/plans and resets fixture state. Committed demo changes remain only in the same session.
+- File UI uses existing D/achromatic custom controls, compact scope/search, grouped rows, accessible explicit operation preview/trash list. No new icon, dependency, asset, permission or platform file picker.
+
+## Exchange preview vs backend contract
+
+Real exchange is **not connected**. No actual file paths, OS files, media, upload/download, device writes, network, token, grant or picker. The explicitly selected in-memory demo accepts an original 64 KiB deterministic synthetic fixture, direction label, actual SHA-256 manifest for 8 KiB chunks, verified offsets as chunks are copied and checked, pause/resume/cancel within same open route; final full SHA verification then memory discarded. Progress is verified fixture bytes, not a network percentage, saved file, real upload receipt or device acknowledgement. Cancel/close/lock drops all volatile buffers and stale timer work. No resume across auth, background or restart; no auto-retry.
+
+The RC10 Core source-only combined management/exchange candidate is **not an authorized mobile wire**. Its verified development contract separates local-owner native management and dedicated authenticated exchange subject/grant, scope/account/device/session/generation/lock epoch, dedicated inbox/assistant_export roots, bounded manifest/chunk ACK/status and exact plans. Native Windows trash/private ACL, production authority, transport registration/revocation publication fence and physical tests remain incomplete. Legacy owner routes or chat.read do not grant file exchange. No endpoint invented or wired here. Actual future adapter must derive scope from trusted authenticated grant, use opaque file IDs/revisions, verify full/chunk SHA and durable staging before success, exact offset/replay, no cross-scope fallbacks, owner-approved move/trash/restore, and retain separate read/transfer/manage capabilities.
+
+## Validation
+
+Real app-entry widget tests through Profile/Files and project overview, 320dp / 150% RU and 390, verify sorting/grouping, scope, protected originals, exact preview/cancel/apply/restore, lock and non-demo default denial, in-memory transfer pause/resume/cancel. Unit tests cover exact one-use plans, revision/expiry/forgery/collision, protected and foreign scopes, no overwrite and close, verified chunks. Actual offscreen screenshots remain synthetic, not device/native or real service.
+
+Exact standalone gate: analyzer clean, 333 offline tests passed plus 11 existing opt-in skips; targeted file/transfer/widget regression 21/21. Actual offscreen capture suite 4/4 (44 frames): 390 dark RU, 390 light EN, 320 dark RU 150% and 820 dark RU. Compact list and explicit review/transfers visually inspected; larger text scrolls to the action row. Android/iOS device build and production Core exchange remain unverified.

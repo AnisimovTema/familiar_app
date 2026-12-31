@@ -140,6 +140,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
                         .projects
                         .map((project) => project.id),
                   ),
+                  enableDemoManagement: session.isDemo,
                 ),
               ),
               BlocProvider(
