@@ -14,4 +14,25 @@ Private Flutter client, Android / iOS. Product name Familiar and permanent Andro
 - Core remains the only source of truth for proposals and confirmations. Do not equate voice identity with authorization or auto-execute draft skills.
 
 ## Development
-Use FVM Flutter 3.47.5 (locally verified). Run `flutter pub get`, `flutter analyze`, and `flutter test`. Android and iOS runner templates are present. Android debug build requires a configured SDK; iOS build/signing requires macOS and Xcode. Work on feature branches; review/merge through PR.
+Familiar pins Flutter **3.47.5** / Dart **3.13.4** in `.fvmrc` and declares
+the same minimum SDK versions in `pubspec.yaml`. Use the project-specific FVM
+version, not a global SDK or another project's toolchain.
+
+```sh
+fvm flutter --version
+fvm flutter pub get --enforce-lockfile
+fvm dart run build_runner clean
+fvm dart run build_runner build
+git diff --exit-code -- lib/gen/assets.gen.dart pubspec.lock
+fvm flutter analyze --no-pub
+fvm flutter test --no-pub
+```
+
+For cached, isolated verification, add `--offline` to the pub get command.
+When intentionally changing dependencies, resolve and review the new lockfile
+in a separate branch on the same SDK before enforcing it again. See
+[typed asset generation](docs/asset-generation.md).
+
+Android and iOS runner templates are present. Android debug build requires a
+configured SDK; iOS build/signing requires macOS and Xcode. Work on feature
+branches; review/merge through PR.

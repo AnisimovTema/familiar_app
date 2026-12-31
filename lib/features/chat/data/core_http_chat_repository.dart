@@ -23,16 +23,14 @@ class CoreHttpChatRepository implements ChatRepository, ChatHistoryRepository {
   CoreHttpChatRepository({
     required Uri origin,
     required int authorizedChatId,
-    required http.Client client,
-    required CoreOwnerTokenProvider tokenProvider,
+    required this._client,
+    required this._tokenProvider,
     this.requestTimeout = const Duration(seconds: 10),
     this.turnTimeout = const Duration(minutes: 2),
     this.retryDelay = const Duration(milliseconds: 150),
     bool allowInsecureLoopbackForTests = false,
   }) : _origin = origin,
-       _authorizedChatId = authorizedChatId,
-       _client = client,
-       _tokenProvider = tokenProvider {
+       _authorizedChatId = authorizedChatId {
     final loopback = origin.host == '127.0.0.1' || origin.host == '::1';
     if (!origin.hasAuthority ||
         origin.host.isEmpty ||
