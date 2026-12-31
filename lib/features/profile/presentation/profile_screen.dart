@@ -19,6 +19,8 @@ import '../../schedule/presentation/schedule_screen.dart';
 import '../../memory/presentation/memory_labels.dart';
 import '../../memory/presentation/memory_screen.dart';
 import '../../plugins/presentation/plugin_catalog_screen.dart';
+import '../../mobile_pairing/presentation/paired_chat_lab_bloc.dart';
+import '../../mobile_pairing/presentation/paired_chat_lab_screen.dart';
 import '../../../shared/presentation/familiar_editorial.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -28,6 +30,7 @@ class ProfileScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final organizerRead = context.read<OrganizerReadBloc?>() != null;
     final scheduleRead = context.read<ScheduleReadBloc?>() != null;
+    final pairedLab = context.read<PairedChatLabAccess?>();
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       children: [
@@ -265,6 +268,28 @@ class ProfileScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (pairedLab != null) ...[
+                  const FamiliarEditorialDivider(),
+                  FamiliarTile(
+                    key: const Key('profilePairedChatLab'),
+                    title: Text(
+                      orgText(
+                        context,
+                        'Paired chat fixture',
+                        'Связанный чат · контур',
+                      ),
+                    ),
+                    subtitle: Text(
+                      orgText(
+                        context,
+                        'Isolated synthetic lab only',
+                        'Только изолированный тестовый контур',
+                      ),
+                    ),
+                    trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
+                    onTap: () => openPairedChatLab(context, pairedLab),
+                  ),
+                ],
                 const SizedBox(height: 24),
                 FamiliarSectionHeading(
                   orgText(context, 'Account & protection', 'Аккаунт и защита'),

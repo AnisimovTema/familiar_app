@@ -109,3 +109,4 @@ chat identity and ACL lifecycle, audit/retention, sender-constrained sessions
 and separate immutable signed-plan authorization for actions. A local PIN is
 not owner permission. Actual phone/Windows remote integration, live listener,
 model text execution, guest or approval/action wiring not added.
+Later isolated v0.5 mock text and app controls: see [paired chat Incubator checkpoint](paired-chat-incubator-checkpoint.md). The default paired transport remains read-only.
