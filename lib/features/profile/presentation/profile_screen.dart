@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'credits_screen.dart';
+import '../../diagnostics/domain/diagnostics.dart';
+import '../../diagnostics/presentation/diagnostic_screen.dart';
 import '../../organizer/presentation/organizer_read_bloc.dart';
 import '../../schedule/presentation/schedule_read_bloc.dart';
 import '../../runtime_settings/presentation/runtime_settings_bloc.dart';
@@ -253,19 +255,33 @@ class ProfileScreen extends StatelessWidget {
                   ],
                 ),
                 const FamiliarEditorialDivider(),
-                Column(
-                  children: [
-                    for (final title in [
-                      orgText(context, 'Activity log', 'Журнал действий'),
-                    ])
-                      FamiliarTile(
-                        title: Text(title),
-                        subtitle: Text(
-                          orgText(context, 'In development', 'В разработке'),
-                        ),
+                if (Diagnostics.active case final log?)
+                  FamiliarTile(
+                    key: const Key('profileDiagnostics'),
+                    title: Text(orgText(context, 'Diagnostics', 'Диагностика')),
+                    subtitle: Text(
+                      orgText(
+                        context,
+                        'Review and share local log',
+                        'Просмотр и отправка локального журнала',
                       ),
-                  ],
-                ),
+                    ),
+                    trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => DiagnosticScreen(log: log),
+                      ),
+                    ),
+                  )
+                else
+                  FamiliarTile(
+                    title: Text(
+                      orgText(context, 'Activity log', 'Журнал действий'),
+                    ),
+                    subtitle: Text(
+                      orgText(context, 'In development', 'В разработке'),
+                    ),
+                  ),
                 const FamiliarEditorialDivider(),
                 FamiliarTile(
                   key: const Key('profileCredits'),
