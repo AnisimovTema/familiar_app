@@ -1,6 +1,12 @@
 import 'package:familiar/shared/presentation/familiar_icon.dart';
+
 import '../../../shared/presentation/familiar_controls.dart';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../runtime_settings/presentation/runtime_settings_bloc.dart';
+import '../../runtime_settings/presentation/runtime_settings_screen.dart';
 import '../../auth/presentation/auth_security_panel.dart';
 import '../../files/presentation/files_screen.dart';
 import '../../organizer/presentation/organizer_labels.dart';
@@ -121,6 +127,22 @@ class ProfileScreen extends StatelessWidget {
                 const SizedBox(height: 8),
                 const AuthSecurityPanel(),
                 const SizedBox(height: 8),
+                if (context.read<RuntimeSettingsBloc?>() != null) ...[
+                  GlassPanel(
+                    padding: EdgeInsets.zero,
+                    child: FamiliarTile(
+                      key: const Key('profileRuntimeSettings'),
+                      leading: const FamiliarIcon(FamiliarGlyph.tune),
+                      title: Text(runtimeHeading(context)),
+                      subtitle: Text(
+                        runtimeText(context, 'Local demo', 'Локальное демо'),
+                      ),
+                      trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
+                      onTap: () => openRuntimeSettings(context),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 const SizedBox(height: 12),
                 Semantics(
                   header: true,
