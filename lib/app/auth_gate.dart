@@ -52,19 +52,33 @@ class AuthGate extends StatefulWidget {
 class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   PairedChatLabAccess? _pairedChatAccess;
   DelegatedReadLabAccess? _delegatedReadAccess;
+  bool _backgrounded = false;
+
+  void _invalidateDelegatedAccess() {
+    // Invalidate the cached instance, even if a replaced provider has not yet
+    // delivered its dependency change. Also deny the incoming instance.
+    _delegatedReadAccess?.invalidate();
+    final current = context.read<DelegatedReadLabAccess?>();
+    if (!identical(current, _delegatedReadAccess)) current?.invalidate();
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final delegated = context.read<DelegatedReadLabAccess?>();
+    final delegated = context.watch<DelegatedReadLabAccess?>();
     if (!identical(delegated, _delegatedReadAccess)) {
       _delegatedReadAccess?.invalidate();
       _delegatedReadAccess = delegated;
       final state = context.read<AuthBloc>().state;
-      delegated?.observeAppSession(
-        state.session?.id,
-        demo: state.session?.isDemo == true,
-      );
+      if (_backgrounded ||
+          (state.session != null && state.stage != AuthStage.unlocked)) {
+        delegated?.invalidate();
+      } else {
+        delegated?.observeAppSession(
+          state.session?.id,
+          demo: state.session?.isDemo == true,
+        );
+      }
     }
     final next = context.read<PairedChatLabAccess?>();
     if (!identical(next, _pairedChatAccess)) {
@@ -92,6 +106,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
     // Inactive also occurs during native auth prompts. Actual backgrounding
     // locks configured sessions without treating a prompt as a background.
     if (state == AppLifecycleState.resumed) {
+      _backgrounded = false;
       context.read<AuthBloc>().add(
         const AuthLifecycleChanged(backgrounded: false),
       );
@@ -99,7 +114,8 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
       context.read<PairedChatLabAccess?>()?.invalidate();
-      context.read<DelegatedReadLabAccess?>()?.invalidate();
+      _backgrounded = true;
+      _invalidateDelegatedAccess();
       context.read<AuthBloc>().add(
         const AuthLifecycleChanged(backgrounded: true),
       );
@@ -132,10 +148,14 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
               previous.session?.id != current.session?.id ||
               previous.session?.kind != current.session?.kind,
           listener: (context, state) {
-            context.read<DelegatedReadLabAccess?>()?.observeAppSession(
-              state.session?.id,
-              demo: state.session?.isDemo == true,
-            );
+            if (state.session?.isDemo != true || _backgrounded) {
+              _invalidateDelegatedAccess();
+            } else {
+              _delegatedReadAccess?.observeAppSession(
+                state.session?.id,
+                demo: true,
+              );
+            }
           },
         ),
         BlocListener<AuthBloc, AuthState>(
@@ -144,7 +164,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
               current.stage != AuthStage.unlocked,
           listener: (context, _) {
             context.read<PairedChatLabAccess?>()?.invalidate();
-            context.read<DelegatedReadLabAccess?>()?.invalidate();
+            _invalidateDelegatedAccess();
             context.read<OrganizerReadBloc?>()?.clearVisible();
             context.read<ScheduleReadBloc?>()?.clearVisible();
             // All app-owned detail/editor sheets are above this root route.

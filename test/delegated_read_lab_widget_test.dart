@@ -212,6 +212,101 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  for (final inFlight in [false, true]) {
+    testWidgets('replace provider on open route (inFlight=$inFlight)', (
+      tester,
+    ) async {
+      size(tester, const Size(390, 844));
+      final old = _Port();
+      final replacement = _Port();
+      final originalAccess = DelegatedReadLabAccess(port: old, clock: clock);
+      final replacementAccess = DelegatedReadLabAccess(
+        port: replacement,
+        clock: clock,
+      );
+      final provider = ValueNotifier<DelegatedReadLabAccess>(originalAccess);
+      await tester.pumpWidget(
+        ValueListenableBuilder<DelegatedReadLabAccess>(
+          valueListenable: provider,
+          child: FamiliarApp(repository: DemoChatRepository()),
+          builder: (_, access, child) =>
+              RepositoryProvider.value(value: access, child: child!),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tap(tester, 'authDemoEntry');
+      await tap(tester, 'authSkipDemoPin');
+      await tap(tester, 'nav:profile');
+      await tap(tester, 'profileDelegatedReadLab');
+      await tap(tester, 'delegatedLabApprove');
+      await tap(tester, 'delegatedLabChat:1');
+      expect(key('delegatedLabHistory:1'), findsOneWidget);
+      if (inFlight) {
+        old.transport.pending = Completer<MobileMessagePage>();
+        await tap(tester, 'delegatedLabChat:42');
+      }
+      provider.value = replacementAccess;
+      await tester.pumpAndSettle();
+      expect(old.closed, true);
+      expect(old.transport.closed, true);
+      expect(originalAccess.active, false);
+      expect(key('delegatedLabClosed'), findsOneWidget);
+      expect(key('delegatedLabHistory:1'), findsNothing);
+      expect(old.transport.revokes, 0);
+      expect(find.text('Server confirmed session revocation.'), findsNothing);
+      if (inFlight) {
+        old.transport.pending!.complete(old.transport.page(42));
+        await tester.pumpAndSettle();
+        expect(key('delegatedLabHistory:1'), findsNothing);
+        expect(key('delegatedLabClosed'), findsOneWidget);
+      }
+      expect(replacement.opens, 0);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(key('profileDelegatedReadLab'), findsOneWidget);
+      await tap(tester, 'profileDelegatedReadLab');
+      expect(key('delegatedLabApprove'), findsOneWidget);
+      expect(replacement.opens, 0);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pumpAndSettle();
+      expect(replacement.closed, true);
+      expect(replacementAccess.available, false);
+      expect(replacement.transport.revokes, 0);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      provider.dispose();
+    });
+  }
+  testWidgets('route pop closes connected read and ignores late history', (
+    tester,
+  ) async {
+    size(tester, const Size(390, 844));
+    final port = _Port();
+    final access = DelegatedReadLabAccess(port: port, clock: clock);
+    await enter(tester, access);
+    await tap(tester, 'profileDelegatedReadLab');
+    await tap(tester, 'delegatedLabApprove');
+    await tap(tester, 'delegatedLabChat:1');
+    expect(key('delegatedLabHistory:1'), findsOneWidget);
+    port.transport.pending = Completer<MobileMessagePage>();
+    await tap(tester, 'delegatedLabChat:42');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(port.closed, true);
+    expect(port.transport.closed, true);
+    expect(port.transport.revokes, 0);
+    port.transport.pending!.complete(port.transport.page(42));
+    await tester.pumpAndSettle();
+    expect(key('profileDelegatedReadLab'), findsNothing);
+    expect(key('delegatedLabHistory:1'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
     'unopened lease expires and removes Profile affordance without connecting',
     (tester) async {

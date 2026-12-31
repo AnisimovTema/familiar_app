@@ -15,7 +15,9 @@ final class DelegatedReadLabAccess {
   }) : _clock = clock ?? DateTime.now;
   final DelegatedReadLabPort port;
   final DateTime Function() _clock;
-  final _invalidations = StreamController<void>.broadcast(sync: true);
+  // Close the authority and transport synchronously; notify view listeners
+  // asynchronously so route disposal cannot mark a locked widget tree dirty.
+  final _invalidations = StreamController<void>.broadcast();
   String? _identity;
   bool _closed = false, _claimed = false;
   DelegatedReadTransport? _transport;
@@ -172,17 +174,22 @@ final class DelegatedReadLabBloc extends Cubit<DelegatedReadLabState> {
       final transport = await access.openApproved(review);
       if (!_current(epoch)) {
         transport.close();
+        if (!access.active) _invalidate();
         return;
       }
       _transport = transport;
       final session = await transport.verifySession();
-      if (!_current(epoch)) return;
+      if (!_current(epoch)) {
+        if (!access.active) _invalidate();
+        return;
+      }
       if (session.deviceId != review.deviceId ||
           session.sessionId != review.sessionId ||
           session.generation != review.generation ||
           session.expiresAt.millisecondsSinceEpoch ~/ 1000 !=
               review.expiresAt) {
         access.invalidate();
+        _invalidate();
         return;
       }
       emit(const DelegatedReadLabState(DelegatedLabStage.connected));
@@ -202,11 +209,15 @@ final class DelegatedReadLabBloc extends Cubit<DelegatedReadLabState> {
     emit(DelegatedReadLabState(DelegatedLabStage.reading, selected: chatId));
     try {
       final page = await _transport!.loadMessages(chatId);
-      if (!_current(epoch)) return;
+      if (!_current(epoch)) {
+        if (!access.active) _invalidate();
+        return;
+      }
       if (page.chatId != chatId ||
           page.nextBefore != null ||
           page.items.any((row) => row.chatId != chatId)) {
         access.invalidate();
+        _invalidate();
         return;
       }
       emit(

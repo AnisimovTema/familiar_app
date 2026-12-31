@@ -30,3 +30,14 @@ revoke and history cleared. Test-only channel is not implemented in the
 shipping native app and is not a production signer. Existing hardware
 gates remain false. Actual native owner trust, secure key lifecycle and
 exclusive proof-required production router remain separate release gates.
+
+Lifecycle hardening: AuthGate and Profile subscribe to provider identity,
+not a non-listening lookup. Replacing the provider while the route is open
+immediately closes the cached original authority/transport; a new port
+still needs its own review. Auth and background invalidation cover both
+cached and currently injected instances. UI invalidation notifications
+are asynchronous only to avoid marking Flutter's locked widget tree during
+route disposal; the transport closes and access is denied synchronously.
+Widget regressions replace the provider with visible history and during
+an outstanding read, then resolve the stale data; a separate route-pop
+case verifies late history cannot return and no remote revoke is claimed.

@@ -33,7 +33,7 @@ class ProfileScreen extends StatelessWidget {
     final organizerRead = context.read<OrganizerReadBloc?>() != null;
     final scheduleRead = context.read<ScheduleReadBloc?>() != null;
     final pairedLab = context.read<PairedChatLabAccess?>();
-    final delegatedLab = context.read<DelegatedReadLabAccess?>();
+    final delegatedLab = context.watch<DelegatedReadLabAccess?>();
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       children: [
