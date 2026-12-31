@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
 import '../../../shared/presentation/familiar_progress.dart';
 import '../../../shared/presentation/familiar_fields.dart';
 import '../../../shared/presentation/familiar_controls.dart';
@@ -430,8 +431,8 @@ class _AuthLayout extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
-                              Icons.lock_outline,
+                            FamiliarIcon(
+                              FamiliarGlyph.lockOutline,
                               color: theme.colorScheme.primary,
                               size: 40,
                             ),

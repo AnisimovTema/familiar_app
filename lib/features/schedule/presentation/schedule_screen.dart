@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
 import '../../../shared/presentation/familiar_fields.dart';
 import '../../../shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
@@ -70,7 +71,7 @@ class ScheduleScreen extends StatelessWidget {
       title: scheduleHeading(context),
       trailing: FamiliarIconButton(
         key: const Key('scheduleCreate'),
-        icon: const Icon(Icons.add),
+        icon: const FamiliarIcon(FamiliarGlyph.add),
         tooltip: scheduleText(
           context,
           'Create local item',
@@ -108,7 +109,9 @@ class ScheduleScreen extends StatelessWidget {
                       'Календарь пока не подключён',
                     ),
                     onPressed: null,
-                    icon: const Icon(Icons.calendar_month_outlined),
+                    icon: const FamiliarIcon(
+                      FamiliarGlyph.calendarMonthOutlined,
+                    ),
                   ),
                 ],
               ),
@@ -160,7 +163,7 @@ class _ScheduleFilters extends StatelessWidget {
               ),
               onPressed: () =>
                   context.read<ScheduleBloc>().add(const ScheduleRefreshed()),
-              icon: const Icon(Icons.refresh),
+              icon: const FamiliarIcon(FamiliarGlyph.refresh),
             ),
           ],
         ),
@@ -262,7 +265,11 @@ class _ScheduleGroup extends StatelessWidget {
                 onPressed: () => context.read<ScheduleBloc>().add(
                   ScheduleGroupToggled(group),
                 ),
-                icon: Icon(expanded ? Icons.expand_less : Icons.expand_more),
+                icon: FamiliarIcon(
+                  expanded
+                      ? FamiliarGlyph.expandLess
+                      : FamiliarGlyph.expandMore,
+                ),
               ),
             ],
           ),
@@ -337,10 +344,10 @@ class ScheduleTile extends StatelessWidget {
       onTap: () => _open(context, ScheduleDetail(id: item.id)),
       child: Row(
         children: [
-          Icon(
+          FamiliarIcon(
             item.kind == ScheduleKind.reminder
-                ? Icons.notifications_none
-                : Icons.event_outlined,
+                ? FamiliarGlyph.notificationsNone
+                : FamiliarGlyph.eventOutlined,
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -356,7 +363,7 @@ class ScheduleTile extends StatelessWidget {
               ],
             ),
           ),
-          const Icon(Icons.chevron_right),
+          const FamiliarIcon(FamiliarGlyph.chevronRight),
         ],
       ),
     ),
@@ -447,7 +454,7 @@ class ScheduleDetail extends StatelessWidget {
             'Edit local item',
             'Изменить локальную запись',
           ),
-          icon: const Icon(Icons.edit_outlined),
+          icon: const FamiliarIcon(FamiliarGlyph.editOutlined),
           onPressed: () =>
               _open(context, ScheduleEditor(item: item, linked: linked)),
         ),
@@ -473,12 +480,12 @@ class ScheduleDetail extends StatelessWidget {
                   FamiliarTile(
                     key: const Key('scheduleLinked'),
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.link),
+                    leading: const FamiliarIcon(FamiliarGlyph.link),
                     title: Text(linked.title),
                     subtitle: Text(
                       '${scheduleKind(context, linked.kind)} · ${scheduleDate(context, linked.startsAt)}',
                     ),
-                    trailing: const Icon(Icons.chevron_right),
+                    trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
                     onTap: () => _open(context, ScheduleDetail(id: linked.id)),
                   ),
                 Wrap(
@@ -872,7 +879,7 @@ class _DateTimeField extends StatelessWidget {
         FamiliarIconButton(
           tooltip: scheduleText(context, 'Clear date', 'Убрать дату'),
           onPressed: () => onChanged(null),
-          icon: const Icon(Icons.close),
+          icon: const FamiliarIcon(FamiliarGlyph.close),
         ),
     ],
   );

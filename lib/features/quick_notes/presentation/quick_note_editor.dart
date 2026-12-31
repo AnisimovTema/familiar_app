@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
 import '../../../shared/presentation/familiar_controls.dart';
 import '../../../shared/presentation/familiar_fields.dart';
 import 'package:flutter/material.dart';
@@ -198,10 +199,10 @@ class _QuickNoteEditorState extends State<QuickNoteEditor> {
                   children: [
                     Row(
                       children: [
-                        Icon(
+                        FamiliarIcon(
                           _dirty
-                              ? Icons.edit_outlined
-                              : Icons.check_circle_outline,
+                              ? FamiliarGlyph.editOutlined
+                              : FamiliarGlyph.checkCircleOutline,
                           size: 18,
                         ),
                         const SizedBox(width: 8),

@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
 import '../../../shared/presentation/familiar_controls.dart';
 import '../../../shared/presentation/familiar_fields.dart';
 import 'package:flutter/material.dart';
@@ -182,7 +183,7 @@ class _QuickNotesScreenState extends State<QuickNotesScreen> {
             key: const Key('noteCreate'),
             tooltip: ru ? 'Новая заметка' : 'New note',
             onPressed: canMutate && !_archive ? _openEditor : null,
-            icon: const Icon(Icons.edit_note),
+            icon: const FamiliarIcon(FamiliarGlyph.editNote),
           ),
           children: [
             Text(
@@ -282,7 +283,7 @@ class _QuickNotesScreenState extends State<QuickNotesScreen> {
                       controller: _search,
                       maxLength: 120,
                       decoration: InputDecoration(
-                        prefixIcon: const Icon(Icons.search),
+                        prefixIcon: const FamiliarIcon(FamiliarGlyph.search),
                         hintText: ru
                             ? 'Поиск в этой области'
                             : 'Search this scope',
@@ -290,7 +291,7 @@ class _QuickNotesScreenState extends State<QuickNotesScreen> {
                         suffixIcon: FamiliarIconButton(
                           key: const Key('notesClearSearch'),
                           tooltip: ru ? 'Очистить' : 'Clear',
-                          icon: const Icon(Icons.clear),
+                          icon: const FamiliarIcon(FamiliarGlyph.clear),
                           onPressed: () {
                             _search.clear();
                             bloc.add(QuickNotesSearched(widget.scope, ''));

@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
 import '../../../shared/presentation/familiar_fields.dart';
 import '../../../shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
@@ -181,7 +182,7 @@ class _FileBrowserState extends State<FileBrowser> {
                       child: Text(_scopeLabel(context)),
                     ),
                     for (var index = 0; index < _folders.length; index++) ...[
-                      const Icon(Icons.chevron_right, size: 16),
+                      const FamiliarIcon(FamiliarGlyph.chevronRight, size: 16),
                       FamiliarTextButton(
                         key: Key('filesCrumb:$index'),
                         onPressed: () => _navigate(depth: index + 1),
@@ -196,7 +197,7 @@ class _FileBrowserState extends State<FileBrowser> {
                   maxLength: 120,
                   onChanged: (_) => setState(() => _limit = 20),
                   decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search),
+                    prefixIcon: const FamiliarIcon(FamiliarGlyph.search),
                     counterText: '',
                     hintText: fileText(
                       context,
@@ -242,12 +243,12 @@ class _FileBrowserState extends State<FileBrowser> {
                   padding: EdgeInsets.zero,
                   child: FamiliarTile(
                     key: Key('fileRow:${file.id}'),
-                    leading: Icon(switch (file.kind) {
-                      FileKind.folder => Icons.folder_outlined,
-                      FileKind.photo => Icons.image_outlined,
-                      FileKind.video => Icons.movie_outlined,
-                      FileKind.code => Icons.code,
-                      _ => Icons.description_outlined,
+                    leading: FamiliarIcon(switch (file.kind) {
+                      FileKind.folder => FamiliarGlyph.folderOutlined,
+                      FileKind.photo => FamiliarGlyph.imageOutlined,
+                      FileKind.video => FamiliarGlyph.movieOutlined,
+                      FileKind.code => FamiliarGlyph.code,
+                      _ => FamiliarGlyph.descriptionOutlined,
                     }),
                     title: Text(file.name),
                     subtitle: Text(
@@ -255,7 +256,7 @@ class _FileBrowserState extends State<FileBrowser> {
                           ? _scopeLabel(context)
                           : '${_scopeLabel(context)} · ${file.kind.name} · v${file.revision}',
                     ),
-                    trailing: const Icon(Icons.chevron_right),
+                    trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
                     onTap: () {
                       if (file.scope != _scope) return;
                       if (file.kind == FileKind.folder) {
