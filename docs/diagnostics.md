@@ -53,3 +53,16 @@ When an approved source file changes, run
 by `dart format lib/features/diagnostics/domain/diagnostic_allowlists.dart`.
 The generator only refreshes existing approved paths; review additions
 separately. The bounds regression checks the exact repository version.
+
+## Explicit clipboard fallback
+
+Only Android and iOS app runners exist in this repository; no Windows or
+Web runner/file-save dependency is currently shipped. On any supported
+Flutter target, **Copy reviewed report** invokes Flutter's existing
+Clipboard.setData only after a separate tap, with the exact frozen displayed
+JSON. Failure of OS file sharing never triggers clipboard automatically.
+The device's clipboard history/cloud sync may retain copies; a warning is
+shown before copying. The app does not paste, transmit or select a recipient.
+Copy failure offers manual text selection, and a successful API call is not
+a delivery receipt. Neither refresh nor clear copies anything. Physical OS
+clipboard policy/behavior is not claimed tested by the Flutter mock.

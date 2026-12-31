@@ -12,6 +12,7 @@ import 'package:familiar/app/build_config.dart';
 import 'package:familiar/features/diagnostics/data/diagnostic_observers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -176,6 +177,193 @@ void main() {
     await tester.pumpAndSettle();
     expect(calls.length, 1);
     expect(jsonDecode(log.snapshot())['entries'], isEmpty);
+  });
+  testWidgets(
+    'explicit copy uses frozen reviewed JSON; never automatic fallback',
+    (tester) async {
+      final log = Diagnostics();
+      log.record(DiagnosticEvent.startup);
+      final preview = log.snapshot();
+      final copies = <String>[];
+      var shares = 0;
+      const channel = MethodChannel(
+        'tech.restoreinternet.familiar/diagnostic_share_v1',
+      );
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+        call,
+      ) async {
+        shares++;
+        return false;
+      });
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copies.add((call.arguments as Map)['text'] as String);
+          }
+          return null;
+        },
+      );
+      addTearDown(() {
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          channel,
+          null,
+        );
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        );
+      });
+      await tester.pumpWidget(MaterialApp(home: DiagnosticScreen(log: log)));
+      expect(copies, isEmpty);
+      log.record(DiagnosticEvent.routePush);
+      await tester.tap(find.byKey(const Key('diagnosticsShare')));
+      await tester.pumpAndSettle();
+      expect(shares, 1);
+      expect(copies, isEmpty);
+      final copy = find.byKey(const Key('diagnosticsCopy'));
+      await tester.ensureVisible(copy);
+      await tester.pumpAndSettle();
+      await tester.tap(copy);
+      await tester.pumpAndSettle();
+      expect(copies, [preview]);
+      expect(shares, 1);
+      expect(
+        find.text('Report copied. Familiar did not send it.'),
+        findsOneWidget,
+      );
+      final refresh = find.byKey(const Key('diagnosticsRefresh'));
+      await tester.ensureVisible(refresh);
+      await tester.pumpAndSettle();
+      await tester.tap(refresh);
+      await tester.pumpAndSettle();
+      expect(copies, [preview]);
+      expect(
+        find.text('Report copied. Familiar did not send it.'),
+        findsNothing,
+      );
+      await tester.ensureVisible(copy);
+      await tester.pumpAndSettle();
+      await tester.tap(copy);
+      await tester.pumpAndSettle();
+      expect(copies, [preview, log.snapshot()]);
+      expect(shares, 1);
+      final lastCopied = List<String>.of(copies);
+      final clear = find.byKey(const Key('diagnosticsClear'));
+      await tester.ensureVisible(clear);
+      await tester.pumpAndSettle();
+      await tester.tap(clear);
+      await tester.pumpAndSettle();
+      expect(copies, lastCopied);
+      expect(shares, 1);
+      expect(jsonDecode(log.snapshot())['entries'], isEmpty);
+      expect(
+        find.text('Report copied. Familiar did not send it.'),
+        findsNothing,
+      );
+    },
+  );
+  testWidgets('denied clipboard copy offers manual selection without sharing', (
+    tester,
+  ) async {
+    final log = Diagnostics();
+    log.record(DiagnosticEvent.startup);
+    var copies = 0, shares = 0;
+    const channel = MethodChannel(
+      'tech.restoreinternet.familiar/diagnostic_share_v1',
+    );
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      shares++;
+      return true;
+    });
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copies++;
+          throw PlatformException(
+            code: 'clipboard_denied',
+            message: 'private error',
+          );
+        }
+        return null;
+      },
+    );
+    addTearDown(() {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      );
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      );
+    });
+    await tester.pumpWidget(MaterialApp(home: DiagnosticScreen(log: log)));
+    final copy = find.byKey(const Key('diagnosticsCopy'));
+    await tester.ensureVisible(copy);
+    await tester.pumpAndSettle();
+    await tester.tap(copy);
+    await tester.pumpAndSettle();
+    expect(copies, 1);
+    expect(shares, 0);
+    expect(
+      find.text('Could not copy. You can select the report text manually.'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('diagnosticsPreview')), findsOneWidget);
+    expect(find.textContaining('private error'), findsNothing);
+  });
+  testWidgets('Russian compact large-text report offers user-initiated copy', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final log = Diagnostics();
+    log.record(DiagnosticEvent.startup);
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ru'),
+        supportedLocales: const [Locale('ru'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: DiagnosticScreen(log: log),
+      ),
+    );
+    final copy = find.byKey(const Key('diagnosticsCopy'));
+    await tester.scrollUntilVisible(
+      copy,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Скопировать проверенный отчёт'), findsOneWidget);
+    expect(copied, isNull);
+    await tester.tap(copy);
+    await tester.pumpAndSettle();
+    expect(copied, log.snapshot());
+    expect(tester.takeException(), isNull);
   });
   testWidgets(
     'actual build entry blocked prod offers local diagnostics; no automatic share',
