@@ -9,13 +9,14 @@ import '../../chat/domain/chat_repository.dart';
 import '../../mobile_scoped/domain/mobile_scoped_repository.dart';
 import '../domain/mobile_pairing.dart';
 import 'pairing_proof.dart';
+import 'delegated_read_lab_port.dart';
 import 'request_proof_codec.dart';
 
 Never _protocol() => throw const PairingFailure(PairingFailureKind.protocol);
 
 /// Separate, default-off proof-required HTTPS lab. Never mounted in normal UI,
 /// never falls back to the bearer-only v0.4 client or uses real credentials.
-final class RequestProofHttpsFixture {
+final class RequestProofHttpsFixture implements DelegatedReadTransport {
   factory RequestProofHttpsFixture.trustedLoopback({
     bool enabled = false,
     required Uri origin,
@@ -164,10 +165,13 @@ final class RequestProofHttpsFixture {
   bool _busy = false, _closed = false;
   final _invalidations = StreamController<void>.broadcast();
   int _now() => _clock().millisecondsSinceEpoch ~/ 1000;
+  @override
   bool get isOpen =>
       !_closed && _binding != null && _binding!.authorizationExpiresAt > _now();
+  @override
   Stream<void> get invalidations => _invalidations.stream;
 
+  @override
   void close() {
     if (_closed) return;
     _closed = true;
@@ -303,6 +307,7 @@ final class RequestProofHttpsFixture {
     }
   }
 
+  @override
   Future<PairedMobileSession> verifySession() => _perform(
     RequestProofIntent('GET', '/v1/mobile/session', const []),
     (data, binding) {
@@ -334,6 +339,7 @@ final class RequestProofHttpsFixture {
     },
   );
 
+  @override
   Future<MobileMessagePage> loadMessages(int chatId) => _perform(
     RequestProofIntent('GET', '/v1/mobile/chats/$chatId/messages', const []),
     (data, _) {
@@ -412,6 +418,7 @@ final class RequestProofHttpsFixture {
     },
   );
 
+  @override
   Future<void> revoke() async {
     try {
       await _perform(

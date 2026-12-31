@@ -20,6 +20,7 @@ import '../features/organizer/data/demo_organizer_repository.dart';
 import '../features/organizer/presentation/organizer_bloc.dart';
 import '../features/organizer/presentation/organizer_read_bloc.dart';
 import '../features/mobile_pairing/presentation/paired_chat_lab_bloc.dart';
+import '../features/mobile_pairing/presentation/delegated_read_lab_bloc.dart';
 import '../features/schedule/data/demo_schedule_repository.dart';
 import '../features/schedule/presentation/schedule_bloc.dart';
 import '../features/schedule/presentation/schedule_read_bloc.dart';
@@ -50,10 +51,21 @@ class AuthGate extends StatefulWidget {
 
 class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   PairedChatLabAccess? _pairedChatAccess;
+  DelegatedReadLabAccess? _delegatedReadAccess;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final delegated = context.read<DelegatedReadLabAccess?>();
+    if (!identical(delegated, _delegatedReadAccess)) {
+      _delegatedReadAccess?.invalidate();
+      _delegatedReadAccess = delegated;
+      final state = context.read<AuthBloc>().state;
+      delegated?.observeAppSession(
+        state.session?.id,
+        demo: state.session?.isDemo == true,
+      );
+    }
     final next = context.read<PairedChatLabAccess?>();
     if (!identical(next, _pairedChatAccess)) {
       _pairedChatAccess?.invalidate();
@@ -70,6 +82,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   @override
   void dispose() {
     _pairedChatAccess?.invalidate();
+    _delegatedReadAccess?.invalidate();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -86,6 +99,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
       context.read<PairedChatLabAccess?>()?.invalidate();
+      context.read<DelegatedReadLabAccess?>()?.invalidate();
       context.read<AuthBloc>().add(
         const AuthLifecycleChanged(backgrounded: true),
       );
@@ -115,10 +129,22 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
         ),
         BlocListener<AuthBloc, AuthState>(
           listenWhen: (previous, current) =>
+              previous.session?.id != current.session?.id ||
+              previous.session?.kind != current.session?.kind,
+          listener: (context, state) {
+            context.read<DelegatedReadLabAccess?>()?.observeAppSession(
+              state.session?.id,
+              demo: state.session?.isDemo == true,
+            );
+          },
+        ),
+        BlocListener<AuthBloc, AuthState>(
+          listenWhen: (previous, current) =>
               previous.stage == AuthStage.unlocked &&
               current.stage != AuthStage.unlocked,
           listener: (context, _) {
             context.read<PairedChatLabAccess?>()?.invalidate();
+            context.read<DelegatedReadLabAccess?>()?.invalidate();
             context.read<OrganizerReadBloc?>()?.clearVisible();
             context.read<ScheduleReadBloc?>()?.clearVisible();
             // All app-owned detail/editor sheets are above this root route.
