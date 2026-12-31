@@ -46,6 +46,11 @@ TLS and bearer hashes, scope and both expiries, nonce consumed at most once,
 zero body, GET session/history in exact authorized chat IDs or POST own revoke.
 No query, path normalization, arbitrary signing or other routes. Native
 validates signature key remains hardware protected. No replay on retry.
+Before enabling, every request challenge must originate from the native-owned
+verified TLS exchange (or independently authenticated Core challenge proof);
+Dart-supplied canonical bytes, a matching binding and nonce shape do not prove
+that Core minted the challenge. Native tracks its own outstanding authenticated
+challenge and exact intended request, and consumes it before signing.
 Native monotonic deadline plus independently checked Core wall-clock deadline;
 clock rollback must not extend authorization. Max lease 300 s, challenge 30 s,
 128 local nonce attempts, timeout/cancel/background/sign-out/lock/engine exit
