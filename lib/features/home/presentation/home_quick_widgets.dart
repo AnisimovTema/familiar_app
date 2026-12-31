@@ -125,53 +125,49 @@ class _QuickCard extends StatelessWidget {
         ru ? 'Пример · не прогноз' : 'Sample · not a forecast',
       QuickWidgetKind.chat => ru ? 'Демо-чат' : 'Demo chat',
     };
-    return FamiliarEditorialSurface(
-      padding: EdgeInsets.zero,
-      radius: 18,
-      child: FamiliarTap(
-        borderRadius: BorderRadius.circular(16),
-        onTap: kind == QuickWidgetKind.chat
-            ? onOpenChat
-            : () => showModalBottomSheet<void>(
-                context: context,
-                useSafeArea: true,
-                builder: (context) => _QuickPreview(kind: kind),
-              ),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return FamiliarPressable(
+      radius: 16,
+      fill: Colors.transparent,
+      edge: FamiliarEditorialTheme.of(context).divider,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      onPressed: kind == QuickWidgetKind.chat
+          ? onOpenChat
+          : () => showModalBottomSheet<void>(
+              context: context,
+              useSafeArea: true,
+              builder: (context) => _QuickPreview(kind: kind),
+            ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  FamiliarIcon(
-                    quickWidgetIcon(kind),
-                    color: theme.colorScheme.primary,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      quickWidgetLabel(kind, ru),
-                      style: FamiliarEditorialType.item(context),
-                    ),
-                  ),
-                ],
+              FamiliarIcon(
+                quickWidgetIcon(kind),
+                color: theme.colorScheme.primary,
+                size: 18,
               ),
-              const SizedBox(height: 6),
-              Text(
-                value,
-                style: FamiliarEditorialType.detail(context).copyWith(
-                  fontSize: 26,
-                  height: 1.15,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  quickWidgetLabel(kind, ru),
+                  style: FamiliarEditorialType.item(context),
                 ),
               ),
-              const SizedBox(height: 4),
-              Text(detail, style: FamiliarEditorialType.meta(context)),
             ],
           ),
-        ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: FamiliarEditorialType.item(context).copyWith(
+              fontSize: kind == QuickWidgetKind.chat ? 16 : 20,
+              height: 1.15,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(detail, style: FamiliarEditorialType.meta(context)),
+        ],
       ),
     );
   }

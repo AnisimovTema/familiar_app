@@ -44,7 +44,7 @@ class GlassNavigation extends StatelessWidget {
     final contrast = MediaQuery.highContrastOf(context);
     final rail = axis == Axis.vertical;
     final radius = BorderRadius.circular(rail ? 24 : 28);
-    final glassColor = dark ? const Color(0xFF35303B) : const Color(0xFFFFFAF7);
+    final glassColor = FamiliarEditorialTheme.of(context).surface;
     final tabs = List<Widget>.generate(destinations.length, (index) {
       final tab = _GlassTab(
         key: Key('nav:${destinations[index].id}'),

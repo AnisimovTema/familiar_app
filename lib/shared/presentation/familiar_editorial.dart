@@ -5,9 +5,29 @@ import 'familiar_icon.dart';
 
 /// Semantic palette for deliberately migrated surfaces. Existing screens keep
 /// their old presentation until reviewed individually; this is not a blanket
-/// Card restyle. The approved canvas gradients and SVG assets are unchanged.
+/// Card restyle. Canvas colors share a single source; SVG assets are unchanged.
 @immutable
 class FamiliarEditorialTheme extends ThemeExtension<FamiliarEditorialTheme> {
+  static const Color brandSeed = Color(0xFF444B52);
+  static const Color darkFoundationSurface = Color(0xFF222324);
+  static const Color darkCardSurface = Color(0xFF2D2E2F);
+  static const Color darkContentSurface = Color(0xFF333435);
+  static const Color lightFoundationSurface = Color(0xFFF8F8F8);
+  static const Color lightContentSurface = Color(0xFFFDFDFD);
+  static const Color lightCardSurface = Color(0xFFFFFFFF);
+  static const Color lightContainerSurface = Color(0xFFF1F1F1);
+  static const Color lightContainerHighSurface = Color(0xFFE3E4E6);
+  static const List<Color> darkCanvasStops = [
+    Color(0xFF242526),
+    Color(0xFF2E2E2F),
+    Color(0xFF26282A),
+  ];
+  static const List<Color> lightCanvasStops = [
+    Color(0xFFF8F8F8),
+    Color(0xFFF1F1F1),
+    Color(0xFFEAEBED),
+  ];
+
   const FamiliarEditorialTheme({
     required this.surface,
     required this.primary,
@@ -21,22 +41,22 @@ class FamiliarEditorialTheme extends ThemeExtension<FamiliarEditorialTheme> {
   factory FamiliarEditorialTheme.forBrightness(Brightness brightness) =>
       brightness == Brightness.dark
       ? const FamiliarEditorialTheme(
-          surface: Color(0xFF35303B),
-          primary: Color(0xFFF3E9F0),
-          secondary: Color(0xFFC7B9C4),
-          meta: Color(0xFFBDAFBA),
-          accent: Color(0xFFF2B1D7),
-          selection: Color(0xFF50404D),
-          divider: Color(0xFF514854),
+          surface: darkContentSurface,
+          primary: Color(0xFFEFF0F1),
+          secondary: Color(0xFFC3C5C6),
+          meta: Color(0xFFB8BABC),
+          accent: Color(0xFFDFE2E5),
+          selection: Color(0xFF3A4045),
+          divider: Color(0xFF4C4E50),
         )
       : const FamiliarEditorialTheme(
-          surface: Color(0xFFFFFCF8),
-          primary: Color(0xFF27212A),
-          secondary: Color(0xFF625562),
-          meta: Color(0xFF6C5C66),
-          accent: Color(0xFF7B4268),
-          selection: Color(0xFFF3DCE7),
-          divider: Color(0xFFE0D4D8),
+          surface: lightContentSurface,
+          primary: Color(0xFF26292B),
+          secondary: Color(0xFF55585B),
+          meta: Color(0xFF5E6164),
+          accent: Color(0xFF444B52),
+          selection: Color(0xFFE2E5E8),
+          divider: Color(0xFFD6D8DA),
         );
   static FamiliarEditorialTheme of(BuildContext context) =>
       Theme.of(context).extension<FamiliarEditorialTheme>() ??

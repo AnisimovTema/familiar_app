@@ -10,6 +10,8 @@ import '../features/auth/domain/auth_repository.dart';
 import '../features/auth/presentation/auth_bloc.dart';
 import 'auth_gate.dart';
 import '../features/projects/presentation/workspace_screen.dart';
+import '../features/projects/presentation/workspace_bloc.dart';
+import '../features/organizer/presentation/organizer_screen.dart';
 import '../features/home/data/demo_home_feed_repository.dart';
 import '../features/home/domain/home_feed.dart';
 import '../features/home/presentation/home_screen.dart';
@@ -39,12 +41,41 @@ class FamiliarApp extends StatelessWidget {
 
   ThemeData _theme(Brightness brightness) {
     final dark = brightness == Brightness.dark;
+    final palette = FamiliarEditorialTheme.forBrightness(brightness);
     final scheme =
         ColorScheme.fromSeed(
-          seedColor: const Color(0xFF896579),
+          seedColor: FamiliarEditorialTheme.brandSeed,
           brightness: brightness,
         ).copyWith(
-          surface: dark ? const Color(0xFF211E27) : const Color(0xFFFFFAF6),
+          primary: palette.accent,
+          onPrimary: dark
+              ? FamiliarEditorialTheme.darkFoundationSurface
+              : Colors.white,
+          onSurface: palette.primary,
+          onSurfaceVariant: palette.secondary,
+          outline: palette.meta,
+          outlineVariant: palette.divider,
+          secondaryContainer: palette.selection,
+          onSecondaryContainer: palette.primary,
+          surface: dark
+              ? FamiliarEditorialTheme.darkFoundationSurface
+              : FamiliarEditorialTheme.lightFoundationSurface,
+          surfaceContainer: dark
+              ? FamiliarEditorialTheme.darkCardSurface
+              : FamiliarEditorialTheme.lightContainerSurface,
+          surfaceContainerHighest: dark
+              ? const Color(0xFF3D3E40)
+              : FamiliarEditorialTheme.lightContainerHighSurface,
+          surfaceContainerLowest: dark
+              ? null
+              : FamiliarEditorialTheme.lightCardSurface,
+          surfaceContainerLow: dark
+              ? null
+              : FamiliarEditorialTheme.lightFoundationSurface,
+          surfaceContainerHigh: dark
+              ? null
+              : FamiliarEditorialTheme.lightCanvasStops.last,
+          surfaceTint: dark ? null : Colors.transparent,
         );
     final base = ThemeData(colorScheme: scheme, useMaterial3: true);
     final type = base.textTheme;
@@ -55,7 +86,7 @@ class FamiliarApp extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
     );
     return base.copyWith(
-      extensions: [FamiliarEditorialTheme.forBrightness(brightness)],
+      extensions: [palette],
       textTheme: type.copyWith(
         headlineSmall: type.headlineSmall?.copyWith(
           fontSize: 26,
@@ -107,7 +138,9 @@ class FamiliarApp extends StatelessWidget {
       cardTheme: CardThemeData(
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        color: dark ? const Color(0xFF302B36) : const Color(0xFFFFFCF9),
+        color: dark
+            ? FamiliarEditorialTheme.darkCardSurface
+            : FamiliarEditorialTheme.lightCardSurface,
         margin: const EdgeInsets.symmetric(vertical: 4),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -180,16 +213,8 @@ class _AppShellState extends State<AppShell> {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: dark
-                ? const [
-                    Color(0xFF22202A),
-                    Color(0xFF312635),
-                    Color(0xFF232832),
-                  ]
-                : const [
-                    Color(0xFFFFF8EE),
-                    Color(0xFFFFEEF2),
-                    Color(0xFFE9E9F7),
-                  ],
+                ? FamiliarEditorialTheme.darkCanvasStops
+                : FamiliarEditorialTheme.lightCanvasStops,
           ),
         ),
         child: SafeArea(
@@ -204,8 +229,21 @@ class _AppShellState extends State<AppShell> {
                 children: [
                   ExcludeFocus(
                     excluding: _index != 0,
-                    child: HomeScreen(
-                      onOpenChat: () => setState(() => _index = 1),
+                    child: BlocBuilder<WorkspaceBloc, WorkspaceState>(
+                      buildWhen: (previous, current) =>
+                          previous.activeChatId != current.activeChatId,
+                      builder: (context, workspace) {
+                        final chat = workspace.activeChat;
+                        final projectId = chat.projectId;
+                        return HomeScreen(
+                          onOpenChat: () => setState(() => _index = 1),
+                          onOpenOrganizer: () => openOrganizer(context),
+                          activeChatTitle: chat.title,
+                          activeProjectTitle: projectId == null
+                              ? null
+                              : workspace.catalog.project(projectId)?.title,
+                        );
+                      },
                     ),
                   ),
                   ExcludeFocus(
