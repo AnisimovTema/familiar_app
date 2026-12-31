@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../features/chat/domain/chat_repository.dart';
 import '../features/appearance/presentation/appearance_cubit.dart';
+import '../features/appearance/data/appearance_store.dart';
 import '../features/diagnostics/domain/diagnostics.dart';
 import '../features/diagnostics/data/diagnostic_observers.dart';
 import '../features/auth/data/demo_auth_repository.dart';
@@ -31,6 +32,7 @@ class FamiliarApp extends StatefulWidget {
     this.biometricRepository,
     this.homeFeedRepository,
     this.runtimeModePreviewRepository,
+    this.appearanceStore,
     super.key,
   });
   final ChatRepository repository;
@@ -38,6 +40,7 @@ class FamiliarApp extends StatefulWidget {
   final PinProtectionRepository? pinProtection;
   final BiometricRepository? biometricRepository;
   final HomeFeedRepository? homeFeedRepository;
+  final AppearanceStore? appearanceStore;
 
   /// Only injected synthetic previews; no production connection is supported.
   final RuntimeModeRepository? runtimeModePreviewRepository;
@@ -173,7 +176,7 @@ class FamiliarApp extends StatefulWidget {
 }
 
 class _FamiliarAppState extends State<FamiliarApp> {
-  final _appearance = AppearanceCubit();
+  late final _appearance = AppearanceCubit(store: widget.appearanceStore);
   // Retain the observer across theme changes; an appearance preference must
   // not create a new navigator or discard existing route ownership.
   final _navigationObserver = DiagnosticNavigationObserver();

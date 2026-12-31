@@ -5,6 +5,7 @@ import '../features/chat/data/demo_chat_repository.dart';
 import '../shared/presentation/familiar_editorial.dart';
 import '../shared/presentation/glass_panel.dart';
 import 'app.dart';
+import '../features/appearance/data/appearance_store.dart';
 import '../features/diagnostics/domain/diagnostics.dart';
 import '../features/diagnostics/data/diagnostic_observers.dart';
 import '../features/diagnostics/presentation/diagnostic_screen.dart';
@@ -12,8 +13,14 @@ import '../shared/presentation/familiar_controls.dart';
 import 'build_config.dart';
 
 /// No real repository/auth/session can be created through this entry yet.
-Widget buildFamiliarEntry(FamiliarBuildConfig config) => config.offlineDemo
-    ? FamiliarApp(repository: DemoChatRepository())
+Widget buildFamiliarEntry(
+  FamiliarBuildConfig config, {
+  AppearanceStore? appearanceStore,
+}) => config.offlineDemo
+    ? FamiliarApp(
+        repository: DemoChatRepository(),
+        appearanceStore: appearanceStore,
+      )
     : _BlockedConnectionApp(config: config);
 
 class _BlockedConnectionApp extends StatelessWidget {
