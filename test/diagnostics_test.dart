@@ -1,4 +1,7 @@
 import 'dart:convert';
+import 'dart:io';
+
+import 'package:familiar/features/diagnostics/domain/diagnostic_allowlists.dart';
 
 import 'package:familiar/features/auth/presentation/auth_bloc.dart';
 import 'package:familiar/features/chat/presentation/chat_bloc.dart';
@@ -32,9 +35,43 @@ void main() {
       ),
     );
     final json = log.snapshot();
-    expect(json, contains('features/chat/presentation/chat_bloc.dart:57:4'));
+    expect(json, contains('features/chat/presentation/chat_bloc.dart:57'));
     for (final secret in ['SECRET', '/home/name', 'password.dart', 'token=']) {
       expect(json, isNot(contains(secret)));
+    }
+  });
+  test('frame coordinates must fit frozen source; column never exported', () {
+    const file = 'features/chat/presentation/chat_bloc.dart';
+    final bounds = safeFileBounds[file]!;
+    final report = Diagnostics.frames(
+      StackTrace.fromString(
+        [
+          '#0 payload (package:familiar/$file:987654:32109)',
+          '#1 payload (package:familiar/$file:57:32109)',
+          '#2 payload (package:familiar/$file:0:1)',
+          '#3 payload (package:familiar/$file:57:0)',
+          '#4 payload (package:familiar/$file:${bounds.$1 + 1}:1)',
+          '#5 payload (package:familiar/$file:57:${bounds.$2 + 1})',
+          '#6 payload (package:familiar/$file:57:4)',
+          '#7 payload (package:familiar/$file:${bounds.$1}:1)',
+        ].join('\n'),
+      ),
+    );
+    expect(report, ['$file:57', '$file:${bounds.$1}']);
+    expect(report.join(), isNot(contains('987654')));
+    expect(report.join(), isNot(contains('32109')));
+    expect(report.join(), isNot(contains(':57:4')));
+  });
+  test('all approved frame bounds match exact source files', () {
+    for (final entry in safeFileBounds.entries) {
+      final lines = File('lib/${entry.key}').readAsLinesSync();
+      final maxCol =
+          lines.fold<int>(
+            0,
+            (max, line) => line.length > max ? line.length : max,
+          ) +
+          1;
+      expect(entry.value, (lines.length, maxCol), reason: entry.key);
     }
   });
   test('closed enum data, untrusted object string never called', () {
@@ -239,7 +276,7 @@ void main() {
       final report = log.snapshot();
       expect(report, contains('flutterError'));
       expect(report, contains('uncaughtError'));
-      expect(report, contains('chat_bloc.dart:24:8'));
+      expect(report, contains('chat_bloc.dart:24'));
       expect(report, isNot(contains('private')));
       expect(report, isNot(contains('secret')));
     },

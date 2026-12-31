@@ -49,7 +49,8 @@ class Diagnostics {
     return safeTypes.contains(name) ? name! : 'unknown';
   }
 
-  /// Keep only known compiled package source file + bounded line/column,
+  /// Keep only known package source file + bounded line; NEVER retain column.
+  /// An in-range frame is not cryptographic stack provenance.
   /// never symbols, exception text, URLs, external paths or arbitrary frames.
   static List<String> frames(StackTrace? trace) {
     if (trace == null) return const [];
@@ -61,8 +62,18 @@ class Diagnostics {
     );
     for (final line in limited.split('\n').take(80)) {
       final match = frame.firstMatch(line.trimRight());
-      if (match == null || !safeFiles.contains(match[1])) continue;
-      result.add('${match[1]}:${int.parse(match[2]!)}:${int.parse(match[3]!)}');
+      if (match == null) continue;
+      final bounds = safeFileBounds[match[1]];
+      if (bounds == null) continue;
+      final sourceLine = int.parse(match[2]!);
+      final column = int.parse(match[3]!);
+      if (sourceLine < 1 ||
+          sourceLine > bounds.$1 ||
+          column < 1 ||
+          column > bounds.$2) {
+        continue;
+      }
+      result.add('${match[1]}:$sourceLine');
       if (result.length == 12) break;
     }
     return result;

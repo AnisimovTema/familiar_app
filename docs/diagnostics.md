@@ -15,7 +15,9 @@ types are allowlisted compile-time names, not values; unexpected/obfuscated
 types are "unknown". Correlation is best effort within this process, not a
 remote request ID or security evidence. Navigation records operation/tab,
 not arbitrary route names or arguments. Framework/uncaught/BLoC errors keep
-only bounded (12) allowlisted Familiar package file/line/column frames; raw
+only bounded (12) allowlisted Familiar package file/line frames. Coordinates must fit the pinned
+source file line count and maximum UTF-16 width; columns are checked then
+discarded. A forged in-range source location is not proof of provenance. Raw
 exception strings, method names, external paths, URLs or foreign package stack
 frames are never included. Other isolate/native crashes, events before startup,
 and caught errors without BLoC reporting need future explicit integrations.
@@ -38,6 +40,16 @@ this is a process-session log, not account-scoped durable history. Future
 real multi-account support needs explicit session reset policy and review.
 
 No additional Flutter package, protocol/authority or runtime change. Native
+method-channel caller is the trusted installed Dart application; the native
+bridge validates size/type/foreground and fixed local path, not an independent
+cryptographic schema or proof of human consent. Do not expose it as an external
+IPC or network endpoint. Native
 bridge source is currently a draft pending Xcode/Android build and physical
 iOS/Android sheet/receipt tests. Flutter tests verify exact reviewed bytes on
 the mock method channel, actual build entry/demo navigation and privacy/bounds.
+
+When an approved source file changes, run
+`dart tool/update_diagnostic_bounds.dart` from the repository root, followed
+by `dart format lib/features/diagnostics/domain/diagnostic_allowlists.dart`.
+The generator only refreshes existing approved paths; review additions
+separately. The bounds regression checks the exact repository version.
