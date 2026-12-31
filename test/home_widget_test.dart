@@ -50,6 +50,25 @@ Future<HomeBloc> _home(
 }
 
 void main() {
+  testWidgets(
+    'normal phone shows compact attention and complete demo disclosure',
+    (tester) async {
+      _size(tester, const Size(390, 844));
+      await _home(tester);
+      expect(tester.getSize(_key('feedGroup:attention')).height, lessThan(360));
+      await tester.ensureVisible(find.text('Today'));
+      await tester.pumpAndSettle();
+      expect(find.text('Today').hitTestable(), findsOneWidget);
+      expect(
+        find.text('No notification was scheduled or sent.'),
+        findsOneWidget,
+      );
+      await _tap(tester, _key('feedItem:demo-attention-reminder'));
+      expect(find.text('No notification was scheduled or sent.'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('phone 390 quick widgets use two columns without overflow', (
     tester,
   ) async {

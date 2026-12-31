@@ -133,6 +133,7 @@ void main() {
     await _pin(tester, '123456');
     expect(_key('chatInput'), findsOneWidget);
     await tester.enterText(_key('chatInput'), 'retained demo');
+    await tester.pump();
     await tester.tap(_key('chatSend'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 250));

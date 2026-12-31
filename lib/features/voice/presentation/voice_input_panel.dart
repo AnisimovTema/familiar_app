@@ -1,6 +1,8 @@
 import 'package:familiar/shared/presentation/familiar_icon.dart';
+
 import '../../../shared/presentation/familiar_progress.dart';
 import '../../../shared/presentation/familiar_controls.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -8,7 +10,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../shared/presentation/glass_panel.dart';
+import '../../../shared/presentation/familiar_editorial.dart';
 import '../data/demo_voice_adapter.dart';
 import '../domain/voice_session.dart';
 import 'voice_bloc.dart';
@@ -121,7 +123,7 @@ class _VoiceInputPanelState extends State<VoiceInputPanel>
       },
       builder: (context, state) {
         final status = switch (state.phase) {
-          VoicePhase.idle => ru ? 'Голосовая демоверсия' : 'Voice demo',
+          VoicePhase.idle => ru ? 'Демо-голос' : 'Voice demo',
           VoicePhase.listening =>
             ru ? 'Удержание · демо' : 'Listening state · demo',
           VoicePhase.locked =>
@@ -140,199 +142,216 @@ class _VoiceInputPanelState extends State<VoiceInputPanel>
             : state.reply.isNotEmpty
             ? state.reply
             : state.transcript;
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 2),
-          child: GlassPanel(
-            radius: 24,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            shadow: false,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Semantics(
-                      button: true,
-                      enabled: _enabled && state.canStart,
-                      label: ru
-                          ? 'Начать голосовую демоверсию без микрофона'
-                          : 'Start voice demo without microphone',
-                      hint: ru
-                          ? 'Для записи без удержания используйте фиксацию'
-                          : 'Use hands-free mode without holding',
-                      onTap: _enabled && state.canStart
-                          ? () => _event(const VoiceStartLocked())
-                          : null,
-                      excludeSemantics: true,
-                      child: Listener(
-                        key: const Key('voiceMic'),
-                        behavior: HitTestBehavior.opaque,
-                        onPointerDown: (event) {
-                          if (event.buttons != kPrimaryButton) return;
-                          _event(
-                            VoicePressed(
-                              event.pointer,
-                              event.position.dx,
-                              event.position.dy,
-                              event.timeStamp,
-                            ),
-                          );
-                        },
-                        onPointerMove: (event) {
-                          if (event.buttons != kPrimaryButton) {
-                            _event(VoicePointerLost(event.pointer));
-                            return;
-                          }
-                          _event(
-                            VoiceMoved(
-                              event.pointer,
-                              event.position.dx,
-                              event.position.dy,
-                            ),
-                          );
-                        },
-                        onPointerUp: (event) => _event(
-                          VoiceReleased(
-                            event.pointer,
-                            event.timeStamp,
-                            event.position.dx,
-                            event.position.dy,
-                          ),
-                        ),
-                        onPointerCancel: (event) =>
-                            _event(VoicePointerLost(event.pointer)),
-                        child: Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: state.hasActiveCapture
-                                ? theme.colorScheme.primary
-                                : theme.colorScheme.primaryContainer,
-                          ),
-                          child: FamiliarIcon(
-                            state.phase == VoicePhase.locked
-                                ? FamiliarGlyph.lockOutline
-                                : FamiliarGlyph.micNone,
-                            color: state.hasActiveCapture
-                                ? theme.colorScheme.onPrimary
-                                : theme.colorScheme.onPrimaryContainer,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Semantics(
-                            liveRegion: true,
-                            child: Text(
-                              status,
-                              key: const Key('voiceStatus'),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.titleSmall,
-                            ),
-                          ),
-                          Text(
-                            ru
-                                ? 'Микрофон не используется'
-                                : 'No microphone used',
-                            key: const Key('voiceDemoDisclosure'),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelSmall,
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (state.canStart)
-                      FamiliarIconButton(
-                        key: const Key('voiceHandsFree'),
-                        tooltip: ru ? 'Начать с фиксацией' : 'Start hands-free',
-                        onPressed: _enabled
-                            ? () => _event(const VoiceStartLocked())
-                            : null,
-                        icon: const FamiliarIcon(FamiliarGlyph.lockOpen),
-                      ),
-                    if (state.phase == VoicePhase.locked)
-                      FamiliarIconButton(
-                        key: const Key('voiceStopSend'),
-                        tooltip: ru
-                            ? 'Остановить и отправить демо'
-                            : 'Stop and send demo',
-                        onPressed: _enabled
-                            ? () => _event(const VoiceStopAndSend())
-                            : null,
-                        icon: const FamiliarIcon(FamiliarGlyph.arrowUpward),
-                      ),
-                    if (state.hasActiveCapture ||
-                        state.phase == VoicePhase.transcribing)
-                      FamiliarIconButton(
-                        key: const Key('voiceCancel'),
-                        tooltip: ru ? 'Отменить демо' : 'Cancel demo',
-                        onPressed: _enabled
-                            ? () => _event(const VoiceAbort())
-                            : null,
-                        icon: const FamiliarIcon(FamiliarGlyph.close),
-                      ),
-                    if (state.phase == VoicePhase.assistantSpeaking)
-                      FamiliarIconButton(
-                        key: const Key('voiceInterrupt'),
-                        tooltip: ru
-                            ? 'Прервать демо-ответ'
-                            : 'Interrupt demo reply',
-                        onPressed: _enabled
-                            ? () => _event(const VoiceInterrupt())
-                            : null,
-                        icon: const FamiliarIcon(
-                          FamiliarGlyph.stopCircleOutlined,
-                        ),
-                      ),
-                  ],
+        final mic = Semantics(
+          button: true,
+          enabled: _enabled && state.canStart,
+          label: ru
+              ? 'Начать голосовую демоверсию без микрофона'
+              : 'Start voice demo without microphone',
+          hint: ru
+              ? 'Для записи без удержания используйте фиксацию'
+              : 'Use hands-free mode without holding',
+          onTap: _enabled && state.canStart
+              ? () => _event(const VoiceStartLocked())
+              : null,
+          excludeSemantics: true,
+          child: Listener(
+            key: const Key('voiceMic'),
+            behavior: HitTestBehavior.opaque,
+            onPointerDown: (event) {
+              if (event.buttons != kPrimaryButton) return;
+              _event(
+                VoicePressed(
+                  event.pointer,
+                  event.position.dx,
+                  event.position.dy,
+                  event.timeStamp,
                 ),
-                if (state.phase == VoicePhase.listening)
-                  Text(
-                    ru
-                        ? 'Свайп вверх — фиксация · в сторону — отмена'
-                        : 'Swipe up to lock · sideways to cancel',
-                    key: const Key('voiceGestureHint'),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelSmall,
-                  ),
-                if (state.phase == VoicePhase.transcribing)
-                  const FamiliarLinearProgress(),
-                if (detail.isNotEmpty)
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      detail,
-                      key: const Key('voiceFixtureText'),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall,
+              );
+            },
+            onPointerMove: (event) {
+              if (event.buttons != kPrimaryButton) {
+                _event(VoicePointerLost(event.pointer));
+                return;
+              }
+              _event(
+                VoiceMoved(event.pointer, event.position.dx, event.position.dy),
+              );
+            },
+            onPointerUp: (event) => _event(
+              VoiceReleased(
+                event.pointer,
+                event.timeStamp,
+                event.position.dx,
+                event.position.dy,
+              ),
+            ),
+            onPointerCancel: (event) => _event(VoicePointerLost(event.pointer)),
+            child: Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: state.hasActiveCapture
+                    ? theme.colorScheme.primary
+                    : FamiliarEditorialTheme.of(context).selection,
+              ),
+              child: FamiliarIcon(
+                state.phase == VoicePhase.locked
+                    ? FamiliarGlyph.lockOutline
+                    : FamiliarGlyph.micNone,
+                color: state.hasActiveCapture
+                    ? theme.colorScheme.onPrimary
+                    : FamiliarEditorialTheme.of(context).accent,
+              ),
+            ),
+          ),
+        );
+        final statusText = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                status,
+                key: const Key('voiceStatus'),
+                style: FamiliarEditorialType.secondary(context)
+                    .copyWith(fontWeight: FontWeight.w500),
+              ),
+            ),
+            Text(
+              ru ? 'Микрофон не используется' : 'No microphone used',
+              key: const Key('voiceDemoDisclosure'),
+              style: FamiliarEditorialType.meta(context),
+            ),
+          ],
+        );
+        final actions = <Widget>[
+          if (state.canStart)
+            FamiliarIconButton(
+              key: const Key('voiceHandsFree'),
+              tooltip: ru ? 'Начать с фиксацией' : 'Start hands-free',
+              onPressed: _enabled
+                  ? () => _event(const VoiceStartLocked())
+                  : null,
+              icon: const FamiliarIcon(FamiliarGlyph.lockOpen),
+            ),
+          if (state.phase == VoicePhase.locked)
+            FamiliarIconButton(
+              key: const Key('voiceStopSend'),
+              tooltip: ru
+                  ? 'Остановить и отправить демо'
+                  : 'Stop and send demo',
+              onPressed: _enabled
+                  ? () => _event(const VoiceStopAndSend())
+                  : null,
+              icon: const FamiliarIcon(FamiliarGlyph.arrowUpward),
+            ),
+          if (state.hasActiveCapture || state.phase == VoicePhase.transcribing)
+            FamiliarIconButton(
+              key: const Key('voiceCancel'),
+              tooltip: ru ? 'Отменить демо' : 'Cancel demo',
+              onPressed: _enabled ? () => _event(const VoiceAbort()) : null,
+              icon: const FamiliarIcon(FamiliarGlyph.close),
+            ),
+          if (state.phase == VoicePhase.assistantSpeaking)
+            FamiliarIconButton(
+              key: const Key('voiceInterrupt'),
+              tooltip: ru ? 'Прервать демо-ответ' : 'Interrupt demo reply',
+              onPressed: _enabled ? () => _event(const VoiceInterrupt()) : null,
+              icon: const FamiliarIcon(FamiliarGlyph.stopCircleOutlined),
+            ),
+        ];
+        final content = Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            LayoutBuilder(
+              builder: (context, constraints) {
+                // A fixed control row keeps the mic listener mounted through
+                // all phases. On narrow/large-text surfaces put the full
+                // safety status below, instead of squeezing or truncating it.
+                final compact =
+                    constraints.maxWidth < 250 ||
+                    MediaQuery.textScalerOf(context).scale(14) > 18;
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        mic,
+                        if (!compact) ...[
+                          const SizedBox(width: 6),
+                          Expanded(child: statusText),
+                        ],
+                        ...actions,
+                      ],
                     ),
-                  ),
-                if (state.phase == VoicePhase.error)
-                  Text(
-                    state.failure == VoiceFailureKind.unavailable
-                        ? (ru
-                              ? 'Нет доступного голосового модуля'
-                              : 'Voice module unavailable')
-                        : (ru
-                              ? 'Демо не завершено. Начните заново.'
-                              : 'Demo did not complete. Start again.'),
-                    key: const Key('voiceError'),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelSmall,
-                  ),
-              ],
+                    if (compact) ...[const SizedBox(height: 2), statusText],
+                  ],
+                );
+              },
+            ),
+            if (state.phase == VoicePhase.listening)
+              Text(
+                ru
+                    ? 'Свайп вверх — фиксация · в сторону — отмена'
+                    : 'Swipe up to lock · sideways to cancel',
+                key: const Key('voiceGestureHint'),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall,
+              ),
+            if (state.phase == VoicePhase.transcribing)
+              const FamiliarLinearProgress(),
+            if (detail.isNotEmpty)
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  detail,
+                  key: const Key('voiceFixtureText'),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
+            if (state.phase == VoicePhase.error)
+              Text(
+                state.failure == VoiceFailureKind.unavailable
+                    ? (ru
+                          ? 'Нет доступного голосового модуля'
+                          : 'Voice module unavailable')
+                    : (ru
+                          ? 'Демо не завершено. Начните заново.'
+                          : 'Demo did not complete. Start again.'),
+                key: const Key('voiceError'),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall,
+              ),
+          ],
+        );
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(0, 0, 0, 0),
+          // Stable wrapper across phase changes: never dispose/reparent the
+          // active pointer listener merely to change the visual surface.
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: state.phase == VoicePhase.idle
+                  ? Colors.transparent
+                  : FamiliarEditorialTheme.of(context).surface,
+              borderRadius: BorderRadius.circular(18),
+              border:
+                  state.phase != VoicePhase.idle &&
+                      MediaQuery.highContrastOf(context)
+                  ? Border.all(color: theme.colorScheme.outline)
+                  : null,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              child: content,
             ),
           ),
         );

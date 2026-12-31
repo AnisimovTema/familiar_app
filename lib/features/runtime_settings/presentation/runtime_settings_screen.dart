@@ -5,7 +5,7 @@ import '../../../shared/presentation/familiar_controls.dart';
 import '../../../shared/presentation/familiar_icon.dart';
 import '../../../shared/presentation/familiar_progress.dart';
 import '../../../shared/presentation/glass_feature_page.dart';
-import '../../../shared/presentation/glass_panel.dart';
+import '../../../shared/presentation/familiar_editorial.dart';
 import '../../auth/presentation/auth_bloc.dart';
 import '../domain/runtime_settings.dart';
 import 'runtime_settings_bloc.dart';
@@ -162,274 +162,318 @@ class _RuntimeSettingsScreenState extends State<RuntimeSettingsScreen>
       },
       builder: (context, state) => GlassFeaturePage(
         title: runtimeHeading(context),
+        maxContentWidth: 640,
+        editorialHeader: true,
         children: [
           Text(
             runtimeText(
               context,
-              'Demo settings · this session only. No live model or microphone.',
-              'Демо-настройки · только текущий сеанс. Нет реальной модели или микрофона.',
+              'Preview · this session only. No live model or microphone.',
+              'Демо · только этот сеанс. Модель и микрофон не подключены.',
             ),
             key: const Key('runtimeDemoLabel'),
-            style: theme.textTheme.labelMedium,
+            style: FamiliarEditorialType.secondary(context),
+          ),
+          const SizedBox(height: 16),
+          FamiliarSectionHeading(
+            runtimeText(context, 'Working mode', 'Режим работы'),
           ),
           const SizedBox(height: 8),
-          GlassPanel(
+          FamiliarEditorialSurface(
+            padding: const EdgeInsets.all(8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  runtimeText(context, 'Working mode', 'Режим работы'),
-                  style: theme.textTheme.titleMedium,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  runtimeText(
-                    context,
-                    'Maid for everyday interaction; Agent for complex work.',
-                    'Maid для повседневного общения, Agent для сложной работы.',
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                _RuntimeChoiceGrid(
+                  modes: true,
                   children: [
                     for (final mode in RuntimeMode.values)
-                      FamiliarChoiceChip(
+                      FamiliarEditorialChoice(
                         key: Key('runtimeMode:${mode.name}'),
                         selected:
                             state.recovery != RuntimeRecovery.blocked &&
                             state.runtime.mode == mode,
-                        label: Text(modeLabel(context, mode)),
+                        label: modeLabel(context, mode),
+                        subtitle: mode == RuntimeMode.assistant
+                            ? runtimeText(
+                                context,
+                                'Everyday interaction',
+                                'Повседневное общение',
+                              )
+                            : runtimeText(
+                                context,
+                                'Complex work',
+                                'Сложная работа',
+                              ),
                         onSelected: !state.canEdit
                             ? null
                             : (_) => _bloc.switchMode(mode),
                       ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                Semantics(
-                  key: _modeStatusAnchor,
-                  liveRegion: true,
-                  child: Text(
-                    state.targetMode != null
-                        ? '${runtimeText(context, 'Loading preview mode', 'Загрузка деморежима')}: ${modeLabel(context, state.targetMode!)}'
-                        : state.recovery == RuntimeRecovery.blocked
-                        ? '${runtimeText(context, 'Last confirmed preview', 'Последний подтверждённый деморежим')}: ${modeLabel(context, state.runtime.mode)}'
-                        : '${runtimeText(context, 'Selected preview', 'Выбранный деморежим')}: ${modeLabel(context, state.runtime.mode)}',
-                    key: const Key('runtimeModeStatus'),
-                    style: theme.textTheme.titleSmall,
-                  ),
-                ),
-                if (state.busy) ...[
-                  const SizedBox(height: 8),
-                  FamiliarLinearProgress(
-                    key: const Key('runtimePending'),
-                    semanticsLabel: runtimeText(
-                      context,
-                      'Demo setting pending',
-                      'Демо-настройка выполняется',
-                    ),
-                  ),
-                ],
-                if (state.recovery != RuntimeRecovery.none ||
-                    state.failure != null) ...[
-                  const SizedBox(height: 8),
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      state.recovery == RuntimeRecovery.blocked
-                          ? runtimeText(
-                              context,
-                              'Preview load failed; recovery blocked. No active mode is confirmed.',
-                              'Демо-загрузка не удалась, восстановление заблокировано. Активный режим не подтверждён.',
-                            )
-                          : state.recovery == RuntimeRecovery.assistantRestored
-                          ? runtimeText(
-                              context,
-                              'Maid restored in the preview. Unfinished work is preserved.',
-                              'Maid восстановлен в демо. Незавершённая работа сохранена.',
-                            )
-                          : runtimeText(
-                              context,
-                              'Preview setting did not change. Try again.',
-                              'Демо-настройка не изменилась. Попробуй ещё раз.',
-                            ),
-                      key: const Key('runtimeError'),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color:
-                            state.recovery == RuntimeRecovery.assistantRestored
-                            ? theme.colorScheme.onSurface
-                            : theme.colorScheme.error,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Semantics(
+                        key: _modeStatusAnchor,
+                        liveRegion: true,
+                        child: Text(
+                          state.targetMode != null
+                              ? '${runtimeText(context, 'Loading preview mode', 'Загрузка деморежима')}: ${modeLabel(context, state.targetMode!)}'
+                              : state.recovery == RuntimeRecovery.blocked
+                              ? '${runtimeText(context, 'Last confirmed preview', 'Последний подтверждённый деморежим')}: ${modeLabel(context, state.runtime.mode)}'
+                              : '${runtimeText(context, 'Selected preview', 'Выбранный деморежим')}: ${modeLabel(context, state.runtime.mode)}',
+                          key: const Key('runtimeModeStatus'),
+                          style: FamiliarEditorialType.secondary(context),
+                        ),
                       ),
-                    ),
-                  ),
-                ],
-                if (state.recovery == RuntimeRecovery.blocked) ...[
-                  const SizedBox(height: 8),
-                  FamiliarOutlinedButton(
-                    key: const Key('runtimeRecoverAssistant'),
-                    onPressed: state.busy ? null : _bloc.recoverAssistant,
-                    child: Text(
-                      runtimeText(
-                        context,
-                        'Retry Maid recovery',
-                        'Повторить восстановление Maid',
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          GlassPanel(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  runtimeText(context, 'Idle return', 'Возврат при простое'),
-                  style: theme.textTheme.titleMedium,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  runtimeText(
-                    context,
-                    'Return from Agent to Maid after inactivity. Preview preference only; no timer is running.',
-                    'Возврат из Agent в Maid после простоя. Только демо-настройка, таймер не запущен.',
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final delay in IdleReturnDelay.values)
-                      FamiliarChoiceChip(
-                        key: Key('runtimeIdle:${delay.name}'),
-                        selected: state.runtime.idleReturn == delay,
-                        label: Text(delayLabel(context, delay)),
-                        onSelected: !state.canEdit
-                            ? null
-                            : (_) => _bloc.setIdleReturn(delay),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          GlassPanel(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  runtimeText(context, 'Availability', 'Доступность'),
-                  style: theme.textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                FamiliarTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const FamiliarIcon(FamiliarGlyph.micNone),
-                  title: Text(runtimeText(context, 'Voice call', 'Звонок')),
-                  subtitle: Text(
-                    callLabel(context, state.callBlock),
-                    key: const Key('runtimeCallStatus'),
-                  ),
-                ),
-                const Divider(height: 8),
-                FamiliarTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const FamiliarIcon(FamiliarGlyph.bookmarkOutline),
-                  title: Text(
-                    runtimeText(
-                      context,
-                      'Active-job checkpoint',
-                      'Контрольная точка поручения',
-                    ),
-                  ),
-                  subtitle: Text(
-                    state.pending == RuntimeSettingsOperation.switchMode &&
-                            state.runtime.checkpoint != RuntimeCheckpoint.none
-                        ? runtimeText(
+                      if (state.busy) ...[
+                        const SizedBox(height: 8),
+                        FamiliarLinearProgress(
+                          key: const Key('runtimePending'),
+                          semanticsLabel: runtimeText(
                             context,
-                            'Preview checkpoint while switching. No real job is running.',
-                            'Демо-точка при переключении. Реальное поручение не выполняется.',
-                          )
-                        : checkpointLabel(context, state.runtime.checkpoint),
-                    key: const Key('runtimeCheckpointStatus'),
+                            'Demo setting pending',
+                            'Демо-настройка выполняется',
+                          ),
+                        ),
+                      ],
+                      if (state.recovery != RuntimeRecovery.none ||
+                          state.failure != null) ...[
+                        const SizedBox(height: 12),
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            state.recovery == RuntimeRecovery.blocked
+                                ? runtimeText(
+                                    context,
+                                    'Preview load failed; recovery blocked. No active mode is confirmed.',
+                                    'Демо-загрузка не удалась, восстановление заблокировано. Активный режим не подтверждён.',
+                                  )
+                                : state.recovery ==
+                                      RuntimeRecovery.assistantRestored
+                                ? runtimeText(
+                                    context,
+                                    'Maid restored in the preview. Unfinished work is preserved.',
+                                    'Maid восстановлен в демо. Незавершённая работа сохранена.',
+                                  )
+                                : runtimeText(
+                                    context,
+                                    'Preview setting did not change. Try again.',
+                                    'Демо-настройка не изменилась. Попробуй ещё раз.',
+                                  ),
+                            key: const Key('runtimeError'),
+                            style: FamiliarEditorialType.secondary(context)
+                                .copyWith(
+                                  color:
+                                      state.recovery ==
+                                          RuntimeRecovery.assistantRestored
+                                      ? FamiliarEditorialTheme.of(context)
+                                            .primary
+                                      : theme.colorScheme.error,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                          ),
+                        ),
+                      ],
+                      if (state.recovery == RuntimeRecovery.blocked) ...[
+                        const SizedBox(height: 12),
+                        FamiliarFilledButton(
+                          key: const Key('runtimeRecoverAssistant'),
+                          onPressed: state.busy ? null : _bloc.recoverAssistant,
+                          child: Text(
+                            runtimeText(
+                              context,
+                              'Retry Maid recovery',
+                              'Повторить восстановление Maid',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ],
             ),
           ),
+          const SizedBox(height: 24),
+          FamiliarSectionHeading(
+            runtimeText(context, 'Idle return', 'Возврат при простое'),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            runtimeText(
+              context,
+              'Return to Maid after Agent is idle. No timer is running.',
+              'Возврат в Maid после простоя Agent. Таймер не запущен.',
+            ),
+            style: FamiliarEditorialType.secondary(context),
+          ),
           const SizedBox(height: 8),
-          GlassPanel(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+          FamiliarEditorialSurface(
+            radius: 16,
+            padding: const EdgeInsets.all(5),
+            child: _RuntimeChoiceGrid(
               children: [
-                Text('TinyASR', style: theme.textTheme.titleMedium),
-                const SizedBox(height: 4),
-                Text(
-                  runtimeText(
-                    context,
-                    'On-device speech recognition · planned Rust/FFI integration.',
-                    'Локальное распознавание речи · планируется интеграция Rust/FFI.',
+                for (final delay in IdleReturnDelay.values)
+                  FamiliarEditorialChoice(
+                    key: Key('runtimeIdle:${delay.name}'),
+                    selected: state.runtime.idleReturn == delay,
+                    label: delayLabel(context, delay),
+                    onSelected: !state.canEdit
+                        ? null
+                        : (_) => _bloc.setIdleReturn(delay),
                   ),
-                ),
-                const SizedBox(height: 8),
-                FamiliarSwitchTile(
-                  key: const Key('runtimeAsrOptIn'),
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    runtimeText(
-                      context,
-                      'Opt in to the preview',
-                      'Включить демо-настройку',
-                    ),
-                  ),
-                  subtitle: Text(
-                    runtimeText(
-                      context,
-                      'No microphone access is requested.',
-                      'Доступ к микрофону не запрашивается.',
-                    ),
-                  ),
-                  value: state.localAsr.demoOptIn,
-                  onChanged: !state.canEdit ? null : _bloc.setLocalAsrOptIn,
-                ),
-                const Divider(height: 8),
-                Text(
-                  runtimeText(
-                    context,
-                    'Model: not bundled. Native integration is not connected.',
-                    'Модель не включена в приложение. Нативная интеграция не подключена.',
-                  ),
-                  key: const Key('runtimeAsrAvailability'),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  runtimeText(
-                    context,
-                    'Microphone permission: not requested. No audio collected.',
-                    'Разрешение микрофона не запрашивалось. Аудио не собирается.',
-                  ),
-                  key: const Key('runtimeAsrPermission'),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  runtimeText(
-                    context,
-                    'Actual support depends on benchmark and verified model assets.',
-                    'Реальная поддержка зависит от теста производительности и проверенных файлов модели.',
-                  ),
-                  style: theme.textTheme.bodySmall,
-                ),
               ],
             ),
+          ),
+          const SizedBox(height: 24),
+          FamiliarSectionHeading(
+            runtimeText(context, 'Availability', 'Доступность'),
+          ),
+          const SizedBox(height: 4),
+          FamiliarTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const FamiliarIcon(FamiliarGlyph.micNone),
+            title: Text(
+              runtimeText(context, 'Voice call', 'Звонок'),
+              style: FamiliarEditorialType.item(context),
+            ),
+            subtitle: Text(
+              callLabel(context, state.callBlock),
+              key: const Key('runtimeCallStatus'),
+              style: FamiliarEditorialType.secondary(context),
+            ),
+          ),
+          const FamiliarEditorialDivider(),
+          FamiliarTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const FamiliarIcon(FamiliarGlyph.bookmarkOutline),
+            title: Text(
+              runtimeText(
+                context,
+                'Active-job checkpoint',
+                'Контрольная точка поручения',
+              ),
+              style: FamiliarEditorialType.item(context),
+            ),
+            subtitle: Text(
+              state.pending == RuntimeSettingsOperation.switchMode &&
+                      state.runtime.checkpoint != RuntimeCheckpoint.none
+                  ? runtimeText(
+                      context,
+                      'Preview checkpoint while switching. No real job is running.',
+                      'Демо-точка при переключении. Реальное поручение не выполняется.',
+                    )
+                  : checkpointLabel(context, state.runtime.checkpoint),
+              key: const Key('runtimeCheckpointStatus'),
+              style: FamiliarEditorialType.secondary(context),
+            ),
+          ),
+          const SizedBox(height: 24),
+          const FamiliarSectionHeading('TinyASR'),
+          const SizedBox(height: 4),
+          Text(
+            runtimeText(
+              context,
+              'On-device speech recognition · planned Rust/FFI integration.',
+              'Локальное распознавание речи · планируется интеграция Rust/FFI.',
+            ),
+            style: FamiliarEditorialType.secondary(context),
+          ),
+          const SizedBox(height: 4),
+          FamiliarSwitchTile(
+            key: const Key('runtimeAsrOptIn'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              runtimeText(
+                context,
+                'Opt in to the preview',
+                'Включить демо-настройку',
+              ),
+              style: FamiliarEditorialType.item(context),
+            ),
+            value: state.localAsr.demoOptIn,
+            onChanged: !state.canEdit ? null : _bloc.setLocalAsrOptIn,
+          ),
+          const FamiliarEditorialDivider(),
+          Text(
+            runtimeText(
+              context,
+              'Model: not bundled. Native integration is not connected.',
+              'Модель не включена в приложение. Нативная интеграция не подключена.',
+            ),
+            key: const Key('runtimeAsrAvailability'),
+            style: FamiliarEditorialType.secondary(context),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            runtimeText(
+              context,
+              'Microphone permission: not requested. No audio collected.',
+              'Разрешение микрофона не запрашивалось. Аудио не собирается.',
+            ),
+            key: const Key('runtimeAsrPermission'),
+            style: FamiliarEditorialType.secondary(context),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            runtimeText(
+              context,
+              'Actual support depends on benchmark and verified model assets.',
+              'Реальная поддержка зависит от теста производительности и проверенных файлов модели.',
+            ),
+            style: FamiliarEditorialType.meta(context),
           ),
         ],
       ),
     );
   }
+}
+
+/// Equal-width related choices; when text grows there is a purposeful second
+/// row rather than an orphaned narrow chip. No state or business logic here.
+class _RuntimeChoiceGrid extends StatelessWidget {
+  const _RuntimeChoiceGrid({required this.children, this.modes = false});
+  final List<Widget> children;
+  final bool modes;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final scale = MediaQuery.textScalerOf(context).scale(14);
+      final columns = modes
+          ? constraints.maxWidth >= 300 && scale <= 18
+                ? 2
+                : 1
+          : constraints.maxWidth >= 560 && scale <= 18
+          ? 5
+          : constraints.maxWidth >= 310 && scale <= 18
+          ? 3
+          : 2;
+      return Column(
+        children: [
+          for (var start = 0; start < children.length; start += columns) ...[
+            if (start > 0) const SizedBox(height: 4),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (
+                    var i = start;
+                    i < (start + columns).clamp(0, children.length);
+                    i++
+                  ) ...[
+                    if (i > start) const SizedBox(width: 4),
+                    Expanded(child: children[i]),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ],
+      );
+    },
+  );
 }

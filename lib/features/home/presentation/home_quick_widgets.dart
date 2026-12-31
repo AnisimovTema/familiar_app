@@ -1,9 +1,12 @@
 import 'package:familiar/shared/presentation/familiar_icon.dart';
+
 import '../../../shared/presentation/familiar_controls.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../shared/presentation/glass_panel.dart';
+import '../../../shared/presentation/familiar_editorial.dart';
 import '../domain/home_feed.dart';
 import 'home_bloc.dart';
 import 'home_labels.dart';
@@ -27,7 +30,7 @@ class HomeQuickWidgets extends StatelessWidget {
           builder: (context, constraints) {
             final heading = Text(
               ru ? 'Быстрые действия' : 'Quick actions',
-              style: Theme.of(context).textTheme.titleLarge,
+              style: FamiliarEditorialType.section(context),
             );
             final edit = FamiliarTextButton.icon(
               key: const Key('quickEdit'),
@@ -74,7 +77,7 @@ class HomeQuickWidgets extends StatelessWidget {
               final width = constraints.maxWidth;
               final compactText =
                   MediaQuery.textScalerOf(context).scale(14) <= 18;
-              final columns = width >= 820 && compactText
+              final columns = width >= 640 && compactText
                   ? 4
                   : width >= 350 && compactText
                   ? 2
@@ -122,10 +125,9 @@ class _QuickCard extends StatelessWidget {
         ru ? 'Пример · не прогноз' : 'Sample · not a forecast',
       QuickWidgetKind.chat => ru ? 'Демо-чат' : 'Demo chat',
     };
-    return GlassPanel(
+    return FamiliarEditorialSurface(
       padding: EdgeInsets.zero,
-      radius: 16,
-      shadow: false,
+      radius: 18,
       child: FamiliarTap(
         borderRadius: BorderRadius.circular(16),
         onTap: kind == QuickWidgetKind.chat
@@ -136,7 +138,7 @@ class _QuickCard extends StatelessWidget {
                 builder: (context) => _QuickPreview(kind: kind),
               ),
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -151,20 +153,22 @@ class _QuickCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       quickWidgetLabel(kind, ru),
-                      style: theme.textTheme.titleSmall,
+                      style: FamiliarEditorialType.item(context),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 6),
               Text(
                 value,
-                style: theme.textTheme.headlineSmall?.copyWith(
+                style: FamiliarEditorialType.detail(context).copyWith(
+                  fontSize: 26,
+                  height: 1.15,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
               const SizedBox(height: 4),
-              Text(detail, style: theme.textTheme.bodySmall),
+              Text(detail, style: FamiliarEditorialType.meta(context)),
             ],
           ),
         ),

@@ -3,6 +3,7 @@ import 'package:familiar/features/chat/data/demo_chat_repository.dart';
 import 'package:familiar/features/runtime_settings/presentation/runtime_settings_screen.dart';
 import 'package:familiar/features/runtime_settings/domain/runtime_settings.dart';
 import 'package:familiar/shared/presentation/familiar_controls.dart';
+import 'package:familiar/shared/presentation/familiar_editorial.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -33,7 +34,7 @@ void main() {
       expect(find.text('Loading preview mode: Agent'), findsOneWidget);
       expect(
         tester
-            .widget<FamiliarChoiceChip>(key('runtimeMode:assistant'))
+            .widget<FamiliarEditorialChoice>(key('runtimeMode:assistant'))
             .onSelected,
         isNull,
       );
@@ -46,7 +47,7 @@ void main() {
       await tap(tester, 'runtimeIdle:fiveMinutes');
       expect(
         tester
-            .widget<FamiliarChoiceChip>(key('runtimeIdle:fiveMinutes'))
+            .widget<FamiliarEditorialChoice>(key('runtimeIdle:fiveMinutes'))
             .selected,
         true,
       );
@@ -104,7 +105,7 @@ void main() {
       expect(find.text('Selected preview: Maid'), findsOneWidget);
       expect(
         tester
-            .widget<FamiliarChoiceChip>(key('runtimeIdle:fiveMinutes'))
+            .widget<FamiliarEditorialChoice>(key('runtimeIdle:fiveMinutes'))
             .selected,
         true,
       );
@@ -119,7 +120,7 @@ void main() {
       expect(find.text('Selected preview: Maid'), findsOneWidget);
       expect(
         tester
-            .widget<FamiliarChoiceChip>(key('runtimeIdle:tenMinutes'))
+            .widget<FamiliarEditorialChoice>(key('runtimeIdle:tenMinutes'))
             .selected,
         true,
       );
@@ -209,17 +210,19 @@ void main() {
       );
       expect(
         tester
-            .widget<FamiliarChoiceChip>(key('runtimeMode:assistant'))
+            .widget<FamiliarEditorialChoice>(key('runtimeMode:assistant'))
             .selected,
         false,
       );
       expect(
-        tester.widget<FamiliarChoiceChip>(key('runtimeMode:maximum')).selected,
+        tester
+            .widget<FamiliarEditorialChoice>(key('runtimeMode:maximum'))
+            .selected,
         false,
       );
       expect(
         tester
-            .widget<FamiliarChoiceChip>(key('runtimeMode:maximum'))
+            .widget<FamiliarEditorialChoice>(key('runtimeMode:maximum'))
             .onSelected,
         isNull,
       );
