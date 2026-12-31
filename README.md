@@ -15,3 +15,6 @@ Private Flutter client, Android / iOS. Product name Familiar and permanent Andro
 
 ## Development
 Use FVM Flutter 3.47.5 (locally verified). Run `flutter pub get`, `flutter analyze`, and `flutter test`. Android and iOS runner templates are present. Android debug build requires a configured SDK; iOS build/signing requires macOS and Xcode. Work on feature branches; review/merge through PR.
+
+## Artwork credits
+[Core Line icons by Streamline](https://www.streamlinehq.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [third-party artwork notices](THIRD_PARTY_NOTICES.md).
