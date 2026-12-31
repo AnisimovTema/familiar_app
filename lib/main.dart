@@ -1,7 +1,15 @@
 import 'package:flutter/material.dart';
-import 'app/app.dart';
-import 'features/chat/data/demo_chat_repository.dart';
+import 'package:flutter/services.dart';
+
+import 'app/build_config.dart';
+import 'app/build_entry.dart';
 
 void main() {
-  runApp(FamiliarApp(repository: DemoChatRepository()));
+  final config = FamiliarBuildConfig.parse(
+    nativeFlavor: appFlavor,
+    declaredFlavor: const String.fromEnvironment('FAMILIAR_FLAVOR'),
+    origin: const String.fromEnvironment('FAMILIAR_CORE_ORIGIN'),
+    protocol: const String.fromEnvironment('FAMILIAR_CORE_PROTOCOL'),
+  );
+  runApp(buildFamiliarEntry(config));
 }
