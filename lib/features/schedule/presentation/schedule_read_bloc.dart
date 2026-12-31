@@ -45,19 +45,40 @@ class ScheduleReadBloc extends Cubit<ScheduleReadState> {
   final _seenCursors = <ScheduleKind, Set<String>>{};
   String? _appSessionId;
   bool _blockedAppSession = false;
+  bool _appViewOpen = false;
 
-  /// Fixture provider must not follow a previously opened route into a new
-  /// app account/session. App identity is only an additional UI fence, never
-  /// owner proof or a Core scope grant.
-  bool bindAppSession(String? sessionId) {
+  /// Observe the app identity before any route is opened. The first signed-out
+  /// state does not consume an injected fixture; losing a bound identity does.
+  /// This UI fence never grants access to Core.
+  void observeAppSession(String? sessionId) {
+    if (isClosed || _blockedAppSession) return;
+    if (_appSessionId == null && (sessionId == null || sessionId.isEmpty)) {
+      return;
+    }
     if (sessionId == null ||
+        sessionId.isEmpty ||
         (_appSessionId != null && _appSessionId != sessionId)) {
       _blockedAppSession = true;
-      if (!isClosed) _revoke();
+      _appViewOpen = false;
+      _revoke();
+      return;
+    }
+    if (_appSessionId == null) {
+      _appSessionId = sessionId;
+      clearVisible();
+    }
+  }
+
+  bool bindAppSession(String? sessionId) {
+    if (isClosed) return false;
+    observeAppSession(sessionId);
+    if (_blockedAppSession || sessionId == null || sessionId.isEmpty) {
+      _blockedAppSession = true;
+      _appViewOpen = false;
+      _revoke();
       return false;
     }
-    if (_blockedAppSession) return false;
-    _appSessionId = sessionId;
+    _appViewOpen = true;
     return true;
   }
 
@@ -75,6 +96,7 @@ class ScheduleReadBloc extends Cubit<ScheduleReadState> {
       _revoke();
       return;
     }
+    if (_appSessionId != null && !_appViewOpen) return;
     final stamp = repository.scopeStamp(scope);
     if (stamp == null) {
       _revoke();
@@ -233,7 +255,8 @@ class ScheduleReadBloc extends Cubit<ScheduleReadState> {
     _stamp = null;
     _requests.clear();
     _seenCursors.clear();
-    emit(ScheduleReadState());
+    _appViewOpen = false;
+    emit(ScheduleReadState(revoked: state.revoked || _blockedAppSession));
   }
 
   @override

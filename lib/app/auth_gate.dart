@@ -18,8 +18,10 @@ import '../features/home/domain/home_feed.dart';
 import '../features/home/presentation/home_bloc.dart';
 import '../features/organizer/data/demo_organizer_repository.dart';
 import '../features/organizer/presentation/organizer_bloc.dart';
+import '../features/organizer/presentation/organizer_read_bloc.dart';
 import '../features/schedule/data/demo_schedule_repository.dart';
 import '../features/schedule/presentation/schedule_bloc.dart';
+import '../features/schedule/presentation/schedule_read_bloc.dart';
 import '../features/memory/data/demo_memory_repository.dart';
 import '../features/memory/presentation/memory_bloc.dart';
 import '../features/development/data/demo_development_repository.dart';
@@ -77,15 +79,35 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    return BlocListener<AuthBloc, AuthState>(
-      listenWhen: (previous, current) =>
-          previous.stage == AuthStage.unlocked &&
-          current.stage != AuthStage.unlocked,
-      listener: (context, _) {
-        // All app-owned detail/editor sheets are above this root route.
-        // Leave no unlocked overlay visible when the session is gated.
-        Navigator.of(context).popUntil((route) => route.isFirst);
-      },
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<AuthBloc, AuthState>(
+          listenWhen: (previous, current) =>
+              previous.session?.id != current.session?.id,
+          listener: (context, state) {
+            // Bind injected fixtures at identity acquisition, not first visit.
+            // Sign-out invalidates even a provider whose route never opened.
+            context.read<OrganizerReadBloc?>()?.observeAppSession(
+              state.session?.id,
+            );
+            context.read<ScheduleReadBloc?>()?.observeAppSession(
+              state.session?.id,
+            );
+          },
+        ),
+        BlocListener<AuthBloc, AuthState>(
+          listenWhen: (previous, current) =>
+              previous.stage == AuthStage.unlocked &&
+              current.stage != AuthStage.unlocked,
+          listener: (context, _) {
+            context.read<OrganizerReadBloc?>()?.clearVisible();
+            context.read<ScheduleReadBloc?>()?.clearVisible();
+            // All app-owned detail/editor sheets are above this root route.
+            // Leave no unlocked overlay visible when the session is gated.
+            Navigator.of(context).popUntil((route) => route.isFirst);
+          },
+        ),
+      ],
       child: BlocConsumer<AuthBloc, AuthState>(
         listenWhen: (previous, current) =>
             previous.autofillRevision != current.autofillRevision,

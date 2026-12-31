@@ -78,21 +78,38 @@ class OrganizerReadBloc extends Cubit<OrganizerReadState> {
   bool _appSessionBlocked = false;
   bool _appViewOpen = false;
 
-  /// The app session is an additional UI lifetime fence, never owner proof or
-  /// a Core grant. A fixture provider previously bound to one app session must
-  /// be replaced before a different app session can open it.
-  bool bindAppSession(String? sessionId) {
-    if (isClosed) return false;
-    if (_appSessionBlocked ||
-        sessionId == null ||
+  /// Observe the app identity before any route is opened. Initial signed-out
+  /// state does not consume an injected fixture; losing a bound identity does.
+  /// This UI fence never grants access to Core.
+  void observeAppSession(String? sessionId) {
+    if (isClosed || _appSessionBlocked) return;
+    if (_appSessionId == null && (sessionId == null || sessionId.isEmpty)) {
+      return;
+    }
+    if (sessionId == null ||
         sessionId.isEmpty ||
         (_appSessionId != null && _appSessionId != sessionId)) {
       _appSessionBlocked = true;
       _appViewOpen = false;
       _revoke();
+      return;
+    }
+    if (_appSessionId == null) {
+      _appSessionId = sessionId;
+      clearVisible();
+    }
+  }
+
+  /// Explicitly open a view in the previously observed app session.
+  bool bindAppSession(String? sessionId) {
+    if (isClosed) return false;
+    observeAppSession(sessionId);
+    if (_appSessionBlocked || sessionId == null || sessionId.isEmpty) {
+      _appSessionBlocked = true;
+      _appViewOpen = false;
+      _revoke();
       return false;
     }
-    _appSessionId = sessionId;
     _appViewOpen = true;
     return true;
   }
