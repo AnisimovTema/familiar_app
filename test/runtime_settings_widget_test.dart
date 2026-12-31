@@ -22,13 +22,15 @@ void main() {
       await enter(tester);
       await openSettings(tester);
       expect(key('runtimeDemoLabel'), findsOneWidget);
-      expect(find.text('Selected preview: Assistant'), findsOneWidget);
+      expect(find.text('Maid'), findsOneWidget);
+      expect(find.text('Agent'), findsOneWidget);
+      expect(find.text('Selected preview: Maid'), findsOneWidget);
       await tester.ensureVisible(key('runtimeMode:maximum'));
       await tester.pumpAndSettle();
       await tester.tap(key('runtimeMode:maximum'));
       await tester.pump();
       expect(key('runtimePending'), findsOneWidget);
-      expect(find.text('Loading preview mode: Maximum'), findsOneWidget);
+      expect(find.text('Loading preview mode: Agent'), findsOneWidget);
       expect(
         tester
             .widget<FamiliarChoiceChip>(key('runtimeMode:assistant'))
@@ -36,7 +38,7 @@ void main() {
         isNull,
       );
       await tester.pumpAndSettle();
-      expect(find.text('Selected preview: Maximum'), findsOneWidget);
+      expect(find.text('Selected preview: Agent'), findsOneWidget);
       expect(
         find.text('Example checkpoint saved in the preview only.'),
         findsOneWidget,
@@ -64,7 +66,7 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       await tap(tester, 'profileRuntimeSettings');
-      expect(find.text('Selected preview: Maximum'), findsOneWidget);
+      expect(find.text('Selected preview: Agent'), findsOneWidget);
       await tester.ensureVisible(key('runtimeAsrOptIn'));
       expect(
         tester.widget<FamiliarSwitchTile>(key('runtimeAsrOptIn')).value,
@@ -99,7 +101,7 @@ void main() {
       await tester.enterText(key('authPin'), '123456');
       await tap(tester, 'authPinSubmit');
       await openSettings(tester);
-      expect(find.text('Selected preview: Assistant'), findsOneWidget);
+      expect(find.text('Selected preview: Maid'), findsOneWidget);
       expect(
         tester
             .widget<FamiliarChoiceChip>(key('runtimeIdle:fiveMinutes'))
@@ -114,7 +116,7 @@ void main() {
       await tap(tester, 'authDemoEntry');
       await tap(tester, 'authSkipDemoPin');
       await openSettings(tester);
-      expect(find.text('Selected preview: Assistant'), findsOneWidget);
+      expect(find.text('Selected preview: Maid'), findsOneWidget);
       expect(
         tester
             .widget<FamiliarChoiceChip>(key('runtimeIdle:tenMinutes'))
@@ -146,7 +148,7 @@ void main() {
       await openSettings(tester);
       expect(find.text('Режим работы и голос'), findsWidgets);
       await tap(tester, 'runtimeMode:maximum');
-      expect(find.text('Выбранный деморежим: Максимум'), findsOneWidget);
+      expect(find.text('Выбранный деморежим: Agent'), findsOneWidget);
       await tap(tester, 'runtimeIdle:disabled');
       await tap(tester, 'runtimeAsrOptIn');
       expect(
@@ -198,7 +200,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Last confirmed preview: Assistant'), findsOneWidget);
+      expect(find.text('Last confirmed preview: Maid'), findsOneWidget);
       expect(
         find.text(
           'Preview load failed; recovery blocked. No active mode is confirmed.',
@@ -229,10 +231,10 @@ void main() {
       expect(key('runtimePending'), findsOneWidget);
       modes.recoveryRequests.single.complete(const RuntimeModeSnapshot());
       await tester.pumpAndSettle();
-      expect(find.text('Selected preview: Assistant'), findsOneWidget);
+      expect(find.text('Selected preview: Maid'), findsOneWidget);
       expect(
         find.text(
-          'Assistant restored in the preview. Unfinished work is preserved.',
+          'Maid restored in the preview. Unfinished work is preserved.',
         ),
         findsOneWidget,
       );
