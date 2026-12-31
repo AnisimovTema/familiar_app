@@ -10,6 +10,7 @@ import '../domain/mobile_pairing.dart';
 import '../../organizer/data/mobile_organizer_fixture_repository.dart';
 import '../../quick_notes/data/mobile_notes_fixture_repository.dart';
 import '../../schedule/data/mobile_schedule_fixture_repository.dart';
+import '../../project_organizer/data/mobile_project_organizer_fixture_repository.dart';
 import 'pairing_proof.dart';
 
 /// Separate v0.4 TLS-only lab client. No non-loopback origin, injected insecure
@@ -657,6 +658,54 @@ class MobilePairingFixtureClient implements MobilePairingFixtureRepository {
 
     return MobileScheduleFixtureRepository(
       grant: grant,
+      sessionCurrent: current,
+      sessionInvalidations: invalidations,
+      wire: (call) async {
+        if (!current() || _exchangeBusy || _revoking) {
+          throw const PairingFailure(PairingFailureKind.unauthorized);
+        }
+        final epoch = _epoch, bearer = _bearer();
+        try {
+          final data = await _wire(
+            'GET',
+            call.path,
+            bearer,
+            query: call.params,
+          );
+          _requireEpoch(epoch);
+          if (!current()) {
+            throw const PairingFailure(PairingFailureKind.unauthorized);
+          }
+          return data;
+        } on PairingFailure catch (failure) {
+          if (failure.kind == PairingFailureKind.unauthorized &&
+              epoch == _epoch) {
+            clearLocalSession();
+          }
+          rethrow;
+        }
+      },
+    );
+  }
+
+  /// Fixed synthetic target; metadata is not a grant. Core decides every
+  /// project read, independent of chat. The paired session remains opaque.
+  MobileProjectOrganizerFixtureRepository openProjectOrganizerReadFixture(
+    ProjectOrganizerFixtureTarget target,
+  ) {
+    final bound = _requireSession();
+    bool current() {
+      final active = activeSession;
+      return !_disposed &&
+          active != null &&
+          active.sessionId == bound.sessionId &&
+          active.deviceId == bound.deviceId &&
+          active.generation == bound.generation &&
+          active.actorId == bound.actorId;
+    }
+
+    return MobileProjectOrganizerFixtureRepository(
+      target: target,
       sessionCurrent: current,
       sessionInvalidations: invalidations,
       wire: (call) async {
