@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../domain/organizer_read.dart';
 
 enum OrganizerReadStage { idle, loading, ready, paging, error }
@@ -73,6 +74,42 @@ class OrganizerReadBloc extends Cubit<OrganizerReadState> {
   final _requests = <Object, int>{};
   final _filters = <OrganizerReadKind, OrganizerReadOwner?>{};
 
+  String? _appSessionId;
+  bool _appSessionBlocked = false;
+  bool _appViewOpen = false;
+
+  /// The app session is an additional UI lifetime fence, never owner proof or
+  /// a Core grant. A fixture provider previously bound to one app session must
+  /// be replaced before a different app session can open it.
+  bool bindAppSession(String? sessionId) {
+    if (isClosed) return false;
+    if (_appSessionBlocked ||
+        sessionId == null ||
+        sessionId.isEmpty ||
+        (_appSessionId != null && _appSessionId != sessionId)) {
+      _appSessionBlocked = true;
+      _appViewOpen = false;
+      _revoke();
+      return false;
+    }
+    _appSessionId = sessionId;
+    _appViewOpen = true;
+    return true;
+  }
+
+  /// Clear lists, nested details, filters and outstanding response authority
+  /// when the route leaves or is removed by the auth gate. A bound provider
+  /// cannot refresh until the same app session explicitly opens a new view.
+  void clearVisible() {
+    if (isClosed) return;
+    _epoch++;
+    _stamp = null;
+    _appViewOpen = false;
+    _requests.clear();
+    _filters.clear();
+    emit(OrganizerReadState(revoked: state.revoked || _appSessionBlocked));
+  }
+
   void _revoke() {
     _epoch++;
     _stamp = null;
@@ -83,6 +120,11 @@ class OrganizerReadBloc extends Cubit<OrganizerReadState> {
 
   Future<void> refresh() async {
     if (isClosed) return;
+    if (_appSessionBlocked) {
+      _revoke();
+      return;
+    }
+    if (_appSessionId != null && !_appViewOpen) return;
     final stamp = repository.scopeStamp(scope);
     if (stamp == null) {
       _revoke();
@@ -516,7 +558,9 @@ class OrganizerReadBloc extends Cubit<OrganizerReadState> {
   Future<void> close() async {
     _epoch++;
     _stamp = null;
+    _appViewOpen = false;
     _requests.clear();
+    _filters.clear();
     await _invalidations.cancel();
     return super.close();
   }
