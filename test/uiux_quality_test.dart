@@ -108,6 +108,29 @@ void main() {
       semantics.dispose();
     },
   );
+  testWidgets(
+    'short 150% chat scrolls and preserves compose and drawer access',
+    (tester) async {
+      size(tester, const Size(320, 640));
+      final dispatcher = tester.binding.platformDispatcher;
+      dispatcher.localesTestValue = const [Locale('ru')];
+      dispatcher.platformBrightnessTestValue = Brightness.dark;
+      dispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(dispatcher.clearLocalesTestValue);
+      addTearDown(dispatcher.clearPlatformBrightnessTestValue);
+      addTearDown(dispatcher.clearTextScaleFactorTestValue);
+      await enter(tester);
+      expect(tester.takeException(), isNull);
+      await submit(tester, 'Синтетическое сообщение');
+      expect(find.text('Синтетическое сообщение'), findsOneWidget);
+      await tap(tester, 'workspaceOpen');
+      expect(
+        find.byKey(const Key('workspaceProject:demo-project-library')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
   testWidgets('rail reflow preserves chat messages and navigation key focus', (
     tester,
   ) async {
