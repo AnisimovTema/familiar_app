@@ -19,6 +19,7 @@ import '../features/home/presentation/home_bloc.dart';
 import '../features/organizer/data/demo_organizer_repository.dart';
 import '../features/organizer/presentation/organizer_bloc.dart';
 import '../features/organizer/presentation/organizer_read_bloc.dart';
+import '../features/mobile_pairing/presentation/paired_chat_lab_bloc.dart';
 import '../features/schedule/data/demo_schedule_repository.dart';
 import '../features/schedule/presentation/schedule_bloc.dart';
 import '../features/schedule/presentation/schedule_read_bloc.dart';
@@ -48,6 +49,18 @@ class AuthGate extends StatefulWidget {
 }
 
 class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
+  PairedChatLabAccess? _pairedChatAccess;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final next = context.read<PairedChatLabAccess?>();
+    if (!identical(next, _pairedChatAccess)) {
+      _pairedChatAccess?.invalidate();
+      _pairedChatAccess = next;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -56,6 +69,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _pairedChatAccess?.invalidate();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -71,6 +85,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
     } else if (state == AppLifecycleState.hidden ||
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
+      context.read<PairedChatLabAccess?>()?.invalidate();
       context.read<AuthBloc>().add(
         const AuthLifecycleChanged(backgrounded: true),
       );
@@ -85,6 +100,9 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
           listenWhen: (previous, current) =>
               previous.session?.id != current.session?.id,
           listener: (context, state) {
+            context.read<PairedChatLabAccess?>()?.observeAppSession(
+              state.session?.id,
+            );
             // Bind injected fixtures at identity acquisition, not first visit.
             // Sign-out invalidates even a provider whose route never opened.
             context.read<OrganizerReadBloc?>()?.observeAppSession(
@@ -100,6 +118,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
               previous.stage == AuthStage.unlocked &&
               current.stage != AuthStage.unlocked,
           listener: (context, _) {
+            context.read<PairedChatLabAccess?>()?.invalidate();
             context.read<OrganizerReadBloc?>()?.clearVisible();
             context.read<ScheduleReadBloc?>()?.clearVisible();
             // All app-owned detail/editor sheets are above this root route.

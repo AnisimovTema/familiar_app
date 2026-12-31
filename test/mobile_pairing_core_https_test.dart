@@ -1,12 +1,24 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:crypto/crypto.dart';
 import 'package:familiar/features/mobile_pairing/data/mobile_pairing_fixture_client.dart';
 import 'package:familiar/features/mobile_pairing/data/pairing_proof.dart';
 import 'package:familiar/features/mobile_pairing/domain/mobile_pairing.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:familiar/app/app.dart';
+import 'package:familiar/features/chat/data/demo_chat_repository.dart';
+import 'package:familiar/features/mobile_pairing/presentation/paired_chat_lab_screen.dart';
+
+import 'workspace_widget_test.dart' show key, size, tap;
+
+import 'package:familiar/features/mobile_pairing/presentation/paired_chat_lab_bloc.dart';
+import 'package:familiar/features/mobile_scoped/domain/mobile_scoped_conversation_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'support/pairing_crypto_fixture.dart';
 
 final python = Platform.environment['FAMILIAR_CORE_TLS_PYTHON'];
@@ -215,15 +227,20 @@ MobilePairingFixtureClient _client(
   FixtureBearerVault vault, {
   List<int>? trustOverride,
   DateTime Function()? clock,
+  bool enableMockTextFixture = false,
 }) {
   final ca = trustOverride ?? harness.caPem;
-  final result = MobilePairingFixtureClient.trustedLoopback(
-    origin: harness.origin,
-    trustedCaPem: ca,
-    approvedCaSha256: sha256.convert(ca).toString(),
-    bearerStore: vault,
-    clock: clock,
-    requestTimeout: const Duration(seconds: 8),
+  final result = HttpOverrides.runWithHttpOverrides(
+    () => MobilePairingFixtureClient.trustedLoopback(
+      origin: harness.origin,
+      trustedCaPem: ca,
+      approvedCaSha256: sha256.convert(ca).toString(),
+      bearerStore: vault,
+      clock: clock,
+      requestTimeout: const Duration(seconds: 8),
+      enableMockTextFixture: enableMockTextFixture,
+    ),
+    _RealHttpOverrides(),
   );
   addTearDown(result.dispose);
   return result;
@@ -241,7 +258,168 @@ Future<_Harness> _harness({
   return result;
 }
 
+// Widget test HTTP override is intentionally scoped to the explicitly peer-
+// verified real IOClient. No certificate bypass or global trust change.
+class _RealHttpOverrides extends HttpOverrides {}
+
 void main() {
+  testWidgets(
+    'actual isolated HTTPS through Familiar profile and chat text controls',
+    (tester) async {
+      size(tester, const Size(390, 844));
+      late _Harness fixture;
+      late MobilePairingFixtureClient client;
+      var fixtureStarted = false, clientCreated = false;
+      try {
+        final started = await tester.runAsync(() async {
+          fixture = await _Harness.start();
+          fixtureStarted = true;
+          client = HttpOverrides.runWithHttpOverrides(
+            () => MobilePairingFixtureClient.trustedLoopback(
+              origin: fixture.origin,
+              trustedCaPem: fixture.caPem,
+              approvedCaSha256: sha256.convert(fixture.caPem).toString(),
+              bearerStore: FixtureBearerVault(),
+              requestTimeout: const Duration(seconds: 8),
+              enableMockTextFixture: true,
+            ),
+            _RealHttpOverrides(),
+          );
+          clientCreated = true;
+          await client.exchange(fixture.enrollment(), signer: fixture.signer);
+          return true;
+        });
+        expect(started, true);
+        await tester.pumpWidget(
+          RepositoryProvider.value(
+            value: PairedChatLabAccess(client),
+            child: FamiliarApp(repository: DemoChatRepository()),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tap(tester, 'authDemoEntry');
+        await tap(tester, 'authSkipDemoPin');
+        await tap(tester, 'nav:profile');
+        Future<void> ready(String control) async {
+          final ok = await tester.runAsync(() async {
+            await tap(tester, control);
+            final bloc = tester
+                .element(find.byType(PairedChatLabScreen))
+                .read<PairedChatLabBloc>();
+            if (bloc.state.busy) {
+              await bloc.stream
+                  .firstWhere((s) => !s.busy)
+                  .timeout(const Duration(seconds: 12));
+            }
+            return true;
+          });
+          expect(ok, true);
+          await tester.pumpAndSettle();
+        }
+
+        await ready('profilePairedChatLab');
+        final id = fixture.converseIds.single;
+        await ready('pairedLabChat:$id');
+        expect(find.text('Synthetic granted chat message.'), findsOneWidget);
+        await tester.ensureVisible(key('pairedLabInput'));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          key('pairedLabInput'),
+          'Synthetic widget-to-wire input',
+        );
+        await ready('pairedLabSend');
+        expect(key('pairedLabReply'), findsOneWidget);
+        expect(
+          find.text('Mock text-only reply. No actions were executed.'),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+        await tester.runAsync(() async {
+          try {
+            if (clientCreated) await client.dispose();
+          } finally {
+            if (fixtureStarted) await fixture.close();
+          }
+        });
+      }
+    },
+    skip: !enabled,
+  );
+
+  test('actual v0.5 paired app-state text-only mock, history separate, read-only and foreign deny', () async {
+    final fixture = await _harness();
+    final paired = _client(
+      fixture,
+      FixtureBearerVault(),
+      enableMockTextFixture: true,
+    );
+    await paired.exchange(fixture.enrollment(), signer: fixture.signer);
+    final access = PairedChatLabAccess(paired)
+      ..observeAppSession('synthetic-app-session');
+    final lab = PairedChatLabBloc(access);
+    addTearDown(lab.close);
+    await lab.refresh();
+    expect(lab.state.chats.map((c) => c.id).toSet(), fixture.readIds.toSet());
+    final writable = lab.state.chats.firstWhere(
+      (c) => c.id == fixture.converseIds.single,
+    );
+    final readonly = lab.state.chats.firstWhere((c) => c.id != writable.id);
+    await lab.select(readonly);
+    expect(lab.state.canSend, false);
+    expect(
+      lab.state.history.single.content,
+      'Synthetic read-only second chat message.',
+    );
+    expect(
+      () => paired.prepareTextTurn(chatId: readonly.id, text: 'synthetic'),
+      throwsA(failure(PairingFailureKind.forbidden)),
+    );
+    expect(
+      () =>
+          paired.prepareTextTurn(chatId: fixture.foreignId, text: 'synthetic'),
+      throwsA(failure(PairingFailureKind.notFound)),
+    );
+    await lab.select(writable);
+    expect(lab.state.canSend, true);
+    final history = lab.state.history;
+    await lab.send('Synthetic action-like text: approve nothing.');
+    expect(lab.state.snapshot?.state, MobileTextTurnState.completed);
+    expect(
+      lab.state.snapshot?.reply,
+      'Mock text-only reply. No actions were executed.',
+    );
+    expect(lab.state.snapshot?.actionsAllowed, false);
+    expect(lab.state.history, history);
+    final intent = lab.state.intent!;
+    await expectLater(
+      paired.submitTextTurn(intent),
+      throwsA(failure(PairingFailureKind.forbidden)),
+    );
+    await expectLater(
+      paired.submitTextTurn(
+        MobileTextTurnIntent(
+          chatId: intent.chatId,
+          clientId: intent.clientId,
+          text: intent.text,
+        ),
+      ),
+      throwsA(failure(PairingFailureKind.forbidden)),
+    );
+    final stored = await paired.loadMessages(chatId: writable.id);
+    expect(stored.items.map((r) => r.content), history.map((r) => r.content));
+    await fixture.command('revoke');
+    await lab.refresh();
+    await Future<void>.delayed(Duration.zero);
+    expect(lab.state.revoked, true);
+    expect(lab.state.chats, isEmpty);
+    expect(lab.state.history, isEmpty);
+    expect(lab.state.intent, isNull);
+    expect(lab.state.snapshot, isNull);
+  }, skip: enabled ? false : skipReason);
+
   test(
     'actual Core HTTPS pairing exact proof, scoped chats/history, capability and self revoke',
     () async {
@@ -299,6 +477,11 @@ void main() {
         expect(capability.canConverse, fixture.converseIds.contains(id));
         expect(capability.actionsAllowed, isFalse);
         expect(capability.mock, isTrue);
+        expect(paired.textFixtureEnabled, false);
+        expect(
+          () => paired.prepareTextTurn(chatId: id, text: 'synthetic'),
+          throwsA(failure(PairingFailureKind.forbidden)),
+        );
       }
       await paired.revoke();
       expect(paired.activeSession, isNull);

@@ -1,10 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
+
 import '../../chat/domain/chat_repository.dart';
+import '../../chat/domain/chat_client_id.dart';
+import '../../mobile_scoped/domain/mobile_scoped_conversation_repository.dart';
 import '../../mobile_scoped/domain/mobile_scoped_repository.dart';
 import '../domain/mobile_pairing.dart';
 import '../../organizer/data/mobile_organizer_fixture_repository.dart';
@@ -12,11 +16,14 @@ import '../../quick_notes/data/mobile_notes_fixture_repository.dart';
 import '../../schedule/data/mobile_schedule_fixture_repository.dart';
 import '../../project_organizer/data/mobile_project_organizer_fixture_repository.dart';
 import 'pairing_proof.dart';
+import 'paired_chat_fixture_codec.dart';
+
+part 'paired_chat_fixture_transport.dart';
 
 /// Separate v0.4 TLS-only lab client. No non-loopback origin, injected insecure
 /// HTTP transport, redirect, legacy namespace, production credentials or UI.
 /// The caller supplies an independently approved public fixture CA digest.
-class MobilePairingFixtureClient implements MobilePairingFixtureRepository {
+class MobilePairingFixtureClient implements PairedChatFixtureRepository {
   factory MobilePairingFixtureClient.trustedLoopback({
     required Uri origin,
     required List<int> trustedCaPem,
@@ -24,6 +31,7 @@ class MobilePairingFixtureClient implements MobilePairingFixtureRepository {
     required MobileSessionBearerStore bearerStore,
     DateTime Function()? clock,
     Duration requestTimeout = const Duration(seconds: 10),
+    bool enableMockTextFixture = false,
   }) {
     if (origin.scheme != 'https' ||
         !const ['127.0.0.1', '::1'].contains(origin.host) ||
@@ -67,6 +75,7 @@ class MobilePairingFixtureClient implements MobilePairingFixtureRepository {
       bearerStore,
       clock ?? DateTime.now,
       requestTimeout,
+      enableMockTextFixture,
     );
   }
   MobilePairingFixtureClient._(
@@ -76,6 +85,7 @@ class MobilePairingFixtureClient implements MobilePairingFixtureRepository {
     this._bearerStore,
     this._clock,
     this._timeout,
+    this.textFixtureEnabled,
   );
 
   final Uri _origin;
@@ -84,11 +94,14 @@ class MobilePairingFixtureClient implements MobilePairingFixtureRepository {
   final MobileSessionBearerStore _bearerStore;
   final DateTime Function() _clock;
   final Duration _timeout;
+  @override
+  final bool textFixtureEnabled;
   final _invalidations = StreamController<void>.broadcast();
   final _aborts = <Completer<void>>{};
   final _remainingRead = <int>{},
       _remainingConverse = <int>{},
       _discovered = <int>{};
+  final _textFixture = _PairedTextFixtureLedger();
   PairedMobileSession? _session;
   Timer? _expiry;
   String? _knownDeviceId, _lastSessionId;
@@ -115,6 +128,7 @@ class MobilePairingFixtureClient implements MobilePairingFixtureRepository {
     _session = null;
     _remainingRead.clear();
     _remainingConverse.clear();
+    _textFixture.clear();
     _discovered.clear();
     _readTicket = null;
     _expiry?.cancel();
@@ -324,6 +338,7 @@ class MobilePairingFixtureClient implements MobilePairingFixtureRepository {
     // a chat cannot reappear in this local session without fresh owner pairing.
     _remainingRead.retainAll(ids);
     _remainingConverse.retainAll(ids);
+    _textFixture.retainChats(ids);
     _discovered
       ..clear()
       ..addAll(ids);
@@ -448,6 +463,10 @@ class MobilePairingFixtureClient implements MobilePairingFixtureRepository {
       if (!converse && _remainingConverse.remove(chatId)) {
         _invalidations.add(null);
       }
+      _textFixture.setCapability(
+        chatId,
+        textFixtureEnabled && converse && data['mock'] == true,
+      );
       return PairedConversationCapability(
         chatId: chatId,
         canConverse: converse,
@@ -487,6 +506,7 @@ class MobilePairingFixtureClient implements MobilePairingFixtureRepository {
         _discovered.remove(chatId);
         _remainingRead.remove(chatId);
         _remainingConverse.remove(chatId);
+        _textFixture.removeChat(chatId);
         _invalidations.add(null);
       }
       rethrow;
@@ -517,9 +537,8 @@ class MobilePairingFixtureClient implements MobilePairingFixtureRepository {
     if (data['actor_id'] != 'owner-local' ||
         data['scope'] != 'chat.read' ||
         data['device_id'] is! String ||
-        !RegExp(
-          r'^mdv_[A-Za-z0-9_-]{16}$',
-        ).hasMatch(data['device_id'] as String) ||
+        !RegExp(r'^mdv_[A-Za-z0-9_-]{16}$')
+            .hasMatch(data['device_id'] as String) ||
         data['session_id'] is! String ||
         !_sessionPattern.hasMatch(data['session_id'] as String)) {
       _protocol();
@@ -736,6 +755,18 @@ class MobilePairingFixtureClient implements MobilePairingFixtureRepository {
     );
   }
 
+  @override
+  MobileTextTurnIntent prepareTextTurn({
+    required int chatId,
+    required String text,
+  }) => _textFixture.prepare(this, chatId, text);
+  @override
+  Future<MobileTextTurnSnapshot> submitTextTurn(MobileTextTurnIntent intent) =>
+      _textFixture.contact(this, intent, submit: true);
+  @override
+  Future<MobileTextTurnSnapshot> pollTextTurn(MobileTextTurnIntent intent) =>
+      _textFixture.contact(this, intent, submit: false);
+
   Future<Map<String, dynamic>> _wire(
     String method,
     List<String> path,
@@ -743,6 +774,7 @@ class MobilePairingFixtureClient implements MobilePairingFixtureRepository {
     String? proof,
     Map<String, String>? query,
     Map<String, Object?>? jsonBody,
+    bool conversationSnapshot = false,
   }) async {
     final abort = Completer<void>();
     _aborts.add(abort);
@@ -763,15 +795,15 @@ class MobilePairingFixtureClient implements MobilePairingFixtureRepository {
               'Cache-Control': 'no-store',
               'X-Assistessa-Pairing-Proof': ?proof,
             });
-      // Pairing/existing read endpoints remain bodyless. Only the closed
-      // notes operation route supplies JSON.
+      // Pairing/read endpoints remain bodyless; only closed notes and
+      // synthetic text turn operations supply JSON.
       if (jsonBody != null) {
         request.headers['Content-Type'] = 'application/json; charset=utf-8';
         request.bodyBytes = utf8.encode(jsonEncode(jsonBody));
       }
       final response = await _client.send(request);
       final status = response.statusCode;
-      if (status != 200) {
+      if (status != 200 && !(conversationSnapshot && status == 202)) {
         final retry = int.tryParse(response.headers['retry-after'] ?? '');
         throw PairingFailure(
           switch (status) {
@@ -804,7 +836,12 @@ class MobilePairingFixtureClient implements MobilePairingFixtureRepository {
         if (bytes.length + chunk.length > 8 * 1024 * 1024) _protocol();
         bytes.addAll(chunk);
       }
-      return _object(jsonDecode(utf8.decode(bytes)));
+      final data = _object(jsonDecode(utf8.decode(bytes)));
+      if (conversationSnapshot &&
+          ((status == 202) != (data['state'] == 'pending'))) {
+        _protocol();
+      }
+      return data;
     }
 
     try {

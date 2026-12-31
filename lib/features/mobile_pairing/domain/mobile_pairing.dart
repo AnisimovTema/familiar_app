@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import '../../mobile_scoped/domain/mobile_scoped_repository.dart';
+import '../../mobile_scoped/domain/mobile_scoped_conversation_repository.dart';
 
 enum PairingFailureKind {
   invalidEnrollment,
@@ -138,4 +139,17 @@ abstract interface class MobilePairingFixtureRepository {
   });
   Future<void> revoke();
   void clearLocalSession();
+}
+
+/// Isolated v0.5 synthetic text-only capability. Never a production login,
+/// legacy chat repository, tool/approval transport or delivery/read receipt.
+abstract interface class PairedChatFixtureRepository
+    implements MobilePairingFixtureRepository {
+  bool get textFixtureEnabled;
+  MobileTextTurnIntent prepareTextTurn({
+    required int chatId,
+    required String text,
+  });
+  Future<MobileTextTurnSnapshot> submitTextTurn(MobileTextTurnIntent intent);
+  Future<MobileTextTurnSnapshot> pollTextTurn(MobileTextTurnIntent intent);
 }
