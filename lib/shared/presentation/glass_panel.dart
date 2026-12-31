@@ -8,9 +8,9 @@ class GlassPanel extends StatelessWidget {
   const GlassPanel({
     required this.child,
     this.padding = const EdgeInsets.all(16),
-    this.radius = 24,
+    this.radius = 18,
     this.blur = false,
-    this.shadow = true,
+    this.shadow = false,
     super.key,
   });
 
@@ -29,12 +29,12 @@ class GlassPanel extends StatelessWidget {
     final surface = dark ? const Color(0xFF35303B) : const Color(0xFFFFFCF8);
     final edge = highContrast
         ? theme.colorScheme.outline
-        : Colors.white.withValues(alpha: dark ? .16 : .85);
+        : theme.colorScheme.outlineVariant.withValues(alpha: dark ? .63 : .72);
     final panel = DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: borderRadius,
         border: Border.all(color: edge),
-        color: surface.withValues(alpha: highContrast ? 1 : .80),
+        color: surface.withValues(alpha: (highContrast || !blur) ? 1 : .88),
       ),
       child: Material(
         type: MaterialType.transparency,
@@ -44,12 +44,12 @@ class GlassPanel extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: borderRadius,
-        boxShadow: shadow
+        boxShadow: shadow || blur
             ? [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: dark ? .15 : .045),
+                  color: Colors.black.withValues(alpha: dark ? .18 : .07),
                   offset: const Offset(0, 5),
-                  blurRadius: 16,
+                  blurRadius: 14,
                 ),
               ]
             : null,

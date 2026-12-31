@@ -111,8 +111,10 @@ class _QuickCard extends StatelessWidget {
     };
     return GlassPanel(
       padding: EdgeInsets.zero,
+      radius: 16,
       shadow: false,
       child: InkWell(
+        borderRadius: BorderRadius.circular(16),
         onTap: kind == QuickWidgetKind.chat
             ? onOpenChat
             : () => showModalBottomSheet<void>(
@@ -142,7 +144,12 @@ class _QuickCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 10),
-              Text(value, style: theme.textTheme.headlineSmall),
+              Text(
+                value,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
               const SizedBox(height: 4),
               Text(detail, style: theme.textTheme.bodySmall),
             ],

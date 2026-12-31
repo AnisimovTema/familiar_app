@@ -52,7 +52,10 @@ class GlassFeaturePage extends StatelessWidget {
                       onPressed: () => Navigator.of(context).maybePop(),
                     ),
                     Expanded(
-                      child: Text(title, style: theme.textTheme.titleLarge),
+                      child: Semantics(
+                        header: true,
+                        child: Text(title, style: theme.textTheme.titleLarge),
+                      ),
                     ),
                     ?trailing,
                   ],
