@@ -84,8 +84,8 @@ class _RuntimeSettingsScreenState extends State<RuntimeSettingsScreen>
   }
 
   String modeLabel(BuildContext context, RuntimeMode mode) => switch (mode) {
-    RuntimeMode.assistant => runtimeText(context, 'Assistant', 'Ассистент'),
-    RuntimeMode.maximum => runtimeText(context, 'Maximum', 'Максимум'),
+    RuntimeMode.assistant => 'Maid',
+    RuntimeMode.maximum => 'Agent',
   };
 
   String delayLabel(BuildContext context, IdleReturnDelay delay) =>
@@ -109,8 +109,8 @@ class _RuntimeSettingsScreenState extends State<RuntimeSettingsScreen>
     ),
     RuntimeCallBlock.maximumPreview => runtimeText(
       context,
-      'Unavailable during the Maximum preview. No live call is connected.',
-      'Недоступен в деморежиме «Максимум». Реальный звонок не подключён.',
+      'Unavailable during the Agent preview. No live call is connected.',
+      'Недоступен в деморежиме Agent. Реальный звонок не подключён.',
     ),
     RuntimeCallBlock.recoveryBlocked => runtimeText(
       context,
@@ -185,8 +185,8 @@ class _RuntimeSettingsScreenState extends State<RuntimeSettingsScreen>
                 Text(
                   runtimeText(
                     context,
-                    'Assistant for everyday interaction; Maximum for complex work.',
-                    'Ассистент для повседневного общения, Максимум для сложной работы.',
+                    'Maid for everyday interaction; Agent for complex work.',
+                    'Maid для повседневного общения, Agent для сложной работы.',
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -247,8 +247,8 @@ class _RuntimeSettingsScreenState extends State<RuntimeSettingsScreen>
                           : state.recovery == RuntimeRecovery.assistantRestored
                           ? runtimeText(
                               context,
-                              'Assistant restored in the preview. Unfinished work is preserved.',
-                              'Ассистент восстановлен в демо. Незавершённая работа сохранена.',
+                              'Maid restored in the preview. Unfinished work is preserved.',
+                              'Maid восстановлен в демо. Незавершённая работа сохранена.',
                             )
                           : runtimeText(
                               context,
@@ -273,8 +273,8 @@ class _RuntimeSettingsScreenState extends State<RuntimeSettingsScreen>
                     child: Text(
                       runtimeText(
                         context,
-                        'Retry Assistant recovery',
-                        'Повторить восстановление Ассистента',
+                        'Retry Maid recovery',
+                        'Повторить восстановление Maid',
                       ),
                     ),
                   ),
@@ -295,8 +295,8 @@ class _RuntimeSettingsScreenState extends State<RuntimeSettingsScreen>
                 Text(
                   runtimeText(
                     context,
-                    'Return from Maximum to Assistant after inactivity. Preview preference only; no timer is running.',
-                    'Возврат из «Максимум» в «Ассистент» после простоя. Только демо-настройка, таймер не запущен.',
+                    'Return from Agent to Maid after inactivity. Preview preference only; no timer is running.',
+                    'Возврат из Agent в Maid после простоя. Только демо-настройка, таймер не запущен.',
                   ),
                 ),
                 const SizedBox(height: 8),
