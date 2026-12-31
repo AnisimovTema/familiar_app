@@ -1,3 +1,5 @@
+import 'outgoing_receipt.dart';
+
 enum MessageRole { user, assistant }
 
 enum ChatTurnMode { message, demoProposal }
@@ -123,6 +125,7 @@ class TurnSnapshot {
     this.acceptedUserMessageId,
     this.state,
     this.proposals = const [],
+    this.outgoingReceipts = const [],
   });
   final String chatId;
   final String turnId;
@@ -132,6 +135,10 @@ class TurnSnapshot {
   final String? acceptedUserMessageId;
   final ChatDeliveryState? state;
   final List<ChatProposal> proposals;
+
+  /// Explicit typed evidence only; never inferred from the snapshot itself.
+  /// No current production transport emits it.
+  final List<OutgoingReceiptEvidence> outgoingReceipts;
 }
 
 class ChatHistoryPage {

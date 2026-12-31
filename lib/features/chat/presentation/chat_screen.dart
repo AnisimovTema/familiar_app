@@ -9,6 +9,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../domain/chat_repository.dart';
+import '../domain/outgoing_receipt.dart';
+import 'outgoing_receipt_mark.dart';
 import 'chat_bloc.dart';
 
 class ChatScreen extends StatefulWidget {
@@ -152,6 +154,8 @@ class _ChatScreenState extends State<ChatScreen> {
                                           ),
                                           child: _MessageContent(
                                             message: message,
+                                            outgoing:
+                                                state.outgoing[message.id],
                                           ),
                                         ),
                                       ),
@@ -390,12 +394,14 @@ class _ChatComposerState extends State<_ChatComposer> {
 }
 
 class _MessageContent extends StatelessWidget {
-  const _MessageContent({required this.message});
+  const _MessageContent({required this.message, this.outgoing});
   final ChatMessage message;
+  final OutgoingStatus? outgoing;
 
   @override
   Widget build(BuildContext context) {
     final ru = Localizations.localeOf(context).languageCode == 'ru';
+    final isUser = message.role == MessageRole.user;
     final label = switch (message.state) {
       ChatDeliveryState.complete => null,
       ChatDeliveryState.queued => ru ? 'Ожидание' : 'Queued',
@@ -405,12 +411,21 @@ class _MessageContent extends StatelessWidget {
       ChatDeliveryState.failed => ru ? 'Ошибка генерации' : 'Generation failed',
     };
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: isUser
+          ? CrossAxisAlignment.end
+          : CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         if (message.text.isNotEmpty)
           Text(message.text, style: FamiliarEditorialType.body(context)),
-        if (label != null)
+        if (isUser) ...[
+          const SizedBox(height: 4),
+          OutgoingReceiptMark(
+            key: Key('chatReceipt:${message.id}'),
+            status:
+                outgoing ?? const OutgoingStatus(OutgoingStatusKind.unknown),
+          ),
+        ] else if (label != null)
           Text(label, style: FamiliarEditorialType.meta(context)),
       ],
     );
