@@ -1,3 +1,5 @@
+import '../../../shared/presentation/familiar_controls.dart';
+import '../../../shared/presentation/familiar_fields.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -76,7 +78,7 @@ class _QuickNotesScreenState extends State<QuickNotesScreen> {
     final ru = notesRu(context), restore = note.archived;
     final approved = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => FamiliarDialog(
         title: Text(
           restore
               ? (ru ? 'Восстановить заметку?' : 'Restore note?')
@@ -84,12 +86,12 @@ class _QuickNotesScreenState extends State<QuickNotesScreen> {
         ),
         content: Text(note.title),
         actions: [
-          TextButton(
+          FamiliarTextButton(
             key: const Key('noteArchiveCancel'),
             onPressed: () => Navigator.pop(context, false),
             child: Text(ru ? 'Отмена' : 'Cancel'),
           ),
-          FilledButton(
+          FamiliarFilledButton(
             key: const Key('noteArchiveConfirm'),
             onPressed: () => Navigator.pop(context, true),
             child: Text(
@@ -176,7 +178,7 @@ class _QuickNotesScreenState extends State<QuickNotesScreen> {
             pending == null && !denied && bloc.canWrite(widget.scope);
         return GlassFeaturePage(
           title: ru ? 'Быстрые заметки' : 'Quick notes',
-          trailing: IconButton(
+          trailing: FamiliarIconButton(
             key: const Key('noteCreate'),
             tooltip: ru ? 'Новая заметка' : 'New note',
             onPressed: canMutate && !_archive ? _openEditor : null,
@@ -215,7 +217,7 @@ class _QuickNotesScreenState extends State<QuickNotesScreen> {
                       key: const Key('notesPending'),
                     ),
                     if (pending.status == NotesPendingStatus.unconfirmed)
-                      TextButton(
+                      FamiliarTextButton(
                         key: const Key('notesRecover'),
                         onPressed: () =>
                             bloc.add(QuickNoteRecover(widget.scope)),
@@ -226,7 +228,7 @@ class _QuickNotesScreenState extends State<QuickNotesScreen> {
                         ),
                       ),
                     if (pending.status == NotesPendingStatus.unconfirmed)
-                      TextButton(
+                      FamiliarTextButton(
                         key: const Key('notesRetryOriginal'),
                         onPressed: () =>
                             bloc.add(QuickNoteRetryOriginal(widget.scope)),
@@ -251,7 +253,7 @@ class _QuickNotesScreenState extends State<QuickNotesScreen> {
                     Wrap(
                       spacing: 8,
                       children: [
-                        ChoiceChip(
+                        FamiliarChoiceChip(
                           key: const Key('notesActive'),
                           label: Text(ru ? 'Активные' : 'Active'),
                           selected: !_archive,
@@ -262,7 +264,7 @@ class _QuickNotesScreenState extends State<QuickNotesScreen> {
                             );
                           },
                         ),
-                        ChoiceChip(
+                        FamiliarChoiceChip(
                           key: const Key('notesArchive'),
                           label: Text(ru ? 'Архив' : 'Archive'),
                           selected: _archive,
@@ -275,7 +277,7 @@ class _QuickNotesScreenState extends State<QuickNotesScreen> {
                         ),
                       ],
                     ),
-                    TextField(
+                    FamiliarTextField(
                       key: const Key('notesSearch'),
                       controller: _search,
                       maxLength: 120,
@@ -285,7 +287,7 @@ class _QuickNotesScreenState extends State<QuickNotesScreen> {
                             ? 'Поиск в этой области'
                             : 'Search this scope',
                         counterText: '',
-                        suffixIcon: IconButton(
+                        suffixIcon: FamiliarIconButton(
                           key: const Key('notesClearSearch'),
                           tooltip: ru ? 'Очистить' : 'Clear',
                           icon: const Icon(Icons.clear),
@@ -304,7 +306,7 @@ class _QuickNotesScreenState extends State<QuickNotesScreen> {
               const SizedBox(height: 8),
               if (error != null) ...[
                 Text(noteFailure(error, ru), key: const Key('notesLoadError')),
-                TextButton(
+                FamiliarTextButton(
                   onPressed: () => bloc.add(QuickNotesOpened(widget.scope)),
                   child: Text(ru ? 'Обновить' : 'Refresh'),
                 ),
@@ -333,7 +335,7 @@ class _QuickNotesScreenState extends State<QuickNotesScreen> {
                         horizontal: 6,
                         vertical: 2,
                       ),
-                      child: ListTile(
+                      child: FamiliarTile(
                         key: Key('noteItem:${note.id}'),
                         contentPadding: const EdgeInsets.only(
                           left: 8,
@@ -361,7 +363,7 @@ class _QuickNotesScreenState extends State<QuickNotesScreen> {
                               const Text('Markdown'),
                           ],
                         ),
-                        trailing: IconButton(
+                        trailing: FamiliarIconButton(
                           key: Key('noteArchive:${note.id}'),
                           tooltip: note.archived
                               ? (ru ? 'Восстановить заметку' : 'Restore note')
@@ -381,7 +383,7 @@ class _QuickNotesScreenState extends State<QuickNotesScreen> {
                     ),
                   ),
                 if (page.hasMore && page.limit < 1000)
-                  OutlinedButton(
+                  FamiliarOutlinedButton(
                     key: const Key('notesMore'),
                     onPressed: state.loading.contains(widget.scope)
                         ? null

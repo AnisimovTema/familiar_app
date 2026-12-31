@@ -1,3 +1,5 @@
+import '../../../shared/presentation/familiar_controls.dart';
+import '../../../shared/presentation/familiar_fields.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -98,7 +100,7 @@ class _QuickNoteEditorState extends State<QuickNoteEditor> {
     final ru = notesRu(context);
     final discard = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => FamiliarDialog(
         title: Text(
           ru ? 'Не сохранять изменения?' : 'Discard unsaved changes?',
         ),
@@ -108,12 +110,12 @@ class _QuickNoteEditorState extends State<QuickNoteEditor> {
               : 'Unsaved text will be lost.',
         ),
         actions: [
-          TextButton(
+          FamiliarTextButton(
             key: const Key('noteKeepEditing'),
             onPressed: () => Navigator.pop(context, false),
             child: Text(ru ? 'Продолжить' : 'Keep editing'),
           ),
-          FilledButton(
+          FamiliarFilledButton(
             key: const Key('noteDiscard'),
             onPressed: () => Navigator.pop(context, true),
             child: Text(ru ? 'Не сохранять' : 'Discard'),
@@ -168,7 +170,7 @@ class _QuickNoteEditorState extends State<QuickNoteEditor> {
                 : (ru ? 'Заметка' : 'Note'),
             trailing: widget.readOnly
                 ? null
-                : TextButton(
+                : FamiliarTextButton(
                     key: const Key('noteSave'),
                     onPressed: _canSave ? _save : null,
                     child: Text(ru ? 'Сохранить' : 'Save'),
@@ -239,7 +241,7 @@ class _QuickNoteEditorState extends State<QuickNoteEditor> {
                       ),
                     ],
                     const SizedBox(height: 8),
-                    TextField(
+                    FamiliarTextField(
                       key: const Key('noteTitle'),
                       controller: _title,
                       enabled: _request == null,
@@ -263,7 +265,7 @@ class _QuickNoteEditorState extends State<QuickNoteEditor> {
                       spacing: 8,
                       runSpacing: 4,
                       children: [
-                        ChoiceChip(
+                        FamiliarChoiceChip(
                           key: const Key('noteFormatPlain'),
                           label: Text(ru ? 'Текст' : 'Text'),
                           selected: _format == QuickNoteFormat.plain,
@@ -276,7 +278,7 @@ class _QuickNoteEditorState extends State<QuickNoteEditor> {
                                   () => _format = QuickNoteFormat.plain,
                                 ),
                         ),
-                        ChoiceChip(
+                        FamiliarChoiceChip(
                           key: const Key('noteFormatMarkdown'),
                           label: const Text('Markdown'),
                           selected: _format == QuickNoteFormat.markdown,
@@ -292,7 +294,7 @@ class _QuickNoteEditorState extends State<QuickNoteEditor> {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    TextField(
+                    FamiliarTextField(
                       key: const Key('noteBody'),
                       controller: _body,
                       enabled: _request == null,
@@ -309,7 +311,7 @@ class _QuickNoteEditorState extends State<QuickNoteEditor> {
                           : null,
                     ),
                     if (_unconfirmed) ...[
-                      TextButton(
+                      FamiliarTextButton(
                         key: const Key('noteRecover'),
                         onPressed: () {
                           setState(() {
@@ -326,7 +328,7 @@ class _QuickNoteEditorState extends State<QuickNoteEditor> {
                               : 'Recover original operation',
                         ),
                       ),
-                      TextButton(
+                      FamiliarTextButton(
                         key: const Key('noteLeavePending'),
                         onPressed: _discard,
                         child: Text(

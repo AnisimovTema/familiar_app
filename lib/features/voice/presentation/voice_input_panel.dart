@@ -1,3 +1,5 @@
+import '../../../shared/presentation/familiar_progress.dart';
+import '../../../shared/presentation/familiar_controls.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -248,7 +250,7 @@ class _VoiceInputPanelState extends State<VoiceInputPanel>
                       ),
                     ),
                     if (state.canStart)
-                      IconButton(
+                      FamiliarIconButton(
                         key: const Key('voiceHandsFree'),
                         tooltip: ru ? 'Начать с фиксацией' : 'Start hands-free',
                         onPressed: _enabled
@@ -257,7 +259,7 @@ class _VoiceInputPanelState extends State<VoiceInputPanel>
                         icon: const Icon(Icons.lock_open),
                       ),
                     if (state.phase == VoicePhase.locked)
-                      IconButton(
+                      FamiliarIconButton(
                         key: const Key('voiceStopSend'),
                         tooltip: ru
                             ? 'Остановить и отправить демо'
@@ -269,7 +271,7 @@ class _VoiceInputPanelState extends State<VoiceInputPanel>
                       ),
                     if (state.hasActiveCapture ||
                         state.phase == VoicePhase.transcribing)
-                      IconButton(
+                      FamiliarIconButton(
                         key: const Key('voiceCancel'),
                         tooltip: ru ? 'Отменить демо' : 'Cancel demo',
                         onPressed: _enabled
@@ -278,7 +280,7 @@ class _VoiceInputPanelState extends State<VoiceInputPanel>
                         icon: const Icon(Icons.close),
                       ),
                     if (state.phase == VoicePhase.assistantSpeaking)
-                      IconButton(
+                      FamiliarIconButton(
                         key: const Key('voiceInterrupt'),
                         tooltip: ru
                             ? 'Прервать демо-ответ'
@@ -301,7 +303,7 @@ class _VoiceInputPanelState extends State<VoiceInputPanel>
                     style: theme.textTheme.labelSmall,
                   ),
                 if (state.phase == VoicePhase.transcribing)
-                  const LinearProgressIndicator(),
+                  const FamiliarLinearProgress(),
                 if (detail.isNotEmpty)
                   Semantics(
                     liveRegion: true,

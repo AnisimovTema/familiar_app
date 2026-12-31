@@ -1,3 +1,5 @@
+import '../../../shared/presentation/familiar_controls.dart';
+import '../../../shared/presentation/familiar_progress.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -88,7 +90,7 @@ class _ProjectOverviewScreenState extends State<ProjectOverviewScreen> {
                 key: const Key('projectProgressLabel'),
               ),
               const SizedBox(height: 6),
-              LinearProgressIndicator(
+              FamiliarLinearProgress(
                 key: const Key('projectProgress'),
                 value: project.progress,
                 semanticsLabel: ru ? 'Прогресс по этапам' : 'Step progress',
@@ -115,7 +117,7 @@ class _ProjectOverviewScreenState extends State<ProjectOverviewScreen> {
                   child: Text(ru ? 'Чатов пока нет.' : 'No project chats yet.'),
                 ),
               for (final chat in chats)
-                ListTile(
+                FamiliarTile(
                   key: Key('projectChat:${chat.id}'),
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.chat_bubble_outline),
@@ -138,7 +140,7 @@ class _ProjectOverviewScreenState extends State<ProjectOverviewScreen> {
           count: project.files.length,
           action: widget.onOpenFiles == null
               ? null
-              : IconButton(
+              : FamiliarIconButton(
                   key: const Key('projectOpenFiles'),
                   tooltip: ru ? 'Открыть демо-файлы' : 'Open demo files',
                   icon: const Icon(Icons.arrow_forward_ios, size: 18),
@@ -160,7 +162,7 @@ class _ProjectOverviewScreenState extends State<ProjectOverviewScreen> {
                 child: Text(ru ? 'Файлов пока нет.' : 'No project files yet.'),
               ),
             for (final file in project.files)
-              ListTile(
+              FamiliarTile(
                 key: Key('projectFile:${file.id}'),
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.description_outlined),
@@ -260,7 +262,7 @@ class _ProjectOverviewScreenState extends State<ProjectOverviewScreen> {
                 child: Text(ru ? 'Фактов пока нет.' : 'No context facts yet.'),
               ),
             for (final fact in project.context)
-              ListTile(
+              FamiliarTile(
                 key: Key('projectFact:${fact.id}'),
                 contentPadding: EdgeInsets.zero,
                 title: Text(fact.text),
@@ -343,7 +345,7 @@ class _OverviewTile extends StatelessWidget {
             Expanded(
               child: Semantics(
                 expanded: expanded,
-                child: ListTile(
+                child: FamiliarTile(
                   key: Key('projectSection:$id'),
                   onTap: onToggle,
                   contentPadding: EdgeInsets.zero,

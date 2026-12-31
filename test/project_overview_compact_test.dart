@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_progress.dart';
 import 'package:familiar/features/projects/data/demo_workspace_repository.dart';
 import 'package:familiar/features/projects/presentation/project_overview_screen.dart';
 import 'package:familiar/features/projects/domain/workspace.dart';
@@ -161,7 +162,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('No project chats yet.'), findsOneWidget);
       expect(
-        tester.widget<LinearProgressIndicator>(key('projectProgress')).value,
+        tester.widget<FamiliarLinearProgress>(key('projectProgress')).value,
         0,
       );
       await tap(tester, 'projectSection:steps');

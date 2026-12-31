@@ -1,3 +1,4 @@
+import '../../../shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -21,15 +22,13 @@ class HomeQuickWidgets extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                ru ? 'Быстрые действия' : 'Quick actions',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-            ),
-            TextButton.icon(
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final heading = Text(
+              ru ? 'Быстрые действия' : 'Quick actions',
+              style: Theme.of(context).textTheme.titleLarge,
+            );
+            final edit = FamiliarTextButton.icon(
               key: const Key('quickEdit'),
               onPressed: () {
                 final bloc = context.read<HomeBloc>();
@@ -45,8 +44,21 @@ class HomeQuickWidgets extends StatelessWidget {
               },
               icon: const Icon(Icons.tune, size: 18),
               label: Text(ru ? 'Настроить' : 'Customize'),
-            ),
-          ],
+            );
+            if (constraints.maxWidth < 360 &&
+                MediaQuery.textScalerOf(context).scale(14) > 20) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [heading, edit],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: heading),
+                edit,
+              ],
+            );
+          },
         ),
         const SizedBox(height: 8),
         if (widgets.isEmpty)
@@ -113,7 +125,7 @@ class _QuickCard extends StatelessWidget {
       padding: EdgeInsets.zero,
       radius: 16,
       shadow: false,
-      child: InkWell(
+      child: FamiliarTap(
         borderRadius: BorderRadius.circular(16),
         onTap: kind == QuickWidgetKind.chat
             ? onOpenChat
@@ -192,7 +204,7 @@ class _QuickPreview extends StatelessWidget {
             const SizedBox(height: 8),
             Text(detail),
             const SizedBox(height: 12),
-            TextButton(
+            FamiliarTextButton(
               onPressed: () => Navigator.pop(context),
               child: Text(ru ? 'Закрыть' : 'Close'),
             ),
@@ -250,7 +262,7 @@ class _QuickWidgetEditor extends StatelessWidget {
                   Text(ru ? 'Можно добавить' : 'Available to add'),
                   const SizedBox(height: 8),
                   for (final kind in state.hiddenWidgets)
-                    ListTile(
+                    FamiliarTile(
                       key: Key('quickAdd:${kind.name}'),
                       leading: Icon(quickWidgetIcon(kind)),
                       title: Text(quickWidgetLabel(kind, ru)),
@@ -266,7 +278,7 @@ class _QuickWidgetEditor extends StatelessWidget {
                           : 'All widgets are visible.',
                     ),
                   const SizedBox(height: 16),
-                  FilledButton.tonal(
+                  FamiliarFilledButton.tonal(
                     key: const Key('quickDone'),
                     onPressed: () => Navigator.pop(context),
                     child: Text(ru ? 'Готово' : 'Done'),
@@ -305,7 +317,7 @@ class _VisibleWidgetRow extends StatelessWidget {
           Icon(quickWidgetIcon(kind), size: 20),
           const SizedBox(width: 6),
           Expanded(child: Text(label)),
-          IconButton(
+          FamiliarIconButton(
             key: Key('quickUp:${kind.name}'),
             tooltip: ru ? '$label — выше' : 'Move $label up',
             onPressed: index == 0
@@ -313,7 +325,7 @@ class _VisibleWidgetRow extends StatelessWidget {
                 : () => bloc.add(QuickWidgetMoved(kind, QuickMove.up)),
             icon: const Icon(Icons.keyboard_arrow_up),
           ),
-          IconButton(
+          FamiliarIconButton(
             key: Key('quickDown:${kind.name}'),
             tooltip: ru ? '$label — ниже' : 'Move $label down',
             onPressed: index == count - 1
@@ -321,7 +333,7 @@ class _VisibleWidgetRow extends StatelessWidget {
                 : () => bloc.add(QuickWidgetMoved(kind, QuickMove.down)),
             icon: const Icon(Icons.keyboard_arrow_down),
           ),
-          IconButton(
+          FamiliarIconButton(
             key: Key('quickHide:${kind.name}'),
             tooltip: ru ? 'Скрыть $label' : 'Hide $label',
             onPressed: () =>

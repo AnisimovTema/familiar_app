@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_fields.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'quick_notes_widget_test.dart' show key, tap, size, enter, lock;
@@ -27,7 +28,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('1 of 1 entries'), findsOneWidget);
       await tap(tester, 'fileRow:user:code');
-      expect(tester.widget<TextField>(key('fileBody')).readOnly, isTrue);
+      expect(
+        tester.widget<FamiliarTextField>(key('fileBody')).readOnly,
+        isTrue,
+      );
       await tap(tester, 'fileEdit');
       await tester.enterText(key('fileBody'), 'const demo = 9;\n');
       await tester.pumpAndSettle();
@@ -86,7 +90,7 @@ void main() {
       await tap(tester, 'fileDiscard');
       await tap(tester, 'fileDiscardConfirm');
       expect(
-        tester.widget<TextField>(key('fileBody')).controller!.text,
+        tester.widget<FamiliarTextField>(key('fileBody')).controller!.text,
         'Saved fixture',
       );
       await tap(tester, 'fileEdit');
@@ -99,7 +103,7 @@ void main() {
       await openFiles(tester);
       await tap(tester, 'fileRow:user:welcome');
       expect(
-        tester.widget<TextField>(key('fileBody')).controller!.text,
+        tester.widget<FamiliarTextField>(key('fileBody')).controller!.text,
         'Saved fixture',
       );
       await back(tester);
@@ -110,7 +114,7 @@ void main() {
       await openFiles(tester);
       await tap(tester, 'fileRow:user:welcome');
       expect(
-        tester.widget<TextField>(key('fileBody')).controller!.text,
+        tester.widget<FamiliarTextField>(key('fileBody')).controller!.text,
         startsWith('# Local fixture'),
       );
       expect(tester.takeException(), isNull);

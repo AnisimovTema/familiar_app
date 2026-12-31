@@ -1,3 +1,5 @@
+import 'package:familiar/shared/presentation/familiar_progress.dart';
+import 'package:familiar/shared/presentation/familiar_fields.dart';
 import 'package:familiar/app/app.dart';
 import 'package:familiar/features/chat/data/demo_chat_repository.dart';
 import 'package:familiar/features/organizer/data/demo_organizer_repository.dart';
@@ -73,7 +75,7 @@ void main() {
       await tap(tester, 'organizerDetail:local-demo-1');
       expect(
         tester
-            .widget<LinearProgressIndicator>(
+            .widget<FamiliarLinearProgress>(
               key('organizerProgress:local-demo-1'),
             )
             .value,
@@ -82,7 +84,7 @@ void main() {
       await tap(tester, 'organizerStep:local-demo-1:local-demo-2');
       expect(
         tester
-            .widget<LinearProgressIndicator>(
+            .widget<FamiliarLinearProgress>(
               key('organizerProgress:local-demo-1'),
             )
             .value,
@@ -119,7 +121,7 @@ void main() {
     await tap(tester, 'organizerStep:demo-goal-1:demo-step-2');
     expect(
       tester
-          .widget<LinearProgressIndicator>(key('organizerProgress:demo-goal-1'))
+          .widget<FamiliarLinearProgress>(key('organizerProgress:demo-goal-1'))
           .value,
       closeTo(2 / 3, .00001),
     );
@@ -163,7 +165,10 @@ void main() {
       expect(find.text('Local history'), findsOneWidget);
       await tap(tester, 'organizerEdit');
       expect(
-        tester.widget<TextFormField>(key('organizerTitle')).controller!.text,
+        tester
+            .widget<FamiliarFormField>(key('organizerTitle'))
+            .controller!
+            .text,
         'Synthetic local task',
       );
       await tester.enterText(key('organizerTitle'), 'Edited local task');

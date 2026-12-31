@@ -1,3 +1,4 @@
+import '../../../shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../shared/presentation/glass_panel.dart';
@@ -29,7 +30,7 @@ class _DevelopmentTilePair extends StatelessWidget {
     children: [
       GlassPanel(
         padding: const EdgeInsets.symmetric(vertical: 4),
-        child: ListTile(
+        child: FamiliarTile(
           key: const Key('memorySkillsTile'),
           leading: const Icon(Icons.psychology_outlined),
           title: Text(skillsHeading(context)),
@@ -54,7 +55,7 @@ class _DevelopmentTilePair extends StatelessWidget {
       const SizedBox(height: 8),
       GlassPanel(
         padding: const EdgeInsets.symmetric(vertical: 4),
-        child: ListTile(
+        child: FamiliarTile(
           key: const Key('memoryTrainingTile'),
           leading: const Icon(Icons.school_outlined),
           title: Text(trainingHeading(context)),
