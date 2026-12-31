@@ -1,3 +1,5 @@
+import 'package:familiar/shared/presentation/familiar_fields.dart';
+import 'package:familiar/shared/presentation/familiar_controls.dart';
 import 'package:familiar/app/app.dart';
 import 'package:familiar/features/chat/data/demo_chat_repository.dart';
 import 'package:familiar/features/development/data/demo_development_repository.dart';
@@ -14,6 +16,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 Finder key(String name) => find.byKey(Key(name));
 Future<void> tap(WidgetTester tester, String name) async {
+  // The custom editor's native caret can schedule a final reveal after input.
+  // Wait for that layout/scroll before scrolling the requested control into view.
+  await tester.pumpAndSettle();
   await tester.ensureVisible(key(name));
   await tester.pumpAndSettle();
   await tester.tap(key(name));
@@ -45,8 +50,11 @@ Future<void> demo(
   }
   await tap(tester, 'nav:profile');
   await tap(tester, 'profileMemory');
-  expect(tester.widget<ListTile>(key('memorySkillsTile')).enabled, isTrue);
-  expect(tester.widget<ListTile>(key('memoryTrainingTile')).enabled, isTrue);
+  expect(tester.widget<FamiliarTile>(key('memorySkillsTile')).enabled, isTrue);
+  expect(
+    tester.widget<FamiliarTile>(key('memoryTrainingTile')).enabled,
+    isTrue,
+  );
   expect(find.textContaining('5 skills · 1 for review'), findsOneWidget);
   expect(find.textContaining('1 in progress · 1 for review'), findsOneWidget);
   await tap(tester, training ? 'memoryTrainingTile' : 'memorySkillsTile');
@@ -151,7 +159,10 @@ void main() {
       await tap(tester, 'skillFixtureImport');
       final fixture = DemoDevelopmentRepository.fixtureText();
       expect(
-        tester.widget<TextFormField>(key('skillInstruction')).controller!.text,
+        tester
+            .widget<FamiliarFormField>(key('skillInstruction'))
+            .controller!
+            .text,
         fixture,
       );
       await tester.enterText(key('skillTitle'), 'Local skill');
@@ -163,7 +174,7 @@ void main() {
       expect(find.text('Author: Assistessa'), findsOneWidget);
       await tap(tester, 'skillSubmitReview');
       await tap(tester, 'skillApprove');
-      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.byType(FamiliarDialog), findsOneWidget);
       await tap(tester, 'skillReviewCancel');
       expect(key('skillApprove'), findsOneWidget);
       await tap(tester, 'skillApprove');
@@ -171,7 +182,7 @@ void main() {
       expect(find.text('Approved locally · v1'), findsOneWidget);
       await tap(tester, 'skillEdit');
       expect(
-        tester.widget<TextFormField>(key('skillInstruction')).controller,
+        tester.widget<FamiliarFormField>(key('skillInstruction')).controller,
         isA<SkillSyntaxController>(),
       );
       const revised = '# New draft\ntools: none\n';
@@ -268,7 +279,7 @@ void main() {
       await tap(tester, 'skillItem:local-skill-1');
       await tap(tester, 'skillSubmitReview');
       await tap(tester, 'skillApprove');
-      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.byType(FamiliarDialog), findsOneWidget);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
@@ -278,7 +289,7 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
       expect(find.text('Familiar is locked'), findsOneWidget);
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(FamiliarDialog), findsNothing);
       await tester.enterText(key('authPin'), '123456');
       await tap(tester, 'authPinSubmit');
       await tap(tester, 'nav:profile');
@@ -342,7 +353,10 @@ void main() {
       await tap(tester, 'skillDisable');
       await tap(tester, 'skillArchive');
       expect(find.text('Archived locally'), findsOneWidget);
-      expect(tester.widget<IconButton>(key('skillEdit')).onPressed, isNull);
+      expect(
+        tester.widget<FamiliarIconButton>(key('skillEdit')).onPressed,
+        isNull,
+      );
       await tap(tester, 'skillRestore');
       expect(find.text('Disabled · v1'), findsOneWidget);
       expect(key('skillApprove'), findsNothing);

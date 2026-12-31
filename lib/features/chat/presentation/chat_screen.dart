@@ -1,3 +1,6 @@
+import '../../../shared/presentation/familiar_progress.dart';
+import '../../../shared/presentation/familiar_fields.dart';
+import '../../../shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../domain/chat_repository.dart';
@@ -71,7 +74,10 @@ class _ChatScreenState extends State<ChatScreen> {
               final scrollChrome =
                   scaledBody > 22 ||
                   constraints.maxHeight < 320 ||
-                  (scaledBody >= 18 && constraints.maxHeight < 600);
+                  (scaledBody >= 18 && constraints.maxHeight < 600) ||
+                  (scaledBody >= 20 &&
+                      constraints.maxWidth < 440 &&
+                      constraints.maxHeight < 650);
               final messages = state.messages.isEmpty && !state.isBusy
                   ? Center(
                       child: SingleChildScrollView(
@@ -118,7 +124,7 @@ class _ChatScreenState extends State<ChatScreen> {
                               ? CrossAxisAlignment.end
                               : CrossAxisAlignment.start,
                           children: [
-                            Card(
+                            FamiliarCard(
                               color: isUser
                                   ? theme.colorScheme.primaryContainer
                                   : theme.colorScheme.surface,
@@ -142,7 +148,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     ? MainAxisSize.min
                     : MainAxisSize.max,
                 children: [
-                  ListTile(
+                  FamiliarTile(
                     leading: widget.leading,
                     isThreeLine: widget.projectTitle != null,
                     title: Text(
@@ -173,7 +179,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       child: Wrap(
                         spacing: 4,
                         children: [
-                          TextButton.icon(
+                          FamiliarTextButton.icon(
                             key: const Key('demoProposal'),
                             onPressed: state.isBusy
                                 ? null
@@ -192,7 +198,7 @@ class _ChatScreenState extends State<ChatScreen> {
                             label: Text(ru ? 'Демо действия' : 'Demo action'),
                           ),
                           if (widget.onReviewExactPlan != null)
-                            TextButton.icon(
+                            FamiliarTextButton.icon(
                               key: const Key('exactPlanDemo'),
                               onPressed: widget.onReviewExactPlan,
                               icon: const Icon(
@@ -212,7 +218,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     )
                   else
                     Expanded(child: messages),
-                  if (state.isSending) const LinearProgressIndicator(),
+                  if (state.isSending) const FamiliarLinearProgress(),
                   if (state.error)
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -224,7 +230,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     child: Row(
                       children: [
                         Expanded(
-                          child: TextField(
+                          child: FamiliarTextField(
                             key: const Key('chatInput'),
                             controller: _controller,
                             decoration: InputDecoration(
@@ -235,7 +241,7 @@ class _ChatScreenState extends State<ChatScreen> {
                           ),
                         ),
                         const SizedBox(width: 6),
-                        IconButton.filled(
+                        FamiliarIconButton.filled(
                           key: const Key('chatSend'),
                           tooltip: ru ? 'Отправить' : 'Send',
                           onPressed: state.isBusy ? null : _send,
@@ -333,7 +339,7 @@ class _ProposalCard extends StatelessWidget {
 
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 420),
-      child: Card(
+      child: FamiliarCard(
         color: scheme.surfaceContainerLow,
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -383,7 +389,7 @@ class _ProposalCard extends StatelessWidget {
                       : 'Live authorization is not implemented.',
                 )
               else ...[
-                if (view.isResolving) const LinearProgressIndicator(),
+                if (view.isResolving) const FamiliarLinearProgress(),
                 if (view.hasError)
                   Text(
                     ru
@@ -395,7 +401,7 @@ class _ProposalCard extends StatelessWidget {
                   spacing: 8,
                   runSpacing: 4,
                   children: [
-                    OutlinedButton(
+                    FamiliarOutlinedButton(
                       key: Key('proposalReject:${proposal.id}'),
                       onPressed:
                           isBusy || !view.canDecide(ProposalDecision.reject)
@@ -403,7 +409,7 @@ class _ProposalCard extends StatelessWidget {
                           : () => decide(ProposalDecision.reject),
                       child: Text(ru ? 'Отклонить' : 'Reject'),
                     ),
-                    FilledButton.tonal(
+                    FamiliarFilledButton.tonal(
                       key: Key('proposalApprove:${proposal.id}'),
                       onPressed:
                           isBusy || !view.canDecide(ProposalDecision.approve)

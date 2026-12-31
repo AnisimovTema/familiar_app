@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_controls.dart';
 import 'package:familiar/app/app.dart';
 import 'package:familiar/features/chat/data/demo_chat_repository.dart';
 import 'package:familiar/features/memory/data/demo_memory_repository.dart';
@@ -82,8 +83,8 @@ void main() {
         tester.getTopLeft(training).dy,
         lessThan(tester.getTopLeft(memory).dy),
       );
-      expect(tester.widget<ListTile>(skills).enabled, isFalse);
-      expect(tester.widget<ListTile>(training).enabled, isFalse);
+      expect(tester.widget<FamiliarTile>(skills).enabled, isFalse);
+      expect(tester.widget<FamiliarTile>(training).enabled, isFalse);
       expect(bloc.state.items, hasLength(20));
       await tap(tester, 'memoryMore');
       expect(bloc.state.items, hasLength(40));
@@ -152,7 +153,10 @@ void main() {
         await tap(tester, 'graphZoomIn');
       }
       expect(bloc.state.camera.zoom, GraphCamera.maxZoom);
-      expect(tester.widget<IconButton>(key('graphZoomIn')).onPressed, isNull);
+      expect(
+        tester.widget<FamiliarIconButton>(key('graphZoomIn')).onPressed,
+        isNull,
+      );
       await tap(tester, 'graphReset');
       expect(bloc.state.camera.zoom, 1);
       await tester.ensureVisible(canvas);
@@ -241,7 +245,7 @@ void main() {
       await tester.enterText(key('memoryFactInput'), 'Session correction');
       await tap(tester, 'memoryCorrectionSave');
       await tap(tester, 'memoryForget');
-      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.byType(FamiliarDialog), findsOneWidget);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
@@ -251,7 +255,7 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
       expect(find.text('Familiar is locked'), findsOneWidget);
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(FamiliarDialog), findsNothing);
       expect(find.text('Session correction'), findsNothing);
       await tester.enterText(key('authPin'), '123456');
       await tap(tester, 'authPinSubmit');
@@ -299,7 +303,7 @@ void main() {
       await tap(tester, 'memoryGraphTile');
       expect(find.text('Граф знаний'), findsOneWidget);
       expect(
-        tester.widget<IconButton>(key('graphRotateLeft')).tooltip,
+        tester.widget<FamiliarIconButton>(key('graphRotateLeft')).tooltip,
         'Повернуть влево',
       );
       await tap(tester, 'memoryGraphListToggle');

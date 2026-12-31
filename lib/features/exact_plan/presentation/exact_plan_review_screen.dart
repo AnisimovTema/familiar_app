@@ -1,3 +1,4 @@
+import '../../../shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -191,14 +192,14 @@ class ExactPlanReviewScreen extends StatelessWidget {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        OutlinedButton(
+                        FamiliarOutlinedButton(
                           key: const Key('exactPlanReject'),
                           onPressed: () => choose(ExactPlanChoice.reject),
                           child: Text(
                             ru ? 'Отклонить (демо)' : 'Reject (demo)',
                           ),
                         ),
-                        FilledButton.tonal(
+                        FamiliarFilledButton.tonal(
                           key: const Key('exactPlanApprove'),
                           onPressed: () => choose(ExactPlanChoice.approve),
                           child: Text(

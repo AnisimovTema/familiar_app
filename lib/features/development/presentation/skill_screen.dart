@@ -1,3 +1,5 @@
+import '../../../shared/presentation/familiar_fields.dart';
+import '../../../shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -23,7 +25,7 @@ class SkillsScreen extends StatelessWidget {
   ) => BlocBuilder<DevelopmentBloc, DevelopmentState>(
     builder: (context, state) => GlassFeaturePage(
       title: skillsHeading(context),
-      trailing: IconButton(
+      trailing: FamiliarIconButton(
         key: const Key('skillImport'),
         icon: const Icon(Icons.add),
         tooltip: devText(
@@ -52,7 +54,7 @@ class SkillsScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              SwitchListTile(
+              FamiliarSwitchTile(
                 key: const Key('skillArchivedFilter'),
                 contentPadding: EdgeInsets.zero,
                 title: Text(devText(context, 'Archived only', 'Только архив')),
@@ -69,7 +71,7 @@ class SkillsScreen extends StatelessWidget {
                     null,
                     ...SkillStatus.values,
                   ])
-                    FilterChip(
+                    FamiliarFilterChip(
                       key: Key('skillFilter:${status?.name ?? 'all'}'),
                       label: Text(
                         status == null
@@ -109,7 +111,7 @@ class SkillsScreen extends StatelessWidget {
                         : width,
                     child: GlassPanel(
                       padding: const EdgeInsets.all(12),
-                      child: InkWell(
+                      child: FamiliarTap(
                         key: Key('skillItem:${item.id}'),
                         borderRadius: BorderRadius.circular(12),
                         onTap: () => openSkillDetail(context, item.id),
@@ -203,7 +205,7 @@ class SkillDetailScreen extends StatelessWidget {
     final version = item.current;
     final accepted = await showDialog<bool>(
       context: context,
-      builder: (dialog) => AlertDialog(
+      builder: (dialog) => FamiliarDialog(
         title: Text(
           approve
               ? devText(
@@ -225,12 +227,12 @@ class SkillDetailScreen extends StatelessWidget {
           ),
         ),
         actions: [
-          TextButton(
+          FamiliarTextButton(
             key: const Key('skillReviewCancel'),
             onPressed: () => Navigator.pop(dialog, false),
             child: Text(devText(context, 'Cancel', 'Отмена')),
           ),
-          FilledButton(
+          FamiliarFilledButton(
             key: const Key('skillReviewConfirm'),
             onPressed: () => Navigator.pop(dialog, true),
             child: Text(
@@ -282,7 +284,7 @@ class SkillDetailScreen extends StatelessWidget {
       final current = item.current;
       return GlassFeaturePage(
         title: skillsHeading(context),
-        trailing: IconButton(
+        trailing: FamiliarIconButton(
           key: const Key('skillEdit'),
           icon: const Icon(Icons.edit_outlined),
           tooltip: devText(
@@ -339,7 +341,7 @@ class SkillDetailScreen extends StatelessWidget {
                   runSpacing: 4,
                   children: [
                     if (item.status == SkillStatus.planned && !item.archived)
-                      OutlinedButton(
+                      FamiliarOutlinedButton(
                         key: const Key('skillStartLearning'),
                         onPressed: () => bloc.add(SkillLearningStarted(id)),
                         child: Text(
@@ -354,7 +356,7 @@ class SkillDetailScreen extends StatelessWidget {
                             item.status == SkillStatus.learning) &&
                         current.review == SkillVersionReview.draft &&
                         !item.archived)
-                      FilledButton(
+                      FamiliarFilledButton(
                         key: const Key('skillSubmitReview'),
                         onPressed: () =>
                             bloc.add(SkillReviewSubmitted(id, current.id)),
@@ -368,7 +370,7 @@ class SkillDetailScreen extends StatelessWidget {
                       ),
                     if (item.status == SkillStatus.review &&
                         !item.archived) ...[
-                      FilledButton(
+                      FamiliarFilledButton(
                         key: const Key('skillApprove'),
                         onPressed: () => _review(context, item, true),
                         child: Text(
@@ -379,7 +381,7 @@ class SkillDetailScreen extends StatelessWidget {
                           ),
                         ),
                       ),
-                      OutlinedButton(
+                      FamiliarOutlinedButton(
                         key: const Key('skillReject'),
                         onPressed: () => _review(context, item, false),
                         child: Text(
@@ -392,7 +394,7 @@ class SkillDetailScreen extends StatelessWidget {
                       ),
                     ],
                     if (item.status != SkillStatus.disabled)
-                      OutlinedButton(
+                      FamiliarOutlinedButton(
                         key: const Key('skillDisable'),
                         onPressed: () => bloc.add(SkillDisabled(id)),
                         child: Text(
@@ -404,7 +406,7 @@ class SkillDetailScreen extends StatelessWidget {
                         ),
                       ),
                     if (item.status == SkillStatus.disabled && !item.archived)
-                      OutlinedButton(
+                      FamiliarOutlinedButton(
                         key: const Key('skillArchive'),
                         onPressed: () => bloc.add(SkillArchived(id)),
                         child: Text(
@@ -416,7 +418,7 @@ class SkillDetailScreen extends StatelessWidget {
                         ),
                       ),
                     if (item.archived)
-                      OutlinedButton(
+                      FamiliarOutlinedButton(
                         key: const Key('skillRestore'),
                         onPressed: () => bloc.add(SkillRestored(id)),
                         child: Text(
@@ -427,7 +429,7 @@ class SkillDetailScreen extends StatelessWidget {
                           ),
                         ),
                       ),
-                    OutlinedButton(
+                    FamiliarOutlinedButton(
                       key: const Key('skillExport'),
                       onPressed: () => pushDevelopmentRoute(
                         context,
@@ -475,7 +477,7 @@ class SkillDetailScreen extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 for (final version in item.versions.reversed)
-                  ListTile(
+                  FamiliarTile(
                     key: Key('skillVersion:${version.id}'),
                     contentPadding: EdgeInsets.zero,
                     title: Text(
@@ -558,7 +560,7 @@ class SkillVersionScreen extends StatelessWidget {
                   style: const TextStyle(fontFamily: 'monospace'),
                 ),
                 const SizedBox(height: 8),
-                OutlinedButton(
+                FamiliarOutlinedButton(
                   key: const Key('skillVersionExport'),
                   onPressed: () => pushDevelopmentRoute(
                     context,
@@ -608,7 +610,7 @@ class SkillExportScreen extends StatelessWidget {
               style: const TextStyle(fontFamily: 'monospace'),
             ),
             const SizedBox(height: 8),
-            OutlinedButton(
+            FamiliarOutlinedButton(
               key: const Key('skillCopyText'),
               onPressed: () async {
                 try {
@@ -616,7 +618,7 @@ class SkillExportScreen extends StatelessWidget {
                 } on PlatformException {
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
+                      FamiliarSnackBar(
                         content: Text(
                           devText(
                             context,
@@ -631,7 +633,7 @@ class SkillExportScreen extends StatelessWidget {
                 }
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
+                    FamiliarSnackBar(
                       content: Text(
                         devText(
                           context,
@@ -730,7 +732,7 @@ class _SkillEditorState extends State<SkillEditor> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextFormField(
+              FamiliarFormField(
                 key: const Key('skillTitle'),
                 controller: _title,
                 maxLength: 120,
@@ -742,7 +744,7 @@ class _SkillEditorState extends State<SkillEditor> {
                     : null,
               ),
               const SizedBox(height: 8),
-              DropdownButtonFormField<SkillAuthorKind>(
+              FamiliarSelectField<SkillAuthorKind>(
                 key: const Key('skillAuthor'),
                 initialValue: _author,
                 isExpanded: true,
@@ -751,7 +753,7 @@ class _SkillEditorState extends State<SkillEditor> {
                 ),
                 items: [
                   for (final author in SkillAuthorKind.values)
-                    DropdownMenuItem(
+                    FamiliarOption(
                       value: author,
                       child: Text(authorKind(context, author)),
                     ),
@@ -762,7 +764,7 @@ class _SkillEditorState extends State<SkillEditor> {
               ),
               if (_author == SkillAuthorKind.other) ...[
                 const SizedBox(height: 8),
-                TextFormField(
+                FamiliarFormField(
                   key: const Key('skillOtherAuthor'),
                   controller: _other,
                   maxLength: 60,
@@ -779,13 +781,13 @@ class _SkillEditorState extends State<SkillEditor> {
                 ),
               ],
               const SizedBox(height: 8),
-              OutlinedButton(
+              FamiliarOutlinedButton(
                 key: const Key('skillFixtureImport'),
                 onPressed: () async {
                   if (_instruction.text.trim().isNotEmpty) {
                     final replace = await showDialog<bool>(
                       context: context,
-                      builder: (dialog) => AlertDialog(
+                      builder: (dialog) => FamiliarDialog(
                         title: Text(
                           devText(
                             context,
@@ -801,11 +803,11 @@ class _SkillEditorState extends State<SkillEditor> {
                           ),
                         ),
                         actions: [
-                          TextButton(
+                          FamiliarTextButton(
                             onPressed: () => Navigator.pop(dialog, false),
                             child: Text(devText(context, 'Cancel', 'Отмена')),
                           ),
-                          FilledButton(
+                          FamiliarFilledButton(
                             onPressed: () => Navigator.pop(dialog, true),
                             child: Text(
                               devText(context, 'Replace', 'Заменить'),
@@ -838,7 +840,7 @@ class _SkillEditorState extends State<SkillEditor> {
                 ),
               ),
               const SizedBox(height: 8),
-              TextFormField(
+              FamiliarFormField(
                 key: const Key('skillInstruction'),
                 controller: _instruction,
                 maxLength: 16000,
@@ -868,7 +870,7 @@ class _SkillEditorState extends State<SkillEditor> {
                     : null,
               ),
               const SizedBox(height: 8),
-              TextFormField(
+              FamiliarFormField(
                 key: const Key('skillVersionNote'),
                 controller: _note,
                 maxLength: 400,
@@ -882,7 +884,7 @@ class _SkillEditorState extends State<SkillEditor> {
                 ),
               ),
               const SizedBox(height: 12),
-              FilledButton(
+              FamiliarFilledButton(
                 key: const Key('skillSave'),
                 onPressed: _save,
                 child: Text(

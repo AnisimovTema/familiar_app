@@ -1,3 +1,5 @@
+import '../../../shared/presentation/familiar_progress.dart';
+import '../../../shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -40,7 +42,7 @@ class HomeScreen extends StatelessWidget {
                               ),
                             ),
                           ),
-                          IconButton(
+                          FamiliarIconButton(
                             key: const Key('homeRefresh'),
                             tooltip: ru ? 'Обновить ленту' : 'Refresh feed',
                             onPressed: () => context.read<HomeBloc>().add(
@@ -147,7 +149,7 @@ class _FeedGroupPanel extends StatelessWidget {
               header: true,
               button: true,
               expanded: expanded,
-              child: InkWell(
+              child: FamiliarTap(
                 key: Key('feedToggle:${group.name}'),
                 onTap: () => bloc.add(HomeGroupToggled(group)),
                 child: heading,
@@ -180,7 +182,7 @@ class _FeedGroupPanel extends StatelessWidget {
                   if (state.loading)
                     const Padding(
                       padding: EdgeInsets.all(8),
-                      child: LinearProgressIndicator(),
+                      child: FamiliarLinearProgress(),
                     ),
                   if (state.error) ...[
                     Padding(
@@ -191,7 +193,7 @@ class _FeedGroupPanel extends StatelessWidget {
                             : 'Could not load this section.',
                       ),
                     ),
-                    TextButton(
+                    FamiliarTextButton(
                       key: Key('feedRetry:${group.name}'),
                       onPressed: () => bloc.add(HomeGroupRetryRequested(group)),
                       child: Text(ru ? 'Повторить' : 'Retry'),
@@ -201,7 +203,7 @@ class _FeedGroupPanel extends StatelessWidget {
                       state.nextCursor != null &&
                       !state.loading &&
                       !state.error)
-                    TextButton(
+                    FamiliarTextButton(
                       key: Key('feedMore:${group.name}'),
                       onPressed: () => bloc.add(HomeMoreRequested(group)),
                       child: Text(
@@ -226,7 +228,7 @@ class _FeedRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final ru = Localizations.localeOf(context).languageCode == 'ru';
     final theme = Theme.of(context);
-    return InkWell(
+    return FamiliarTap(
       borderRadius: BorderRadius.circular(12),
       onTap: item.action == FeedAction.openChat
           ? onOpenChat
@@ -351,7 +353,7 @@ class _FeedDetail extends StatelessWidget {
             const SizedBox(height: 12),
             _FeedMetadata(item: item),
             const SizedBox(height: 12),
-            TextButton(
+            FamiliarTextButton(
               onPressed: () => Navigator.pop(context),
               child: Text(ru ? 'Закрыть' : 'Close'),
             ),

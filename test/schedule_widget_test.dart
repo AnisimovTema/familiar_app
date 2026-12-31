@@ -1,3 +1,5 @@
+import 'package:familiar/shared/presentation/familiar_fields.dart';
+import 'package:familiar/shared/presentation/familiar_controls.dart';
 import 'package:familiar/app/app.dart';
 import 'package:familiar/features/chat/data/demo_chat_repository.dart';
 import 'package:familiar/features/schedule/data/demo_schedule_repository.dart';
@@ -64,7 +66,9 @@ void main() {
       final bloc = await list(tester);
       expect(find.text('Reminders and events'), findsOneWidget);
       expect(
-        tester.widget<IconButton>(key('scheduleCalendarDisabled')).onPressed,
+        tester
+            .widget<FamiliarIconButton>(key('scheduleCalendarDisabled'))
+            .onPressed,
         isNull,
       );
       expect(key('scheduleItem:demo-reminder-overdue'), findsOneWidget);
@@ -115,7 +119,7 @@ void main() {
       expect(find.text('Daily · rule only'), findsOneWidget);
       await tap(tester, 'scheduleEdit');
       expect(
-        tester.widget<TextFormField>(key('scheduleTitle')).controller!.text,
+        tester.widget<FamiliarFormField>(key('scheduleTitle')).controller!.text,
         'Local synthetic reminder',
       );
       await tester.enterText(key('scheduleTitle'), 'Edited reminder');

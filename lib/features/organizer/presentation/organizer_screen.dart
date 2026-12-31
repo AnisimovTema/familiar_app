@@ -1,3 +1,6 @@
+import '../../../shared/presentation/familiar_progress.dart';
+import '../../../shared/presentation/familiar_fields.dart';
+import '../../../shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../shared/presentation/glass_panel.dart';
@@ -67,7 +70,7 @@ class OrganizerScreen extends StatelessWidget {
       BlocBuilder<OrganizerBloc, OrganizerState>(
         builder: (context, state) => _OrganizerPage(
           title: orgHeading(context),
-          trailing: IconButton(
+          trailing: FamiliarIconButton(
             key: const Key('organizerCreate'),
             tooltip: orgText(
               context,
@@ -93,7 +96,7 @@ class OrganizerScreen extends StatelessWidget {
                     null,
                     ...OrganizerStatus.values,
                   ])
-                    FilterChip(
+                    FamiliarFilterChip(
                       key: Key('organizerFilter:${status?.name ?? 'all'}'),
                       label: Text(
                         status == null
@@ -157,7 +160,7 @@ class _OrganizerPage extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
                 child: Row(
                   children: [
-                    IconButton(
+                    FamiliarIconButton(
                       tooltip: MaterialLocalizations.of(
                         context,
                       ).backButtonTooltip,
@@ -240,7 +243,7 @@ class _OrganizerGroup extends StatelessWidget {
                   ],
                 ),
               ),
-              IconButton(
+              FamiliarIconButton(
                 key: Key('organizerGroup:${kind.name}'),
                 tooltip: expanded
                     ? orgText(context, 'Collapse', 'Свернуть')
@@ -306,7 +309,7 @@ class OrganizerTile extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        InkWell(
+        FamiliarTap(
           borderRadius: BorderRadius.circular(12),
           key: Key('organizerDetail:${item.id}'),
           onTap: () => _open(context, OrganizerDetail(id: item.id)),
@@ -334,7 +337,7 @@ class OrganizerTile extends StatelessWidget {
           _Progress(item: item),
           Align(
             alignment: Alignment.centerLeft,
-            child: TextButton.icon(
+            child: FamiliarTextButton.icon(
               key: Key('organizerSteps:${item.id}'),
               onPressed: () => context.read<OrganizerBloc>().add(
                 OrganizerStepsToggled(item.id),
@@ -351,7 +354,7 @@ class OrganizerTile extends StatelessWidget {
         ] else
           Align(
             alignment: Alignment.centerLeft,
-            child: TextButton.icon(
+            child: FamiliarTextButton.icon(
               key: Key('organizerCheck:${item.id}'),
               onPressed: () => context.read<OrganizerBloc>().add(
                 OrganizerStatusChanged(
@@ -420,7 +423,7 @@ class _Progress extends StatelessWidget {
       const SizedBox(height: 4),
       ClipRRect(
         borderRadius: BorderRadius.circular(6),
-        child: LinearProgressIndicator(
+        child: FamiliarLinearProgress(
           key: Key('organizerProgress:${item.id}'),
           minHeight: 6,
           value: item.progress,
@@ -442,7 +445,7 @@ class _Steps extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     children: [
       for (final step in item.steps)
-        CheckboxListTile(
+        FamiliarCheckboxTile(
           key: Key('organizerStep:${item.id}:${step.id}'),
           dense: true,
           contentPadding: EdgeInsets.zero,
@@ -476,7 +479,7 @@ class OrganizerDetail extends StatelessWidget {
       }
       return _OrganizerPage(
         title: orgKind(context, item.kind),
-        trailing: IconButton(
+        trailing: FamiliarIconButton(
           key: const Key('organizerEdit'),
           icon: const Icon(Icons.edit_outlined),
           tooltip: orgText(context, 'Edit demo item', 'Изменить демо-запись'),
@@ -502,7 +505,7 @@ class OrganizerDetail extends StatelessWidget {
                   _Steps(item: item),
                 ] else ...[
                   const SizedBox(height: 8),
-                  DropdownButtonFormField<OrganizerStatus>(
+                  FamiliarSelectField<OrganizerStatus>(
                     key: const Key('organizerDetailStatus'),
                     initialValue: item.status,
                     isExpanded: true,
@@ -511,7 +514,7 @@ class OrganizerDetail extends StatelessWidget {
                     ),
                     items: [
                       for (final status in OrganizerStatus.values)
-                        DropdownMenuItem(
+                        FamiliarOption(
                           value: status,
                           child: Text(orgStatus(context, status)),
                         ),
@@ -646,7 +649,7 @@ class _OrganizerEditorState extends State<OrganizerEditor> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              DropdownButtonFormField<OrganizerKind>(
+              FamiliarSelectField<OrganizerKind>(
                 key: const Key('organizerKind'),
                 initialValue: _kind,
                 isExpanded: true,
@@ -655,7 +658,7 @@ class _OrganizerEditorState extends State<OrganizerEditor> {
                 ),
                 items: [
                   for (final kind in OrganizerKind.values)
-                    DropdownMenuItem(
+                    FamiliarOption(
                       value: kind,
                       child: Text(orgKind(context, kind)),
                     ),
@@ -669,7 +672,7 @@ class _OrganizerEditorState extends State<OrganizerEditor> {
               const SizedBox(height: 8),
               Text(orgDescription(context, _kind)),
               const SizedBox(height: 8),
-              TextFormField(
+              FamiliarFormField(
                 key: const Key('organizerTitle'),
                 controller: _title,
                 maxLength: 120,
@@ -681,7 +684,7 @@ class _OrganizerEditorState extends State<OrganizerEditor> {
                     : null,
               ),
               const SizedBox(height: 8),
-              DropdownButtonFormField<OrganizerPriority>(
+              FamiliarSelectField<OrganizerPriority>(
                 key: const Key('organizerPriority'),
                 initialValue: _priority,
                 isExpanded: true,
@@ -690,7 +693,7 @@ class _OrganizerEditorState extends State<OrganizerEditor> {
                 ),
                 items: [
                   for (final priority in OrganizerPriority.values)
-                    DropdownMenuItem(
+                    FamiliarOption(
                       value: priority,
                       child: Text(orgPriority(context, priority)),
                     ),
@@ -701,7 +704,7 @@ class _OrganizerEditorState extends State<OrganizerEditor> {
               ),
               const SizedBox(height: 8),
               if (_steps.text.trim().isEmpty && _kind != OrganizerKind.goal)
-                DropdownButtonFormField<OrganizerStatus>(
+                FamiliarSelectField<OrganizerStatus>(
                   key: const Key('organizerStatus'),
                   initialValue: _status,
                   isExpanded: true,
@@ -710,7 +713,7 @@ class _OrganizerEditorState extends State<OrganizerEditor> {
                   ),
                   items: [
                     for (final status in OrganizerStatus.values)
-                      DropdownMenuItem(
+                      FamiliarOption(
                         value: status,
                         child: Text(orgStatus(context, status)),
                       ),
@@ -720,7 +723,7 @@ class _OrganizerEditorState extends State<OrganizerEditor> {
                   },
                 ),
               const SizedBox(height: 8),
-              TextFormField(
+              FamiliarFormField(
                 key: const Key('organizerStepsInput'),
                 controller: _steps,
                 maxLines: 4,
@@ -764,7 +767,7 @@ class _OrganizerEditorState extends State<OrganizerEditor> {
                 },
               ),
               const SizedBox(height: 8),
-              TextFormField(
+              FamiliarFormField(
                 key: const Key('organizerNotes'),
                 controller: _notes,
                 maxLength: 2000,
@@ -778,7 +781,7 @@ class _OrganizerEditorState extends State<OrganizerEditor> {
                 spacing: 4,
                 runSpacing: 4,
                 children: [
-                  OutlinedButton.icon(
+                  FamiliarOutlinedButton.icon(
                     key: const Key('organizerDue'),
                     icon: const Icon(Icons.calendar_today_outlined),
                     label: Text(
@@ -800,7 +803,7 @@ class _OrganizerEditorState extends State<OrganizerEditor> {
                     },
                   ),
                   if (_due != null)
-                    IconButton(
+                    FamiliarIconButton(
                       tooltip: orgText(
                         context,
                         'Clear due date',
@@ -812,7 +815,7 @@ class _OrganizerEditorState extends State<OrganizerEditor> {
                 ],
               ),
               const SizedBox(height: 12),
-              FilledButton(
+              FamiliarFilledButton(
                 key: const Key('organizerSave'),
                 onPressed: _save,
                 child: Text(

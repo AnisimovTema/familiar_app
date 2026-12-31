@@ -1,3 +1,5 @@
+import 'package:familiar/shared/presentation/familiar_controls.dart';
+import 'package:familiar/shared/presentation/familiar_fields.dart';
 import 'package:familiar/features/quick_notes/presentation/quick_notes_bloc.dart';
 import 'package:familiar/features/quick_notes/presentation/quick_notes_screen.dart';
 import 'package:flutter/material.dart';
@@ -109,13 +111,19 @@ void main() {
         findsOneWidget,
       );
       expect(
-        tester.widget<TextField>(key('noteBody')).controller!.text,
+        tester.widget<FamiliarTextField>(key('noteBody')).controller!.text,
         'Exact pending body\n',
       );
-      expect(tester.widget<TextButton>(key('noteSave')).onPressed, isNull);
+      expect(
+        tester.widget<FamiliarTextButton>(key('noteSave')).onPressed,
+        isNull,
+      );
       await tap(tester, 'noteLeavePending');
       expect(key('notesPending'), findsOneWidget);
-      expect(tester.widget<IconButton>(key('noteCreate')).onPressed, isNull);
+      expect(
+        tester.widget<FamiliarIconButton>(key('noteCreate')).onPressed,
+        isNull,
+      );
       await tap(tester, 'notesRecover');
       expect(key('notesPending'), findsNothing);
       expect(find.text('Exact pending body'), findsWidgets);
@@ -146,14 +154,19 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(tester.widget<IconButton>(key('noteCreate')).onPressed, isNull);
+      expect(
+        tester.widget<FamiliarIconButton>(key('noteCreate')).onPressed,
+        isNull,
+      );
       final note = bloc.state.page(project)!.items.single;
       expect(
-        tester.widget<IconButton>(key('noteArchive:${note.id}')).onPressed,
+        tester
+            .widget<FamiliarIconButton>(key('noteArchive:${note.id}'))
+            .onPressed,
         isNull,
       );
       await tap(tester, 'noteItem:${note.id}');
-      expect(tester.widget<TextField>(key('noteBody')).readOnly, true);
+      expect(tester.widget<FamiliarTextField>(key('noteBody')).readOnly, true);
       expect(key('noteSave'), findsNothing);
       repo.revoke(project);
       await tester.pumpAndSettle();
