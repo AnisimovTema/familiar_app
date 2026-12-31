@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
 import '../../../shared/presentation/familiar_controls.dart';
 import 'dart:async';
 
@@ -213,7 +214,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                 leading: FamiliarIconButton(
                   key: const Key('workspaceOpen'),
                   tooltip: ru ? 'Открыть список чатов' : 'Open conversations',
-                  icon: const Icon(Icons.menu),
+                  icon: const FamiliarIcon(FamiliarGlyph.menu),
                   onPressed: () {
                     FocusScope.of(scaffoldContext).unfocus();
                     HapticFeedback.selectionClick();

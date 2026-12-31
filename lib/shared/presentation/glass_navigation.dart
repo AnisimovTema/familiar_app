@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
 import 'familiar_controls.dart';
 import 'dart:ui';
 
@@ -12,8 +13,8 @@ class GlassDestination {
     required this.label,
   });
   final String id;
-  final IconData icon;
-  final IconData selectedIcon;
+  final FamiliarGlyph icon;
+  final FamiliarGlyph selectedIcon;
   final String label;
 }
 
@@ -135,7 +136,7 @@ class _GlassTab extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
+          FamiliarIcon(
             selected ? destination.selectedIcon : destination.icon,
             color: foreground,
             size: 23,

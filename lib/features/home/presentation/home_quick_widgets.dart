@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
 import '../../../shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -42,7 +43,7 @@ class HomeQuickWidgets extends StatelessWidget {
                   ),
                 );
               },
-              icon: const Icon(Icons.tune, size: 18),
+              icon: const FamiliarIcon(FamiliarGlyph.tune, size: 18),
               label: Text(ru ? 'Настроить' : 'Customize'),
             );
             if (constraints.maxWidth < 360 &&
@@ -141,7 +142,7 @@ class _QuickCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(
+                  FamiliarIcon(
                     quickWidgetIcon(kind),
                     color: theme.colorScheme.primary,
                     size: 20,
@@ -264,9 +265,11 @@ class _QuickWidgetEditor extends StatelessWidget {
                   for (final kind in state.hiddenWidgets)
                     FamiliarTile(
                       key: Key('quickAdd:${kind.name}'),
-                      leading: Icon(quickWidgetIcon(kind)),
+                      leading: FamiliarIcon(quickWidgetIcon(kind)),
                       title: Text(quickWidgetLabel(kind, ru)),
-                      trailing: const Icon(Icons.add_circle_outline),
+                      trailing: const FamiliarIcon(
+                        FamiliarGlyph.addCircleOutline,
+                      ),
                       onTap: () => bloc.add(
                         QuickWidgetVisibilityChanged(kind, visible: true),
                       ),
@@ -314,7 +317,7 @@ class _VisibleWidgetRow extends StatelessWidget {
       shadow: false,
       child: Row(
         children: [
-          Icon(quickWidgetIcon(kind), size: 20),
+          FamiliarIcon(quickWidgetIcon(kind), size: 20),
           const SizedBox(width: 6),
           Expanded(child: Text(label)),
           FamiliarIconButton(
@@ -323,7 +326,7 @@ class _VisibleWidgetRow extends StatelessWidget {
             onPressed: index == 0
                 ? null
                 : () => bloc.add(QuickWidgetMoved(kind, QuickMove.up)),
-            icon: const Icon(Icons.keyboard_arrow_up),
+            icon: const FamiliarIcon(FamiliarGlyph.keyboardArrowUp),
           ),
           FamiliarIconButton(
             key: Key('quickDown:${kind.name}'),
@@ -331,14 +334,14 @@ class _VisibleWidgetRow extends StatelessWidget {
             onPressed: index == count - 1
                 ? null
                 : () => bloc.add(QuickWidgetMoved(kind, QuickMove.down)),
-            icon: const Icon(Icons.keyboard_arrow_down),
+            icon: const FamiliarIcon(FamiliarGlyph.keyboardArrowDown),
           ),
           FamiliarIconButton(
             key: Key('quickHide:${kind.name}'),
             tooltip: ru ? 'Скрыть $label' : 'Hide $label',
             onPressed: () =>
                 bloc.add(QuickWidgetVisibilityChanged(kind, visible: false)),
-            icon: const Icon(Icons.remove_circle_outline),
+            icon: const FamiliarIcon(FamiliarGlyph.removeCircleOutline),
           ),
         ],
       ),

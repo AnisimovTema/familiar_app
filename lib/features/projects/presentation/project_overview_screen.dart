@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
 import '../../../shared/presentation/familiar_controls.dart';
 import '../../../shared/presentation/familiar_progress.dart';
 import 'package:flutter/material.dart';
@@ -120,9 +121,9 @@ class _ProjectOverviewScreenState extends State<ProjectOverviewScreen> {
                 FamiliarTile(
                   key: Key('projectChat:${chat.id}'),
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.chat_bubble_outline),
+                  leading: const FamiliarIcon(FamiliarGlyph.chatBubbleOutline),
                   title: Text(chat.title),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
                   onTap: () {
                     HapticFeedback.selectionClick();
                     widget.onOpenChat(chat.id);
@@ -135,7 +136,7 @@ class _ProjectOverviewScreenState extends State<ProjectOverviewScreen> {
         const SizedBox(height: 8),
         _tile(
           section: _ProjectSection.files,
-          icon: Icons.folder_outlined,
+          icon: const FamiliarIcon(FamiliarGlyph.folderOutlined),
           title: ru ? 'Файлы' : 'Files',
           count: project.files.length,
           action: widget.onOpenFiles == null
@@ -143,7 +144,10 @@ class _ProjectOverviewScreenState extends State<ProjectOverviewScreen> {
               : FamiliarIconButton(
                   key: const Key('projectOpenFiles'),
                   tooltip: ru ? 'Открыть демо-файлы' : 'Open demo files',
-                  icon: const Icon(Icons.arrow_forward_ios, size: 18),
+                  icon: const FamiliarIcon(
+                    FamiliarGlyph.chevronRight,
+                    size: 18,
+                  ),
                   onPressed: () {
                     HapticFeedback.selectionClick();
                     widget.onOpenFiles?.call();
@@ -165,7 +169,7 @@ class _ProjectOverviewScreenState extends State<ProjectOverviewScreen> {
               FamiliarTile(
                 key: Key('projectFile:${file.id}'),
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.description_outlined),
+                leading: const FamiliarIcon(FamiliarGlyph.descriptionOutlined),
                 title: Text(file.name),
                 subtitle: Text(file.kind),
               ),
@@ -192,7 +196,7 @@ class _ProjectOverviewScreenState extends State<ProjectOverviewScreen> {
         ],
         _tile(
           section: _ProjectSection.steps,
-          icon: Icons.checklist_rtl,
+          icon: const FamiliarIcon(FamiliarGlyph.checklistRtl),
           title: ru ? 'Этапы' : 'Steps',
           count: project.steps.length,
           children: [
@@ -203,10 +207,10 @@ class _ProjectOverviewScreenState extends State<ProjectOverviewScreen> {
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Row(
                   children: [
-                    Icon(
+                    FamiliarIcon(
                       step.completed
-                          ? Icons.check_circle_outline
-                          : Icons.radio_button_unchecked,
+                          ? FamiliarGlyph.checkCircleOutline
+                          : FamiliarGlyph.radioButtonUnchecked,
                       size: 20,
                       semanticLabel: step.completed
                           ? (ru ? 'Готово' : 'Completed')
@@ -221,7 +225,7 @@ class _ProjectOverviewScreenState extends State<ProjectOverviewScreen> {
         ),
         _tile(
           section: _ProjectSection.instructions,
-          icon: Icons.subject_outlined,
+          icon: const Icon(Icons.subject_outlined),
           title: ru ? 'Общие инструкции' : 'Shared instructions',
           count: project.instructions.length,
           children: [
@@ -246,7 +250,7 @@ class _ProjectOverviewScreenState extends State<ProjectOverviewScreen> {
         ),
         _tile(
           section: _ProjectSection.memory,
-          icon: Icons.psychology_outlined,
+          icon: const FamiliarIcon(FamiliarGlyph.psychologyOutlined),
           title: ru ? 'Контекст и память' : 'Context and memory',
           count: project.context.length,
           children: [
@@ -276,7 +280,7 @@ class _ProjectOverviewScreenState extends State<ProjectOverviewScreen> {
 
   Widget _tile({
     required _ProjectSection section,
-    required IconData icon,
+    required Widget icon,
     required String title,
     required int count,
     required List<Widget> children,
@@ -327,7 +331,7 @@ class _OverviewTile extends StatelessWidget {
     this.action,
   });
   final String id, title;
-  final IconData icon;
+  final Widget icon;
   final int count;
   final bool expanded;
   final VoidCallback onToggle;
@@ -349,7 +353,7 @@ class _OverviewTile extends StatelessWidget {
                   key: Key('projectSection:$id'),
                   onTap: onToggle,
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(icon),
+                  leading: icon,
                   title: Text(title),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -359,7 +363,11 @@ class _OverviewTile extends StatelessWidget {
                         style: Theme.of(context).textTheme.labelMedium,
                       ),
                       const SizedBox(width: 8),
-                      Icon(expanded ? Icons.expand_less : Icons.expand_more),
+                      FamiliarIcon(
+                        expanded
+                            ? FamiliarGlyph.expandLess
+                            : FamiliarGlyph.expandMore,
+                      ),
                     ],
                   ),
                 ),

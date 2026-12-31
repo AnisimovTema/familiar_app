@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
 import '../../../shared/presentation/familiar_progress.dart';
 import '../../../shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
@@ -48,7 +49,7 @@ class HomeScreen extends StatelessWidget {
                             onPressed: () => context.read<HomeBloc>().add(
                               const HomeRefreshRequested(),
                             ),
-                            icon: const Icon(Icons.refresh),
+                            icon: const FamiliarIcon(FamiliarGlyph.refresh),
                           ),
                         ],
                       ),
@@ -117,8 +118,8 @@ class _FeedGroupPanel extends StatelessWidget {
       child: Row(
         children: [
           if (requiredAttention) ...[
-            Icon(
-              Icons.notifications_active_outlined,
+            FamiliarIcon(
+              FamiliarGlyph.notificationsActiveOutlined,
               color: theme.colorScheme.primary,
               size: 22,
             ),
@@ -129,7 +130,9 @@ class _FeedGroupPanel extends StatelessWidget {
             Text('${state.items.length}', style: theme.textTheme.labelMedium),
           if (!requiredAttention) ...[
             const SizedBox(width: 8),
-            Icon(expanded ? Icons.expand_less : Icons.expand_more),
+            FamiliarIcon(
+              expanded ? FamiliarGlyph.expandLess : FamiliarGlyph.expandMore,
+            ),
           ],
         ],
       ),
@@ -242,7 +245,7 @@ class _FeedRow extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
+            FamiliarIcon(
               feedIcon(item.status),
               size: 22,
               color: theme.colorScheme.primary,
@@ -268,10 +271,10 @@ class _FeedRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 4),
-            Icon(
+            FamiliarIcon(
               item.action == FeedAction.openChat
-                  ? Icons.chat_bubble_outline
-                  : Icons.chevron_right,
+                  ? FamiliarGlyph.chatBubbleOutline
+                  : FamiliarGlyph.chevronRight,
               size: 18,
             ),
           ],

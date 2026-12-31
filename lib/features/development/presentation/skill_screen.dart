@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
 import '../../../shared/presentation/familiar_fields.dart';
 import '../../../shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
@@ -27,7 +28,7 @@ class SkillsScreen extends StatelessWidget {
       title: skillsHeading(context),
       trailing: FamiliarIconButton(
         key: const Key('skillImport'),
-        icon: const Icon(Icons.add),
+        icon: const FamiliarIcon(FamiliarGlyph.add),
         tooltip: devText(
           context,
           'Import text draft',
@@ -132,7 +133,7 @@ class SkillsScreen extends StatelessWidget {
                                 ],
                               ),
                             ),
-                            const Icon(Icons.chevron_right),
+                            const FamiliarIcon(FamiliarGlyph.chevronRight),
                           ],
                         ),
                       ),
@@ -286,7 +287,7 @@ class SkillDetailScreen extends StatelessWidget {
         title: skillsHeading(context),
         trailing: FamiliarIconButton(
           key: const Key('skillEdit'),
-          icon: const Icon(Icons.edit_outlined),
+          icon: const FamiliarIcon(FamiliarGlyph.editOutlined),
           tooltip: devText(
             context,
             'Create new draft version',
@@ -486,7 +487,7 @@ class SkillDetailScreen extends StatelessWidget {
                     subtitle: Text(
                       '${authorLabel(context, version.author)} · ${devDate(context, version.createdAt)}',
                     ),
-                    trailing: const Icon(Icons.chevron_right),
+                    trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
                     onTap: () => pushDevelopmentRoute(
                       context,
                       SkillVersionScreen(skillId: id, versionId: version.id),

@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
 import '../../../shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -19,7 +20,7 @@ class AuthSecurityPanel extends StatelessWidget {
           child: Column(
             children: [
               FamiliarTile(
-                leading: const Icon(Icons.lock_outline),
+                leading: const FamiliarIcon(FamiliarGlyph.lockOutline),
                 title: Text(ru ? 'Защита приложения' : 'App protection'),
                 subtitle: Text(
                   state.configuration.hasPin

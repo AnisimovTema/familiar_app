@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -445,7 +446,7 @@ class FamiliarFilterChip extends StatelessWidget {
         widthFactor: 1,
         heightFactor: 1,
         child: _FamiliarLabel(
-          selected ? const Icon(Icons.check, size: 18) : null,
+          selected ? const FamiliarIcon(FamiliarGlyph.check, size: 18) : null,
           label,
         ),
       ),
@@ -573,7 +574,11 @@ class FamiliarCheckboxTile extends StatelessWidget {
               ),
             ),
             child: value
-                ? Icon(Icons.check, size: 16, color: s.onPrimary)
+                ? FamiliarIcon(
+                    FamiliarGlyph.check,
+                    size: 16,
+                    color: s.onPrimary,
+                  )
                 : null,
           ),
           const SizedBox(width: 12),
@@ -783,7 +788,7 @@ class FamiliarSelectField<T> extends StatelessWidget {
                   child: chosen?.child ?? const SizedBox.shrink(),
                 ),
               ),
-              const Icon(Icons.arrow_drop_down),
+              const FamiliarIcon(FamiliarGlyph.arrowDropDown),
             ],
           ),
         ),

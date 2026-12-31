@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
 import '../../../shared/presentation/familiar_progress.dart';
 import '../../../shared/presentation/familiar_fields.dart';
 import '../../../shared/presentation/familiar_controls.dart';
@@ -85,8 +86,8 @@ class _ChatScreenState extends State<ChatScreen> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
-                              Icons.chat_bubble_outline,
+                            FamiliarIcon(
+                              FamiliarGlyph.chatBubbleOutline,
                               size: 36,
                               color: theme.colorScheme.primary,
                             ),
@@ -191,8 +192,8 @@ class _ChatScreenState extends State<ChatScreen> {
                                       mode: ChatTurnMode.demoProposal,
                                     ),
                                   ),
-                            icon: const Icon(
-                              Icons.auto_awesome_outlined,
+                            icon: const FamiliarIcon(
+                              FamiliarGlyph.autoAwesomeOutlined,
                               size: 18,
                             ),
                             label: Text(ru ? 'Демо действия' : 'Demo action'),
@@ -201,8 +202,8 @@ class _ChatScreenState extends State<ChatScreen> {
                             FamiliarTextButton.icon(
                               key: const Key('exactPlanDemo'),
                               onPressed: widget.onReviewExactPlan,
-                              icon: const Icon(
-                                Icons.fact_check_outlined,
+                              icon: const FamiliarIcon(
+                                FamiliarGlyph.factCheckOutlined,
                                 size: 18,
                               ),
                               label: Text(ru ? 'Точный план' : 'Exact plan'),
@@ -245,7 +246,7 @@ class _ChatScreenState extends State<ChatScreen> {
                           key: const Key('chatSend'),
                           tooltip: ru ? 'Отправить' : 'Send',
                           onPressed: state.isBusy ? null : _send,
-                          icon: const Icon(Icons.arrow_upward),
+                          icon: const FamiliarIcon(FamiliarGlyph.arrowUpward),
                         ),
                       ],
                     ),
@@ -365,10 +366,10 @@ class _ProposalCard extends StatelessWidget {
                   child: Row(
                     key: Key('proposalReceipt:${proposal.id}'),
                     children: [
-                      Icon(
+                      FamiliarIcon(
                         receipt.decision == ProposalDecision.approve
-                            ? Icons.check_circle_outline
-                            : Icons.cancel_outlined,
+                            ? FamiliarGlyph.checkCircleOutline
+                            : FamiliarGlyph.cancelOutlined,
                         size: 20,
                       ),
                       const SizedBox(width: 8),
