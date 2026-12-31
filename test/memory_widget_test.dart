@@ -8,6 +8,8 @@ import 'package:familiar/features/memory/presentation/memory_graph_screen.dart';
 import 'package:familiar/features/memory/presentation/memory_screen.dart';
 import 'package:familiar/shared/presentation/glass_feature_page.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -192,6 +194,182 @@ void main() {
   );
 
   testWidgets(
+    'phone graph pan mode, keyboard/wheel zoom and exact selected centering',
+    (tester) async {
+      size(tester, const Size(390, 844));
+      final bloc = await list(tester, dark: true);
+      await tap(tester, 'memoryGraphTile');
+      final canvas = key('memoryGraphCanvas');
+      await tap(tester, 'graphModePan');
+      expect(key('graphPanLeft'), findsOneWidget);
+      expect(key('graphRotateLeft'), findsNothing);
+      await tester.ensureVisible(canvas);
+      await tester.pumpAndSettle();
+      final yaw = bloc.state.camera.yaw;
+      final drag = await tester.startGesture(tester.getCenter(canvas));
+      for (var i = 0; i < 5; i++) {
+        await drag.moveBy(const Offset(15, 8));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await drag.up();
+      await tester.pumpAndSettle();
+      expect(bloc.state.camera.panX, greaterThan(0));
+      expect(bloc.state.camera.yaw, yaw);
+      final previousPan = bloc.state.camera.panY;
+      await tap(tester, 'graphPanUp');
+      expect(bloc.state.camera.panY, lessThan(previousPan));
+      await tester.ensureVisible(canvas);
+      await tester.pumpAndSettle();
+      final focus = tester.widget<Focus>(key('graphKeyboardFocus')).focusNode!;
+      focus.requestFocus();
+      await tester.pump();
+      final oldX = bloc.state.camera.panX;
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      expect(bloc.state.camera.panX, greaterThan(oldX));
+      await tester.sendKeyEvent(LogicalKeyboardKey.equal);
+      await tester.pumpAndSettle();
+      expect(bloc.state.camera.zoom, greaterThan(1));
+      final zoom = bloc.state.camera.zoom;
+      await tester.sendEventToBinding(
+        PointerScrollEvent(
+          kind: PointerDeviceKind.mouse,
+          position: tester.getCenter(canvas),
+          scrollDelta: const Offset(0, -100),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(bloc.state.camera.zoom, greaterThan(zoom));
+      await tap(tester, 'graphModeRotate');
+      expect(key('graphRotateLeft'), findsOneWidget);
+      await tap(tester, 'graphRotateRight');
+      expect(bloc.state.camera.yaw, isNot(yaw));
+      await tap(tester, 'memoryGraphListToggle');
+      await tap(tester, 'memoryGraphNode:demo-memory-00');
+      expect(bloc.state.selectedId, 'demo-memory-00');
+      await tap(tester, 'graphCenterSelected');
+      await tester.ensureVisible(canvas);
+      await tester.pumpAndSettle();
+      final widget = tester.widget<MemoryGraphCanvas>(
+        find.byType(MemoryGraphCanvas),
+      );
+      final sizeOfCanvas = tester.getSize(canvas);
+      final selected = projectGraph(
+        widget.graph,
+        widget.camera,
+        sizeOfCanvas,
+      ).firstWhere((v) => v.id == 'demo-memory-00');
+      expect(selected.center.dx, closeTo(sizeOfCanvas.width / 2, .01));
+      expect(selected.center.dy, closeTo(sizeOfCanvas.height / 2, .01));
+      expect(bloc.state.selectedId, 'demo-memory-00');
+      focus.requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
+      await tester.pumpAndSettle();
+      final recentered = projectGraph(
+        widget.graph,
+        bloc.state.camera,
+        sizeOfCanvas,
+      ).firstWhere((v) => v.id == 'demo-memory-00');
+      expect(recentered.center.dx, closeTo(sizeOfCanvas.width / 2, .01));
+      expect(recentered.center.dy, closeTo(sizeOfCanvas.height / 2, .01));
+      await tester.sendKeyEvent(LogicalKeyboardKey.home);
+      await tester.pumpAndSettle();
+      expect(bloc.state.camera, const GraphCamera());
+      expect(bloc.state.selectedId, 'demo-memory-00');
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets('two fingers pan and pinch without rotating the graph', (
+    tester,
+  ) async {
+    size(tester, const Size(390, 844));
+    final bloc = await list(tester);
+    await tap(tester, 'memoryGraphTile');
+    final canvas = key('memoryGraphCanvas');
+    await tester.ensureVisible(canvas);
+    await tester.pumpAndSettle();
+    final center = tester.getCenter(canvas);
+    final first = await tester.startGesture(
+      center - const Offset(28, 0),
+      pointer: 21,
+    );
+    final second = await tester.startGesture(
+      center + const Offset(28, 0),
+      pointer: 22,
+    );
+    for (var i = 0; i < 5; i++) {
+      await first.moveBy(const Offset(5, 8));
+      await second.moveBy(const Offset(15, 8));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await first.up();
+    await second.up();
+    await tester.pumpAndSettle();
+    expect(bloc.state.camera.zoom, greaterThan(1));
+    expect(bloc.state.camera.panX, greaterThan(0));
+    expect(bloc.state.camera.panY, greaterThan(0));
+    expect(bloc.state.camera.yaw, closeTo(0, 1e-8));
+    expect(bloc.state.camera.pitch, closeTo(0, 1e-8));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'graph viewport owns vertical drag, canceled gesture cannot select, page scrolls outside',
+    (tester) async {
+      size(tester, const Size(390, 844));
+      final bloc = await list(tester);
+      await tap(tester, 'memoryGraphTile');
+      final canvas = key('memoryGraphCanvas');
+      await tester.ensureVisible(canvas);
+      await tester.pumpAndSettle();
+      final widget = tester.widget<MemoryGraphCanvas>(
+        find.byType(MemoryGraphCanvas),
+      );
+      final nodes = projectGraph(
+        widget.graph,
+        widget.camera,
+        tester.getSize(canvas),
+      );
+      final point = tester.getTopLeft(canvas) + nodes.first.center;
+      final drag = await tester.startGesture(point);
+      await drag.moveBy(const Offset(0, 55));
+      await tester.pump();
+      await drag.cancel();
+      await tester.pumpAndSettle();
+      expect(bloc.state.selectedId, isNull);
+      expect(bloc.state.camera.pitch, isNot(0));
+      final hint = find.textContaining('Drag in the selected mode');
+      await tester.ensureVisible(hint);
+      await tester.pumpAndSettle();
+      final scroll = tester
+          .state<ScrollableState>(find.byType(Scrollable).last)
+          .position;
+      final old = scroll.pixels;
+      expect(old, greaterThan(0));
+      await tester.dragFrom(tester.getCenter(hint), const Offset(0, 120));
+      await tester.pumpAndSettle();
+      expect(scroll.pixels, lessThan(old));
+      await tap(tester, 'graphModePan');
+      await tester.ensureVisible(canvas);
+      await tester.pumpAndSettle();
+      final before = bloc.state.camera.pitch;
+      final panY = bloc.state.camera.panY;
+      final pan = await tester.startGesture(tester.getCenter(canvas));
+      await pan.moveBy(const Offset(0, 42));
+      await tester.pump();
+      await pan.up();
+      await tester.pumpAndSettle();
+      expect(bloc.state.camera.panY, greaterThan(panY));
+      expect(bloc.state.camera.pitch, before);
+      expect(bloc.state.selectedId, isNull);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'actual profile entry review, correction, confirm forget and graph consistency',
     (tester) async {
       size(tester, const Size(390, 844));
@@ -287,9 +465,8 @@ void main() {
           supportedLocales: const [Locale('ru'), Locale('en')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(highContrast: true, disableAnimations: true),
+            data: MediaQuery.of(context)
+                .copyWith(highContrast: true, disableAnimations: true),
             child: child!,
           ),
           home: BlocProvider.value(
@@ -307,6 +484,10 @@ void main() {
         'Повернуть влево',
       );
       await tap(tester, 'memoryGraphListToggle');
+      expect(
+        key('memoryGraphNode:demo-memory-00').hitTestable(),
+        findsOneWidget,
+      );
       await tap(tester, 'memoryGraphNode:demo-memory-00');
       expect(bloc.state.selectedId, 'demo-memory-00');
       expect(find.text('Выбранный факт'), findsOneWidget);

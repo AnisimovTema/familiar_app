@@ -128,6 +128,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
                       ? DemoChatRepository()
                       : widget.repository,
                   DemoChatRepository(),
+                  enableDemoReceipts: session.isDemo,
                 ),
               ),
               BlocProvider(
