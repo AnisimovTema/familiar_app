@@ -2,8 +2,7 @@
 
 The app startup installs framework-error, root-isolate PlatformDispatcher,
 BLoC, and navigation observers. The demo profile and blocked connection entry
-expose **Diagnostics** using existing Familiar controls. The app only retains
-a bounded in-memory session ring (160 events, max 48 KiB including JSON).
+expose **Diagnostics** using existing Familiar controls. The app only retains bounded in-memory rings (160 events, max 48 KiB including JSON). A blocked connection/pre-auth boot report is not a signed-in session report. Entering the authenticated demo shell irreversibly discards its startup ring; only an explicit synthetic demo session gets a new volatile ring. A real owner session has diagnostics disabled in this slice because no real trusted account authority is implemented.
 No network call, server address, microphone capture, clipboard capture or
 automatic clipboard write, account identifier, state/payload serialization
 or direct message-to-ChatGPT feature is added. Only a separate, explicit
@@ -27,7 +26,7 @@ Existing framework/engine default error handling is preserved; system/debugger
 output outside this report is not claimed redacted. Obfuscated AOT may omit
 file/line information; no fabricated stack when unavailable.
 
-The exact snapshot is displayed as selectable JSON and is frozen until Refresh.
+The exact snapshot is displayed as selectable JSON and is frozen until Refresh or invalidation. Clear, scope suspension/replacement, or logger retirement invalidates every existing preview and its captured button generation; stale callbacks and late OS result status cannot expose or re-export a different report. Explicit re-review is required after resume/clear in any other open view. An OS action already dispatched by a valid explicit tap cannot be recalled by Dart on later lock/signout; do not claim remote deletion or delivery.
 Share opens an explicit OS chooser with the exact displayed bytes: no recipient
 preselected, automatic upload or transmission. iOS UIActivityViewController
 shares a file under a private temporary directory and deletes it on completion.
@@ -37,9 +36,7 @@ stale generated reports are removed on later export (OS may also clear cache).
 An app crash can leave a temporary export until cleanup. Clear clears the
 local in-memory ring and correlation, not a report already shared or retained
 by an external destination. Export unavailable/cancel/error is not reported as
-a delivered report. Existing auth gate hides profile diagnostics on lock;
-this is a process-session log, not account-scoped durable history. Future
-real multi-account support needs explicit session reset policy and review.
+a delivered report. The actual AuthGate owns the synthetic session ring via the exact in-memory AuthSession object, not a username/account ID or persisted token. Sign-out, replacement or root disposal retires and erases the prior ring and correlations. Lock, busy auth, app inactive/background suspend recording/review and invalidate the displayed preview; a resumed same demo session may retain its own bounded volatile history, but must explicitly Refresh before a new share/copy. The gate predicate denies access synchronously from current auth state even before widget rebuild. No native app-switcher screenshot/privacy guarantee. The blocked connection boot ring remains redacted and separate without owner authority. The installed framework/root-isolate callbacks only record into their original boot scope while it is active; a process-wide uncaught error without session provenance is **not** attributed to an account. BLoC and route instance ownership established at creation/push; old or unbound instances cannot write into replacement session. Scoped logging after lock may include delayed work of the same still-authorized session, never a previous session. No persistent storage or recovered snapshots, real owner account, actual account switch or trusted device key/backup/restart acceptance. A durable retained codec remains a separate default-disabled future design, not wired or loaded. Native owner identity, bounded protected device storage, generation-bound retention/clear/revoke, and real acceptance are independent gates.
 
 No additional Flutter package, protocol/authority or runtime change. Native
 method-channel caller is the trusted installed Dart application; the native
@@ -147,3 +144,16 @@ Until then prefer explicit copy when share capacity is exhausted.
 - [ ] Repeat the explicit clipboard checks above: unchanged test sentinel
   after cancel/failure, exact reviewed JSON only on separate Copy tap, no
   automatic write or application read of unrelated clipboard content.
+
+### Volatile scope: provider and callback replacement
+
+The session authorization additionally binds the actual AuthBloc provider
+identity; replacing a provider retires the old ring even while that old bloc
+still reports an unlocked demo session. Old report bytes and pending action
+callbacks are invalidated synchronously. An open obsolete diagnostics route
+shows an unavailable state; when retirement is during another route's build,
+its visual update is scheduled after that frame. This is not a native screen
+mask or OS clipboard revocation guarantee. Tab and Home-to-chat callbacks
+retain their originating auth/session/ring and reject stale/disposed callbacks
+before recording or changing selection. Report entry callbacks likewise deny
+unmounted contexts. No real owner authorization or durable retention added.
