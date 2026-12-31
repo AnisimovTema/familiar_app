@@ -1,3 +1,6 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
+import '../../../shared/presentation/familiar_fields.dart';
+import '../../../shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../shared/presentation/glass_feature_page.dart';
@@ -89,7 +92,7 @@ class MemoryDetailScreen extends StatelessWidget {
     final bloc = context.read<MemoryBloc>();
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialog) => AlertDialog(
+      builder: (dialog) => FamiliarDialog(
         title: Text(
           memoryText(
             context,
@@ -105,12 +108,12 @@ class MemoryDetailScreen extends StatelessWidget {
           ),
         ),
         actions: [
-          TextButton(
+          FamiliarTextButton(
             key: const Key('memoryForgetCancel'),
             onPressed: () => Navigator.pop(dialog, false),
             child: Text(memoryText(context, 'Cancel', 'Отмена')),
           ),
-          FilledButton(
+          FamiliarFilledButton(
             key: const Key('memoryForgetConfirm'),
             onPressed: () => Navigator.pop(dialog, true),
             child: Text(
@@ -141,9 +144,9 @@ class MemoryDetailScreen extends StatelessWidget {
       final record = detail.record;
       return GlassFeaturePage(
         title: memoryText(context, 'Memory fact', 'Факт памяти'),
-        trailing: IconButton(
+        trailing: FamiliarIconButton(
           key: const Key('memoryCorrect'),
-          icon: const Icon(Icons.edit_outlined),
+          icon: const FamiliarIcon(FamiliarGlyph.editOutlined),
           tooltip: memoryText(
             context,
             'Correct local fact',
@@ -187,7 +190,7 @@ class MemoryDetailScreen extends StatelessWidget {
                   runSpacing: 4,
                   children: [
                     if (record.review == MemoryReview.unreviewed)
-                      OutlinedButton(
+                      FamiliarOutlinedButton(
                         key: const Key('memoryReviewConfirm'),
                         onPressed: () =>
                             context.read<MemoryBloc>().add(MemoryConfirmed(id)),
@@ -199,7 +202,7 @@ class MemoryDetailScreen extends StatelessWidget {
                           ),
                         ),
                       ),
-                    OutlinedButton(
+                    FamiliarOutlinedButton(
                       key: const Key('memoryForget'),
                       onPressed: () => _forget(context),
                       child: Text(
@@ -233,12 +236,12 @@ class MemoryDetailScreen extends StatelessWidget {
                     ),
                   ),
                 for (final related in detail.related)
-                  ListTile(
+                  FamiliarTile(
                     contentPadding: EdgeInsets.zero,
                     key: Key('memoryRelated:${related.record.id}'),
                     title: Text(related.record.fact),
                     subtitle: Text(memoryRelation(context, related.relation)),
-                    trailing: const Icon(Icons.chevron_right),
+                    trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
                     onTap: () => openMemoryDetail(context, related.record.id),
                   ),
               ],
@@ -308,7 +311,7 @@ class _MemoryCorrectionScreenState extends State<MemoryCorrectionScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              TextFormField(
+              FamiliarFormField(
                 key: const Key('memoryFactInput'),
                 controller: _fact,
                 maxLength: 240,
@@ -321,7 +324,7 @@ class _MemoryCorrectionScreenState extends State<MemoryCorrectionScreen> {
                     : null,
               ),
               const SizedBox(height: 8),
-              TextFormField(
+              FamiliarFormField(
                 key: const Key('memoryTagsInput'),
                 controller: _tags,
                 maxLines: 2,
@@ -348,7 +351,7 @@ class _MemoryCorrectionScreenState extends State<MemoryCorrectionScreen> {
                 },
               ),
               const SizedBox(height: 8),
-              FilledButton(
+              FamiliarFilledButton(
                 key: const Key('memoryCorrectionSave'),
                 onPressed: _save,
                 child: Text(

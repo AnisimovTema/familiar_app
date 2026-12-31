@@ -1,3 +1,5 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
+import '../../../shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../shared/presentation/glass_panel.dart';
@@ -29,9 +31,9 @@ class _DevelopmentTilePair extends StatelessWidget {
     children: [
       GlassPanel(
         padding: const EdgeInsets.symmetric(vertical: 4),
-        child: ListTile(
+        child: FamiliarTile(
           key: const Key('memorySkillsTile'),
-          leading: const Icon(Icons.psychology_outlined),
+          leading: const FamiliarIcon(FamiliarGlyph.psychologyOutlined),
           title: Text(skillsHeading(context)),
           subtitle: Text(
             state == null
@@ -46,7 +48,7 @@ class _DevelopmentTilePair extends StatelessWidget {
                     '${state!.skills.where((item) => !item.archived).length} скиллов · ${state!.skillCount(SkillStatus.review)} на проверке',
                   ),
           ),
-          trailing: const Icon(Icons.chevron_right),
+          trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
           enabled: state != null,
           onTap: state == null ? null : () => openSkills(context),
         ),
@@ -54,9 +56,9 @@ class _DevelopmentTilePair extends StatelessWidget {
       const SizedBox(height: 8),
       GlassPanel(
         padding: const EdgeInsets.symmetric(vertical: 4),
-        child: ListTile(
+        child: FamiliarTile(
           key: const Key('memoryTrainingTile'),
-          leading: const Icon(Icons.school_outlined),
+          leading: const FamiliarIcon(FamiliarGlyph.schoolOutlined),
           title: Text(trainingHeading(context)),
           subtitle: Text(
             state == null
@@ -71,7 +73,7 @@ class _DevelopmentTilePair extends StatelessWidget {
                     '${state!.trainingCount(TrainingStatus.inProgress)} в работе · ${state!.trainingCount(TrainingStatus.review)} на проверке',
                   ),
           ),
-          trailing: const Icon(Icons.chevron_right),
+          trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
           enabled: state != null,
           onTap: state == null ? null : () => openTraining(context),
         ),

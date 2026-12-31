@@ -1,6 +1,11 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
+
+import 'familiar_controls.dart';
+import 'familiar_editorial.dart';
+
 import 'package:flutter/material.dart';
 
-/// Shared full-screen presentation for feature pages on the porcelain/sakura
+/// Shared full-screen presentation for feature pages on the porcelain/sage
 /// surface. No data or navigation ownership; the feature supplies its content.
 class GlassFeaturePage extends StatelessWidget {
   const GlassFeaturePage({
@@ -8,12 +13,16 @@ class GlassFeaturePage extends StatelessWidget {
     required this.children,
     this.trailing,
     this.controller,
+    this.maxContentWidth = 1000,
+    this.editorialHeader = false,
     super.key,
   });
   final String title;
   final Widget? trailing;
   final ScrollController? controller;
   final List<Widget> children;
+  final double maxContentWidth;
+  final bool editorialHeader;
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -25,37 +34,47 @@ class GlassFeaturePage extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: dark
-                ? const [
-                    Color(0xFF22202A),
-                    Color(0xFF312635),
-                    Color(0xFF232832),
-                  ]
-                : const [
-                    Color(0xFFFFF8EE),
-                    Color(0xFFFFEEF2),
-                    Color(0xFFE9E9F7),
-                  ],
+                ? FamiliarEditorialTheme.darkCanvasStops
+                : FamiliarEditorialTheme.lightCanvasStops,
           ),
         ),
         child: SafeArea(
           child: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
-                child: Row(
-                  children: [
-                    IconButton(
-                      tooltip: MaterialLocalizations.of(
-                        context,
-                      ).backButtonTooltip,
-                      icon: const Icon(Icons.arrow_back_ios_new),
-                      onPressed: () => Navigator.of(context).maybePop(),
+              Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: editorialHeader
+                        ? maxContentWidth + 32
+                        : double.infinity,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+                    child: Row(
+                      children: [
+                        FamiliarIconButton(
+                          tooltip: MaterialLocalizations.of(context)
+                              .backButtonTooltip,
+                          icon: const FamiliarIcon(
+                            FamiliarGlyph.arrowBackIosNew,
+                          ),
+                          onPressed: () => Navigator.of(context).maybePop(),
+                        ),
+                        Expanded(
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              title,
+                              style: editorialHeader
+                                  ? FamiliarEditorialType.detail(context)
+                                  : theme.textTheme.titleLarge,
+                            ),
+                          ),
+                        ),
+                        ?trailing,
+                      ],
                     ),
-                    Expanded(
-                      child: Text(title, style: theme.textTheme.titleLarge),
-                    ),
-                    ?trailing,
-                  ],
+                  ),
                 ),
               ),
               Expanded(
@@ -65,7 +84,7 @@ class GlassFeaturePage extends StatelessWidget {
                   children: [
                     Center(
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1000),
+                        constraints: BoxConstraints(maxWidth: maxContentWidth),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: children,

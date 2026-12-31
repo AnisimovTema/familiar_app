@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_fields.dart';
 import 'package:familiar/app/app.dart';
 import 'package:familiar/features/auth/data/demo_auth_repository.dart';
 import 'package:familiar/features/auth/data/demo_pin_protection_repository.dart';
@@ -38,8 +39,8 @@ void main() {
       await tester.pumpWidget(FamiliarApp(repository: DemoChatRepository()));
       await tester.pumpAndSettle();
       expect(find.byType(AutofillGroup), findsOneWidget);
-      final username = tester.widget<TextFormField>(_key('authUsername'));
-      final password = tester.widget<TextFormField>(_key('authPassword'));
+      final username = tester.widget<FamiliarFormField>(_key('authUsername'));
+      final password = tester.widget<FamiliarFormField>(_key('authPassword'));
       // TextField is the actual autofill client underneath TextFormField.
       final userField = tester.widget<TextField>(
         find.descendant(
@@ -65,7 +66,7 @@ void main() {
       await _login(tester);
       expect(find.text('Account sign-in is unavailable.'), findsOneWidget);
       expect(
-        tester.widget<TextFormField>(_key('authPassword')).controller!.text,
+        tester.widget<FamiliarFormField>(_key('authPassword')).controller!.text,
         isEmpty,
       );
       expect(
@@ -132,6 +133,7 @@ void main() {
     await _pin(tester, '123456');
     expect(_key('chatInput'), findsOneWidget);
     await tester.enterText(_key('chatInput'), 'retained demo');
+    await tester.pump();
     await tester.tap(_key('chatSend'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 250));

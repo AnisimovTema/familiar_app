@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_progress.dart';
 import 'package:familiar/app/app.dart';
 import 'package:familiar/features/chat/data/demo_chat_repository.dart';
 import 'package:familiar/features/projects/presentation/project_overview_screen.dart';
@@ -35,6 +36,7 @@ Future<void> enter(WidgetTester tester, {bool pin = false}) async {
 
 Future<void> submit(WidgetTester tester, String text) async {
   await tester.enterText(key('chatInput'), text);
+  await tester.pump();
   await tester.tap(key('chatSend'));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 250));
@@ -88,12 +90,15 @@ void main() {
       expect(find.byType(ProjectOverviewScreen), findsOneWidget);
       expect(find.text('2 of 3 steps'), findsOneWidget);
       expect(
-        tester.widget<LinearProgressIndicator>(key('projectProgress')).value,
+        tester.widget<FamiliarLinearProgress>(key('projectProgress')).value,
         closeTo(2 / 3, .0001),
       );
+      expect(key('projectFact:demo-library-fact-1'), findsNothing);
+      await tap(tester, 'projectSection:memory');
       expect(key('projectFact:demo-library-fact-1'), findsOneWidget);
       expect(key('projectFact:demo-studio-fact-1'), findsNothing);
       expect(key('projectDemoLabel'), findsOneWidget);
+      await tap(tester, 'projectSection:files');
       await tester.ensureVisible(key('projectFile:demo-library-file-1'));
       await tester.pumpAndSettle();
       expect(find.text('reading-list.md'), findsOneWidget);
@@ -123,6 +128,8 @@ void main() {
       await tap(tester, 'workspaceOpen');
       await tap(tester, 'workspaceProject:demo-project-library');
       expect(find.byType(ProjectOverviewScreen), findsOneWidget);
+      await tap(tester, 'projectSection:memory');
+      expect(key('projectFact:demo-library-fact-1'), findsOneWidget);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
@@ -137,6 +144,11 @@ void main() {
       await tap(tester, 'authPinSubmit');
       expect(key('activeChat:demo-library-reading'), findsOneWidget);
       expect(find.text('Session scoped sample'), findsOneWidget);
+      await tap(tester, 'workspaceOpen');
+      await tap(tester, 'workspaceProject:demo-project-library');
+      expect(key('projectFact:demo-library-fact-1'), findsNothing);
+      await tester.tap(find.byTooltip('Back').first);
+      await tester.pumpAndSettle();
       await tap(tester, 'workspaceOpen');
       expect(key('workspaceDrawer'), findsOneWidget);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);

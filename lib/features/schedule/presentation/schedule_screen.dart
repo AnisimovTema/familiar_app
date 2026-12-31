@@ -1,3 +1,6 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
+import '../../../shared/presentation/familiar_fields.dart';
+import '../../../shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../shared/presentation/glass_feature_page.dart';
@@ -6,9 +9,36 @@ import '../../auth/presentation/auth_bloc.dart';
 import '../domain/schedule.dart';
 import 'schedule_bloc.dart';
 import 'schedule_labels.dart';
+import 'schedule_read_bloc.dart';
+import 'schedule_read_screen.dart';
 
-void openSchedule(BuildContext context) =>
+void openSchedule(BuildContext context) {
+  // Default app has no scoped fixture provider. Never mix read-only and demo.
+  final read = context.read<ScheduleReadBloc?>();
+  if (read == null) {
     _open(context, const ScheduleScreen());
+    return;
+  }
+  final auth = context.read<AuthBloc?>();
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => BlocProvider.value(
+        value: read,
+        child: auth == null
+            ? const ScheduleReadScreen()
+            : BlocProvider.value(
+                value: auth,
+                child: BlocBuilder<AuthBloc, AuthState>(
+                  builder: (_, state) => state.stage == AuthStage.unlocked
+                      ? const ScheduleReadScreen()
+                      : const SizedBox.shrink(),
+                ),
+              ),
+      ),
+    ),
+  );
+}
+
 void _open(BuildContext context, Widget screen) {
   final bloc = context.read<ScheduleBloc>();
   final auth = context.read<AuthBloc?>();
@@ -39,9 +69,9 @@ class ScheduleScreen extends StatelessWidget {
   ) => BlocBuilder<ScheduleBloc, ScheduleState>(
     builder: (context, state) => GlassFeaturePage(
       title: scheduleHeading(context),
-      trailing: IconButton(
+      trailing: FamiliarIconButton(
         key: const Key('scheduleCreate'),
-        icon: const Icon(Icons.add),
+        icon: const FamiliarIcon(FamiliarGlyph.add),
         tooltip: scheduleText(
           context,
           'Create local item',
@@ -71,7 +101,7 @@ class ScheduleScreen extends StatelessWidget {
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),
-                  IconButton(
+                  FamiliarIconButton(
                     key: const Key('scheduleCalendarDisabled'),
                     tooltip: scheduleText(
                       context,
@@ -79,7 +109,9 @@ class ScheduleScreen extends StatelessWidget {
                       'Календарь пока не подключён',
                     ),
                     onPressed: null,
-                    icon: const Icon(Icons.calendar_month_outlined),
+                    icon: const FamiliarIcon(
+                      FamiliarGlyph.calendarMonthOutlined,
+                    ),
                   ),
                 ],
               ),
@@ -122,7 +154,7 @@ class _ScheduleFilters extends StatelessWidget {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ),
-            IconButton(
+            FamiliarIconButton(
               key: const Key('scheduleRefresh'),
               tooltip: scheduleText(
                 context,
@@ -131,7 +163,7 @@ class _ScheduleFilters extends StatelessWidget {
               ),
               onPressed: () =>
                   context.read<ScheduleBloc>().add(const ScheduleRefreshed()),
-              icon: const Icon(Icons.refresh),
+              icon: const FamiliarIcon(FamiliarGlyph.refresh),
             ),
           ],
         ),
@@ -140,7 +172,7 @@ class _ScheduleFilters extends StatelessWidget {
           runSpacing: 4,
           children: [
             for (final kind in <ScheduleKind?>[null, ...ScheduleKind.values])
-              FilterChip(
+              FamiliarFilterChip(
                 key: Key('scheduleKindFilter:${kind?.name ?? 'all'}'),
                 label: Text(
                   kind == null
@@ -162,7 +194,7 @@ class _ScheduleFilters extends StatelessWidget {
               null,
               ...ScheduleStatus.values,
             ])
-              FilterChip(
+              FamiliarFilterChip(
                 key: Key('scheduleStatusFilter:${status?.name ?? 'all'}'),
                 label: Text(
                   status == null
@@ -177,7 +209,7 @@ class _ScheduleFilters extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
-        DropdownButtonFormField<ScheduleDateFilter>(
+        FamiliarSelectField<ScheduleDateFilter>(
           key: const Key('scheduleDateFilter'),
           initialValue: state.date,
           isExpanded: true,
@@ -186,7 +218,7 @@ class _ScheduleFilters extends StatelessWidget {
           ),
           items: [
             for (final filter in ScheduleDateFilter.values)
-              DropdownMenuItem(
+              FamiliarOption(
                 value: filter,
                 child: Text(scheduleDateFilter(context, filter)),
               ),
@@ -225,7 +257,7 @@ class _ScheduleGroup extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
-              IconButton(
+              FamiliarIconButton(
                 key: Key('scheduleGroup:${group.name}'),
                 tooltip: expanded
                     ? scheduleText(context, 'Collapse', 'Свернуть')
@@ -233,7 +265,11 @@ class _ScheduleGroup extends StatelessWidget {
                 onPressed: () => context.read<ScheduleBloc>().add(
                   ScheduleGroupToggled(group),
                 ),
-                icon: Icon(expanded ? Icons.expand_less : Icons.expand_more),
+                icon: FamiliarIcon(
+                  expanded
+                      ? FamiliarGlyph.expandLess
+                      : FamiliarGlyph.expandMore,
+                ),
               ),
             ],
           ),
@@ -302,16 +338,16 @@ class ScheduleTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPanel(
     padding: const EdgeInsets.all(12),
-    child: InkWell(
+    child: FamiliarTap(
       key: Key('scheduleDetail:${item.id}'),
       borderRadius: BorderRadius.circular(12),
       onTap: () => _open(context, ScheduleDetail(id: item.id)),
       child: Row(
         children: [
-          Icon(
+          FamiliarIcon(
             item.kind == ScheduleKind.reminder
-                ? Icons.notifications_none
-                : Icons.event_outlined,
+                ? FamiliarGlyph.notificationsNone
+                : FamiliarGlyph.eventOutlined,
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -327,7 +363,7 @@ class ScheduleTile extends StatelessWidget {
               ],
             ),
           ),
-          const Icon(Icons.chevron_right),
+          const FamiliarIcon(FamiliarGlyph.chevronRight),
         ],
       ),
     ),
@@ -411,14 +447,14 @@ class ScheduleDetail extends StatelessWidget {
           (linked == null || !postponed.isAfter(linked.startsAt));
       return GlassFeaturePage(
         title: scheduleKind(context, item.kind),
-        trailing: IconButton(
+        trailing: FamiliarIconButton(
           key: const Key('scheduleEdit'),
           tooltip: scheduleText(
             context,
             'Edit local item',
             'Изменить локальную запись',
           ),
-          icon: const Icon(Icons.edit_outlined),
+          icon: const FamiliarIcon(FamiliarGlyph.editOutlined),
           onPressed: () =>
               _open(context, ScheduleEditor(item: item, linked: linked)),
         ),
@@ -441,15 +477,15 @@ class ScheduleDetail extends StatelessWidget {
                 _ScheduleMetadata(item: item, state: state),
                 const SizedBox(height: 8),
                 if (linked != null)
-                  ListTile(
+                  FamiliarTile(
                     key: const Key('scheduleLinked'),
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.link),
+                    leading: const FamiliarIcon(FamiliarGlyph.link),
                     title: Text(linked.title),
                     subtitle: Text(
                       '${scheduleKind(context, linked.kind)} · ${scheduleDate(context, linked.startsAt)}',
                     ),
-                    trailing: const Icon(Icons.chevron_right),
+                    trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
                     onTap: () => _open(context, ScheduleDetail(id: linked.id)),
                   ),
                 Wrap(
@@ -457,7 +493,7 @@ class ScheduleDetail extends StatelessWidget {
                   runSpacing: 4,
                   children: [
                     if (item.status == ScheduleStatus.active) ...[
-                      OutlinedButton(
+                      FamiliarOutlinedButton(
                         key: const Key('scheduleComplete'),
                         onPressed: () => context.read<ScheduleBloc>().add(
                           ScheduleStatusChanged(id, ScheduleStatus.completed),
@@ -470,7 +506,7 @@ class ScheduleDetail extends StatelessWidget {
                           ),
                         ),
                       ),
-                      OutlinedButton(
+                      FamiliarOutlinedButton(
                         key: const Key('scheduleDismiss'),
                         onPressed: () => context.read<ScheduleBloc>().add(
                           ScheduleStatusChanged(id, ScheduleStatus.dismissed),
@@ -484,7 +520,7 @@ class ScheduleDetail extends StatelessWidget {
                         ),
                       ),
                       if (item.kind == ScheduleKind.reminder)
-                        OutlinedButton(
+                        FamiliarOutlinedButton(
                           key: const Key('schedulePostpone'),
                           onPressed: canPostpone
                               ? () => context.read<ScheduleBloc>().add(
@@ -500,7 +536,7 @@ class ScheduleDetail extends StatelessWidget {
                           ),
                         ),
                     ] else
-                      OutlinedButton(
+                      FamiliarOutlinedButton(
                         key: const Key('scheduleReopen'),
                         onPressed: () => context.read<ScheduleBloc>().add(
                           ScheduleStatusChanged(id, ScheduleStatus.active),
@@ -629,7 +665,7 @@ class _ScheduleEditorState extends State<ScheduleEditor> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              DropdownButtonFormField<ScheduleKind>(
+              FamiliarSelectField<ScheduleKind>(
                 key: const Key('scheduleKind'),
                 initialValue: _kind,
                 isExpanded: true,
@@ -638,7 +674,7 @@ class _ScheduleEditorState extends State<ScheduleEditor> {
                 ),
                 items: [
                   for (final kind in ScheduleKind.values)
-                    DropdownMenuItem(
+                    FamiliarOption(
                       value: kind,
                       child: Text(scheduleKind(context, kind)),
                     ),
@@ -671,7 +707,7 @@ class _ScheduleEditorState extends State<ScheduleEditor> {
                       ),
               ),
               const SizedBox(height: 8),
-              TextFormField(
+              FamiliarFormField(
                 key: const Key('scheduleTitle'),
                 controller: _title,
                 maxLength: 120,
@@ -737,7 +773,7 @@ class _ScheduleEditorState extends State<ScheduleEditor> {
                   ),
                 ),
               const SizedBox(height: 8),
-              DropdownButtonFormField<ScheduleRecurrence>(
+              FamiliarSelectField<ScheduleRecurrence>(
                 key: const Key('scheduleRecurrence'),
                 initialValue: _recurrence,
                 isExpanded: true,
@@ -750,7 +786,7 @@ class _ScheduleEditorState extends State<ScheduleEditor> {
                 ),
                 items: [
                   for (final recurrence in ScheduleRecurrence.values)
-                    DropdownMenuItem(
+                    FamiliarOption(
                       value: recurrence,
                       child: Text(scheduleRecurrence(context, recurrence)),
                     ),
@@ -762,7 +798,7 @@ class _ScheduleEditorState extends State<ScheduleEditor> {
                       },
               ),
               const SizedBox(height: 8),
-              TextFormField(
+              FamiliarFormField(
                 key: const Key('scheduleNotes'),
                 controller: _notes,
                 maxLength: 2000,
@@ -772,7 +808,7 @@ class _ScheduleEditorState extends State<ScheduleEditor> {
                 ),
               ),
               const SizedBox(height: 12),
-              FilledButton(
+              FamiliarFilledButton(
                 key: const Key('scheduleSave'),
                 onPressed: _save,
                 child: Text(
@@ -825,7 +861,7 @@ class _DateTimeField extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     children: [
       Expanded(
-        child: OutlinedButton(
+        child: FamiliarOutlinedButton(
           onPressed: () => _pick(context),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
@@ -840,10 +876,10 @@ class _DateTimeField extends StatelessWidget {
         ),
       ),
       if (clearable && value != null)
-        IconButton(
+        FamiliarIconButton(
           tooltip: scheduleText(context, 'Clear date', 'Убрать дату'),
           onPressed: () => onChanged(null),
-          icon: const Icon(Icons.close),
+          icon: const FamiliarIcon(FamiliarGlyph.close),
         ),
     ],
   );

@@ -1,3 +1,9 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
+
+import '../../../shared/presentation/familiar_fields.dart';
+import '../../../shared/presentation/familiar_controls.dart';
+import '../../../shared/presentation/familiar_editorial.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/services.dart';
@@ -8,9 +14,11 @@ import '../../../shared/presentation/syntax_editing_controller.dart';
 import '../../auth/presentation/auth_bloc.dart';
 import '../domain/files.dart';
 import 'files_bloc.dart';
+import 'files_navigation.dart';
+import 'file_management_screen.dart';
+import 'file_exchange_screen.dart';
 
-String fileText(BuildContext context, String en, String ru) =>
-    Localizations.localeOf(context).languageCode == 'ru' ? ru : en;
+export 'files_navigation.dart' show fileText, pushFilesRoute;
 
 void openFiles(
   BuildContext context, {
@@ -22,35 +30,6 @@ void openFiles(
   context.read<AuthBloc?>(),
   FileBrowser(project: project, projectLabel: projectLabel),
 );
-
-void pushFilesRoute(
-  BuildContext context,
-  FilesBloc bloc,
-  AuthBloc? auth,
-  Widget page,
-) {
-  if (bloc.isClosed ||
-      (auth != null && auth.state.stage != AuthStage.unlocked)) {
-    return;
-  }
-  Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => BlocProvider.value(
-        value: bloc,
-        child: auth == null
-            ? page
-            : BlocProvider.value(
-                value: auth,
-                child: BlocBuilder<AuthBloc, AuthState>(
-                  builder: (_, state) => state.stage == AuthStage.unlocked
-                      ? page
-                      : const SizedBox.shrink(),
-                ),
-              ),
-      ),
-    ),
-  );
-}
 
 class FileBrowser extends StatefulWidget {
   const FileBrowser({this.project, this.projectLabel, super.key});
@@ -65,6 +44,8 @@ class _FileBrowserState extends State<FileBrowser> {
   final _folders = <DemoFile>[];
   final _search = TextEditingController();
   int _limit = 20;
+  FileSort _sort = FileSort.nameAscending;
+  FileGroup _group = FileGroup.none;
   @override
   void dispose() {
     _search.dispose();
@@ -116,12 +97,17 @@ class _FileBrowserState extends State<FileBrowser> {
           folderId: _folders.lastOrNull?.id,
           query: _search.text,
           limit: _limit,
+          sort: _sort,
+          group: _group,
         );
       } on FilesException {
         // Never substitute another scope on failure.
       }
+      final manageable = bloc.canManage(_scope);
       return GlassFeaturePage(
         title: fileText(context, 'Files', 'Файлы'),
+        editorialHeader: true,
+        maxContentWidth: 680,
         children: [
           Text(
             fileText(
@@ -133,79 +119,157 @@ class _FileBrowserState extends State<FileBrowser> {
             style: Theme.of(context).textTheme.labelMedium,
           ),
           const SizedBox(height: 8),
-          if (widget.project == null)
-            GlassPanel(
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  ChoiceChip(
-                    key: const Key('filesPersonal'),
-                    label: Text(
-                      fileText(
-                        context,
-                        'User uploads',
-                        'Загрузки пользователя',
-                      ),
-                    ),
-                    selected: _scope.origin == FileOrigin.personal,
-                    onSelected: (_) =>
-                        _navigate(scope: const FileScope.personal()),
-                  ),
-                  ChoiceChip(
-                    key: const Key('filesAssistant'),
-                    label: Text(
-                      fileText(context, 'Assistessa files', 'Файлы Ассистессы'),
-                    ),
-                    selected: _scope.origin == FileOrigin.assistant,
-                    onSelected: (_) =>
-                        _navigate(scope: const FileScope.assistant()),
-                  ),
-                ],
+          FamiliarTile(
+            key: const Key('filesExchange'),
+            contentPadding: EdgeInsets.zero,
+            leading: const FamiliarIcon(FamiliarGlyph.folderOutlined),
+            title: Text(fileText(context, 'File exchange', 'Обмен файлами')),
+            subtitle: Text(
+              fileText(
+                context,
+                bloc.enableDemoManagement
+                    ? 'Not connected · in-memory preview'
+                    : 'Not connected',
+                bloc.enableDemoManagement
+                    ? 'Нет подключения · демо в памяти'
+                    : 'Нет подключения',
               ),
             ),
-          const SizedBox(height: 8),
-          GlassPanel(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
+            onTap: () => pushFilesRoute(
+              context,
+              bloc,
+              context.read<AuthBloc?>(),
+              FileExchangeScreen(
+                scopeLabel: _scopeLabel(context),
+                allowDemo: bloc.enableDemoManagement,
+              ),
+            ),
+          ),
+          const FamiliarEditorialDivider(),
+          if (widget.project == null) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
               children: [
-                Wrap(
-                  spacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    TextButton(
-                      key: const Key('filesRoot'),
-                      onPressed: () => _navigate(depth: 0),
-                      child: Text(_scopeLabel(context)),
-                    ),
-                    for (var index = 0; index < _folders.length; index++) ...[
-                      const Icon(Icons.chevron_right, size: 16),
-                      TextButton(
-                        key: Key('filesCrumb:$index'),
-                        onPressed: () => _navigate(depth: index + 1),
-                        child: Text(_folders[index].name),
-                      ),
-                    ],
-                  ],
+                FamiliarChoiceChip(
+                  key: const Key('filesPersonal'),
+                  label: Text(fileText(context, 'My uploads', 'Мои загрузки')),
+                  selected: _scope.origin == FileOrigin.personal,
+                  onSelected: (_) =>
+                      _navigate(scope: const FileScope.personal()),
                 ),
-                TextField(
-                  key: const Key('filesSearch'),
-                  controller: _search,
-                  maxLength: 120,
-                  onChanged: (_) => setState(() => _limit = 20),
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search),
-                    counterText: '',
-                    hintText: fileText(
-                      context,
-                      'Search this folder',
-                      'Поиск в этой папке',
-                    ),
-                  ),
+                FamiliarChoiceChip(
+                  key: const Key('filesAssistant'),
+                  label: Text(fileText(context, 'Assistessa', 'Ассистесса')),
+                  selected: _scope.origin == FileOrigin.assistant,
+                  onSelected: (_) =>
+                      _navigate(scope: const FileScope.assistant()),
                 ),
               ],
             ),
+          ],
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              FamiliarTextButton(
+                key: const Key('filesRoot'),
+                onPressed: () => _navigate(depth: 0),
+                child: Text(_scopeLabel(context)),
+              ),
+              for (var index = 0; index < _folders.length; index++) ...[
+                const FamiliarIcon(FamiliarGlyph.chevronRight, size: 16),
+                FamiliarTextButton(
+                  key: Key('filesCrumb:$index'),
+                  onPressed: () => _navigate(depth: index + 1),
+                  child: Text(_folders[index].name),
+                ),
+              ],
+            ],
           ),
+          FamiliarTextField(
+            key: const Key('filesSearch'),
+            controller: _search,
+            maxLength: 120,
+            onChanged: (_) => setState(() => _limit = 20),
+            decoration: InputDecoration(
+              prefixIcon: const FamiliarIcon(FamiliarGlyph.search),
+              counterText: '',
+              hintText: fileText(
+                context,
+                'Search this folder',
+                'Поиск в этой папке',
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              FamiliarTextButton.icon(
+                key: const Key('filesViewOptions'),
+                icon: const FamiliarIcon(FamiliarGlyph.tune, size: 18),
+                label: Text(
+                  fileText(context, 'Sort / group', 'Сортировка / группы'),
+                ),
+                onPressed: () async {
+                  final result =
+                      await showModalBottomSheet<(FileSort, FileGroup)>(
+                        context: context,
+                        useSafeArea: true,
+                        isScrollControlled: true,
+                        builder: (_) =>
+                            _FileViewOptions(sort: _sort, group: _group),
+                      );
+                  if (!mounted || result == null) return;
+                  setState(() {
+                    _sort = result.$1;
+                    _group = result.$2;
+                    _limit = 20;
+                  });
+                },
+              ),
+              if (manageable)
+                FamiliarTextButton.icon(
+                  key: const Key('filesTrash'),
+                  icon: const FamiliarIcon(
+                    FamiliarGlyph.deleteOutline,
+                    size: 18,
+                  ),
+                  label: Text(fileText(context, 'Demo trash', 'Демо-корзина')),
+                  onPressed: () => pushFilesRoute(
+                    context,
+                    bloc,
+                    context.read<AuthBloc?>(),
+                    FileTrashScreen(
+                      scope: _scope,
+                      scopeLabel: _scopeLabel(context),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          Text(
+            '${fileSortLabel(context, _sort)} · ${fileGroupLabel(context, _group)}',
+            key: const Key('filesViewSelection'),
+            style: FamiliarEditorialType.meta(context),
+          ),
+          if (_scope.origin == FileOrigin.personal)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                fileText(
+                  context,
+                  'Upload originals are protected from move and trash.',
+                  'Исходные загрузки защищены от перемещения и корзины.',
+                ),
+                style: FamiliarEditorialType.secondary(context),
+              ),
+            ),
           const SizedBox(height: 8),
           if (page == null)
             Text(
@@ -233,49 +297,36 @@ class _FileBrowserState extends State<FileBrowser> {
                   'Нет подходящих записей',
                 ),
               ),
-            for (final file in page.items)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: GlassPanel(
-                  padding: EdgeInsets.zero,
-                  child: ListTile(
-                    key: Key('fileRow:${file.id}'),
-                    leading: Icon(switch (file.kind) {
-                      FileKind.folder => Icons.folder_outlined,
-                      FileKind.photo => Icons.image_outlined,
-                      FileKind.video => Icons.movie_outlined,
-                      FileKind.code => Icons.code,
-                      _ => Icons.description_outlined,
-                    }),
-                    title: Text(file.name),
-                    subtitle: Text(
-                      file.kind == FileKind.folder
-                          ? _scopeLabel(context)
-                          : '${_scopeLabel(context)} · ${file.kind.name} · v${file.revision}',
+            for (var index = 0; index < page.items.length; index++) ...[
+              if (_group != FileGroup.none &&
+                  (index == 0 ||
+                      fileGroupKey(page.items[index - 1], _group) !=
+                          fileGroupKey(page.items[index], _group)))
+                Padding(
+                  padding: const EdgeInsets.only(top: 12, bottom: 4),
+                  child: Text(
+                    fileGroupTitle(
+                      context,
+                      fileGroupKey(page.items[index], _group),
                     ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () {
-                      if (file.scope != _scope) return;
-                      if (file.kind == FileKind.folder) {
-                        _navigate(folder: file);
-                      } else {
-                        pushFilesRoute(
-                          context,
-                          bloc,
-                          context.read<AuthBloc?>(),
-                          FileViewer(
-                            scope: _scope,
-                            id: file.id,
-                            scopeLabel: _scopeLabel(context),
-                          ),
-                        );
-                      }
-                    },
+                    key: Key(
+                      'filesGroup:${fileGroupKey(page.items[index], _group)}',
+                    ),
+                    style: FamiliarEditorialType.section(context),
                   ),
-                ),
+                )
+              else if (index > 0)
+                const FamiliarEditorialDivider(),
+              _FileRow(
+                file: page.items[index],
+                scope: _scope,
+                scopeLabel: _scopeLabel(context),
+                manageable: manageable,
+                onOpenFolder: (folder) => _navigate(folder: folder),
               ),
+            ],
             if (page.items.length < page.total)
-              TextButton(
+              FamiliarTextButton(
                 key: const Key('filesMore'),
                 onPressed: () => setState(() => _limit += 20),
                 child: Text(fileText(context, 'Show more', 'Показать больше')),
@@ -284,6 +335,181 @@ class _FileBrowserState extends State<FileBrowser> {
         ],
       );
     },
+  );
+}
+
+String fileSortLabel(BuildContext context, FileSort sort) => switch (sort) {
+  FileSort.nameAscending => fileText(context, 'Name A–Z', 'Имя А–Я'),
+  FileSort.nameDescending => fileText(context, 'Name Z–A', 'Имя Я–А'),
+  FileSort.kind => fileText(context, 'Type', 'Тип'),
+  FileSort.newestRevision => fileText(
+    context,
+    'Revision (high first)',
+    'Версия (сначала новые)',
+  ),
+};
+
+String fileGroupLabel(BuildContext context, FileGroup group) => switch (group) {
+  FileGroup.none => fileText(context, 'No groups', 'Без групп'),
+  FileGroup.kind => fileText(context, 'By type', 'По типу'),
+  FileGroup.extension => fileText(context, 'By extension', 'По расширению'),
+};
+
+String fileGroupTitle(BuildContext context, String key) {
+  if (key == 'folder') return fileText(context, 'Folders', 'Папки');
+  if (key.startsWith('ext:')) {
+    final extension = key.substring(4);
+    return extension.isEmpty
+        ? fileText(context, 'No extension', 'Без расширения')
+        : '.$extension';
+  }
+  return switch (key) {
+    'kind:text' => fileText(context, 'Text', 'Текст'),
+    'kind:markdown' => 'Markdown',
+    'kind:code' => fileText(context, 'Code', 'Код'),
+    'kind:photo' => fileText(context, 'Images', 'Изображения'),
+    'kind:video' => fileText(context, 'Video', 'Видео'),
+    _ => fileText(context, 'Other files', 'Другие файлы'),
+  };
+}
+
+class _FileRow extends StatelessWidget {
+  const _FileRow({
+    required this.file,
+    required this.scope,
+    required this.scopeLabel,
+    required this.manageable,
+    required this.onOpenFolder,
+  });
+  final DemoFile file;
+  final FileScope scope;
+  final String scopeLabel;
+  final bool manageable;
+  final ValueChanged<DemoFile> onOpenFolder;
+
+  @override
+  Widget build(BuildContext context) => FamiliarTile(
+    key: Key('fileRow:${file.id}'),
+    contentPadding: EdgeInsets.zero,
+    leading: FamiliarIcon(switch (file.kind) {
+      FileKind.folder => FamiliarGlyph.folderOutlined,
+      FileKind.photo => FamiliarGlyph.imageOutlined,
+      FileKind.video => FamiliarGlyph.movieOutlined,
+      FileKind.code => FamiliarGlyph.code,
+      _ => FamiliarGlyph.descriptionOutlined,
+    }),
+    title: Text(file.name),
+    subtitle: Text(
+      file.kind == FileKind.folder
+          ? scopeLabel
+          : '$scopeLabel · ${file.kind.name} · v${file.revision}',
+    ),
+    trailing: manageable && file.kind != FileKind.folder
+        ? FamiliarIconButton(
+            key: Key('fileActions:${file.id}'),
+            icon: const FamiliarIcon(FamiliarGlyph.tune),
+            tooltip: fileText(context, 'File actions', 'Действия с файлом'),
+            onPressed: () {
+              if (file.scope != scope) return;
+              pushFilesRoute(
+                context,
+                context.read<FilesBloc>(),
+                context.read<AuthBloc?>(),
+                FileManagementScreen(file: file, scopeLabel: scopeLabel),
+              );
+            },
+          )
+        : const FamiliarIcon(FamiliarGlyph.chevronRight),
+    onTap: () {
+      if (file.scope != scope) return;
+      if (file.kind == FileKind.folder) {
+        onOpenFolder(file);
+      } else {
+        pushFilesRoute(
+          context,
+          context.read<FilesBloc>(),
+          context.read<AuthBloc?>(),
+          FileViewer(scope: scope, id: file.id, scopeLabel: scopeLabel),
+        );
+      }
+    },
+  );
+}
+
+class _FileViewOptions extends StatefulWidget {
+  const _FileViewOptions({required this.sort, required this.group});
+  final FileSort sort;
+  final FileGroup group;
+
+  @override
+  State<_FileViewOptions> createState() => _FileViewOptionsState();
+}
+
+class _FileViewOptionsState extends State<_FileViewOptions> {
+  late FileSort _sort = widget.sort;
+  late FileGroup _group = widget.group;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            fileText(context, 'Sort', 'Сортировка'),
+            style: FamiliarEditorialType.detail(context),
+          ),
+          for (final sort in FileSort.values)
+            FamiliarTile(
+              key: Key('filesSort:${sort.name}'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(fileSortLabel(context, sort)),
+              selected: _sort == sort,
+              trailing: FamiliarIcon(
+                _sort == sort
+                    ? FamiliarGlyph.check
+                    : FamiliarGlyph.radioButtonUnchecked,
+              ),
+              onTap: () => setState(() => _sort = sort),
+            ),
+          const SizedBox(height: 12),
+          Text(
+            fileText(context, 'Group view', 'Группы'),
+            style: FamiliarEditorialType.section(context),
+          ),
+          for (final group in FileGroup.values)
+            FamiliarTile(
+              key: Key('filesGroupOption:${group.name}'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(fileGroupLabel(context, group)),
+              selected: _group == group,
+              trailing: FamiliarIcon(
+                _group == group
+                    ? FamiliarGlyph.check
+                    : FamiliarGlyph.radioButtonUnchecked,
+              ),
+              onTap: () => setState(() => _group = group),
+            ),
+          const SizedBox(height: 12),
+          Text(
+            fileText(
+              context,
+              'View only. No files are moved by sorting or grouping.',
+              'Только отображение. Сортировка и группы не перемещают файлы.',
+            ),
+            style: FamiliarEditorialType.secondary(context),
+          ),
+          const SizedBox(height: 12),
+          FamiliarFilledButton(
+            key: const Key('filesApplyViewOptions'),
+            onPressed: () => Navigator.pop(context, (_sort, _group)),
+            child: Text(fileText(context, 'Apply view', 'Применить вид')),
+          ),
+        ],
+      ),
+    ),
   );
 }
 
@@ -378,7 +604,7 @@ class _FileContentState extends State<_FileContent> {
       _confirming = true;
       final confirmed = await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => FamiliarDialog(
           title: Text(
             fileText(
               context,
@@ -387,13 +613,13 @@ class _FileContentState extends State<_FileContent> {
             ),
           ),
           actions: [
-            TextButton(
+            FamiliarTextButton(
               onPressed: () => Navigator.pop(context, false),
               child: Text(
                 fileText(context, 'Keep editing', 'Продолжить редактирование'),
               ),
             ),
-            FilledButton(
+            FamiliarFilledButton(
               key: const Key('fileDiscardConfirm'),
               onPressed: () => Navigator.pop(context, true),
               child: Text(fileText(context, 'Discard', 'Отменить')),
@@ -421,7 +647,7 @@ class _FileContentState extends State<_FileContent> {
     child: GlassFeaturePage(
       title: _file.name,
       trailing: _file.editable
-          ? TextButton(
+          ? FamiliarTextButton(
               key: Key(_editing ? 'fileSave' : 'fileEdit'),
               onPressed: _editing
                   ? (_dirty ? _save : null)
@@ -461,7 +687,7 @@ class _FileContentState extends State<_FileContent> {
                     ),
                     key: const Key('fileDirty'),
                   ),
-                TextField(
+                FamiliarTextField(
                   key: const Key('fileBody'),
                   controller: _controller,
                   readOnly: !_editing,
@@ -476,7 +702,7 @@ class _FileContentState extends State<_FileContent> {
                   decoration: const InputDecoration(border: InputBorder.none),
                 ),
                 if (_editing)
-                  TextButton(
+                  FamiliarTextButton(
                     key: const Key('fileDiscard'),
                     onPressed: _discard,
                     child: Text(

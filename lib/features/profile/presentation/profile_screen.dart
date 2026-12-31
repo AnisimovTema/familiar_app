@@ -1,4 +1,15 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
+
+import '../../../shared/presentation/familiar_controls.dart';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import 'credits_screen.dart';
+import '../../organizer/presentation/organizer_read_bloc.dart';
+import '../../schedule/presentation/schedule_read_bloc.dart';
+import '../../runtime_settings/presentation/runtime_settings_bloc.dart';
+import '../../runtime_settings/presentation/runtime_settings_screen.dart';
 import '../../auth/presentation/auth_security_panel.dart';
 import '../../files/presentation/files_screen.dart';
 import '../../organizer/presentation/organizer_labels.dart';
@@ -7,28 +18,35 @@ import '../../schedule/presentation/schedule_labels.dart';
 import '../../schedule/presentation/schedule_screen.dart';
 import '../../memory/presentation/memory_labels.dart';
 import '../../memory/presentation/memory_screen.dart';
-import '../../../shared/presentation/glass_panel.dart';
+import '../../plugins/presentation/plugin_catalog_screen.dart';
+import '../../../shared/presentation/familiar_editorial.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final organizerRead = context.read<OrganizerReadBloc?>() != null;
+    final scheduleRead = context.read<ScheduleReadBloc?>() != null;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       children: [
         Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1000),
+            constraints: const BoxConstraints(maxWidth: 640),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  orgText(context, 'Profile', 'Профиль'),
-                  style: theme.textTheme.headlineSmall,
+                Semantics(
+                  header: true,
+                  child: Text(
+                    orgText(context, 'Profile', 'Профиль'),
+                    style: FamiliarEditorialType.page(context),
+                  ),
                 ),
-                const SizedBox(height: 8),
-                GlassPanel(
+                const SizedBox(height: 12),
+                FamiliarEditorialSurface(
+                  radius: 24,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -38,8 +56,8 @@ class ProfileScreen extends StatelessWidget {
                             radius: 30,
                             backgroundColor:
                                 theme.colorScheme.secondaryContainer,
-                            child: Icon(
-                              Icons.auto_awesome,
+                            child: FamiliarIcon(
+                              FamiliarGlyph.autoAwesome,
                               color: theme.colorScheme.onSecondaryContainer,
                             ),
                           ),
@@ -50,13 +68,17 @@ class ProfileScreen extends StatelessWidget {
                               children: [
                                 Text(
                                   'Assistessa',
-                                  style: theme.textTheme.titleLarge,
+                                  style: FamiliarEditorialType.detail(context),
                                 ),
                                 Text(
-                                  orgText(context, 'Demo mode', 'Демо-режим'),
-                                ),
-                                Text(
-                                  orgText(context, 'Offline', 'Не подключена'),
+                                  orgText(
+                                    context,
+                                    'Demo · offline',
+                                    'Демо · не подключена',
+                                  ),
+                                  style: FamiliarEditorialType.secondary(
+                                    context,
+                                  ),
                                 ),
                               ],
                             ),
@@ -66,7 +88,7 @@ class ProfileScreen extends StatelessWidget {
                       const SizedBox(height: 12),
                       Text(
                         orgText(context, 'What she is doing', 'Чем занята'),
-                        style: theme.textTheme.titleMedium,
+                        style: FamiliarEditorialType.section(context),
                       ),
                       Text(
                         orgText(
@@ -74,15 +96,19 @@ class ProfileScreen extends StatelessWidget {
                           'No real activity, mood or load data available.',
                           'Нет реальных данных об активности, настроении или нагрузке.',
                         ),
+                        style: FamiliarEditorialType.secondary(context),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 8),
-                GlassPanel(
+                const SizedBox(height: 16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Row(
                     children: [
-                      const CircleAvatar(child: Icon(Icons.person_outline)),
+                      const CircleAvatar(
+                        child: FamiliarIcon(FamiliarGlyph.personOutline),
+                      ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
@@ -94,7 +120,7 @@ class ProfileScreen extends StatelessWidget {
                                 'Demo user',
                                 'Демо-пользователь',
                               ),
-                              style: theme.textTheme.titleMedium,
+                              style: FamiliarEditorialType.item(context),
                             ),
                             Text(
                               orgText(
@@ -102,6 +128,7 @@ class ProfileScreen extends StatelessWidget {
                                 'No personal account connected',
                                 'Личный аккаунт не подключён',
                               ),
+                              style: FamiliarEditorialType.secondary(context),
                             ),
                           ],
                         ),
@@ -109,81 +136,141 @@ class ProfileScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 8),
-                const AuthSecurityPanel(),
-                const SizedBox(height: 8),
-                GlassPanel(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: ListTile(
-                    key: const Key('profileFiles'),
-                    leading: const Icon(Icons.folder_outlined),
-                    title: Text(fileText(context, 'Files', 'Файлы')),
+                const SizedBox(height: 16),
+                if (context.read<RuntimeSettingsBloc?>() != null) ...[
+                  FamiliarTile(
+                    contentPadding: EdgeInsets.zero,
+                    key: const Key('profileRuntimeSettings'),
+                    leading: const FamiliarIcon(FamiliarGlyph.tune),
+                    title: Text(runtimeHeading(context)),
                     subtitle: Text(
-                      fileText(context, 'Local demo', 'Локальное демо'),
+                      runtimeText(context, 'Local demo', 'Локальное демо'),
                     ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => openFiles(context),
+                    trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
+                    onTap: () => openRuntimeSettings(context),
                   ),
+                  const SizedBox(height: 8),
+                ],
+                const SizedBox(height: 12),
+                FamiliarSectionHeading(
+                  orgText(context, 'Tools', 'Инструменты'),
                 ),
-                const SizedBox(height: 8),
-                GlassPanel(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: ListTile(
-                    key: const Key('profileOrganizer'),
-                    leading: const Icon(Icons.checklist_rtl),
-                    title: Text(orgHeading(context)),
-                    subtitle: Text(
-                      orgText(context, 'Local demo', 'Локальное демо'),
+                const SizedBox(height: 4),
+                Text(
+                  orgText(
+                    context,
+                    organizerRead || scheduleRead
+                        ? 'Demo and isolated read-only tools'
+                        : 'Local demo tools',
+                    organizerRead || scheduleRead
+                        ? 'Демо и изолированное чтение'
+                        : 'Локальные демо-инструменты',
+                  ),
+                  style: FamiliarEditorialType.meta(context),
+                ),
+                const SizedBox(height: 6),
+                Column(
+                  children: [
+                    FamiliarTile(
+                      key: const Key('profileFiles'),
+                      leading: const FamiliarIcon(FamiliarGlyph.folderOutlined),
+                      title: Text(fileText(context, 'Files', 'Файлы')),
+                      trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
+                      onTap: () => openFiles(context),
                     ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => openOrganizer(context),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                GlassPanel(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: ListTile(
-                    key: const Key('profileSchedule'),
-                    leading: const Icon(Icons.event_note_outlined),
-                    title: Text(scheduleHeading(context)),
-                    subtitle: Text(
-                      scheduleText(context, 'Local demo', 'Локальное демо'),
+                    const FamiliarEditorialDivider(),
+                    FamiliarTile(
+                      key: const Key('profileOrganizer'),
+                      leading: const FamiliarIcon(FamiliarGlyph.checklistRtl),
+                      title: Text(orgHeading(context)),
+                      subtitle: organizerRead
+                          ? Text(
+                              orgText(
+                                context,
+                                'Read-only fixture',
+                                'Только чтение · изолированный контур',
+                              ),
+                            )
+                          : null,
+                      trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
+                      onTap: () => openOrganizer(context),
                     ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => openSchedule(context),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                GlassPanel(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: ListTile(
-                    key: const Key('profileMemory'),
-                    leading: const Icon(Icons.psychology_outlined),
-                    title: Text(memoryHeading(context)),
-                    subtitle: Text(
-                      memoryText(context, 'Local demo', 'Локальное демо'),
+                    const FamiliarEditorialDivider(),
+                    FamiliarTile(
+                      key: const Key('profileSchedule'),
+                      leading: const FamiliarIcon(
+                        FamiliarGlyph.eventNoteOutlined,
+                      ),
+                      title: Text(scheduleHeading(context)),
+                      subtitle: scheduleRead
+                          ? Text(
+                              scheduleText(
+                                context,
+                                'Read-only fixture',
+                                'Только чтение · изолированный контур',
+                              ),
+                            )
+                          : null,
+                      trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
+                      onTap: () => openSchedule(context),
                     ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => openMemoryDevelopment(context),
-                  ),
+                    const FamiliarEditorialDivider(),
+                    FamiliarTile(
+                      key: const Key('profileMemory'),
+                      leading: const FamiliarIcon(
+                        FamiliarGlyph.psychologyOutlined,
+                      ),
+                      title: Text(memoryHeading(context)),
+                      trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
+                      onTap: () => openMemoryDevelopment(context),
+                    ),
+                    const FamiliarEditorialDivider(),
+                    FamiliarTile(
+                      key: const Key('profilePlugins'),
+                      leading: const FamiliarIcon(FamiliarGlyph.hubOutlined),
+                      title: Text(pluginHeading(context)),
+                      trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
+                      onTap: () => openPluginCatalog(context),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 8),
-                GlassPanel(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Column(
-                    children: [
-                      for (final title in [
-                        orgText(context, 'Activity log', 'Журнал действий'),
-                      ])
-                        ListTile(
-                          title: Text(title),
-                          subtitle: Text(
-                            orgText(context, 'In development', 'В разработке'),
-                          ),
+                const FamiliarEditorialDivider(),
+                Column(
+                  children: [
+                    for (final title in [
+                      orgText(context, 'Activity log', 'Журнал действий'),
+                    ])
+                      FamiliarTile(
+                        title: Text(title),
+                        subtitle: Text(
+                          orgText(context, 'In development', 'В разработке'),
                         ),
-                    ],
+                      ),
+                  ],
+                ),
+                const FamiliarEditorialDivider(),
+                FamiliarTile(
+                  key: const Key('profileCredits'),
+                  title: Text(
+                    orgText(
+                      context,
+                      'Credits and licenses',
+                      'Авторы и лицензии',
+                    ),
+                  ),
+                  trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const CreditsScreen(),
+                    ),
                   ),
                 ),
+                const SizedBox(height: 24),
+                FamiliarSectionHeading(
+                  orgText(context, 'Account & protection', 'Аккаунт и защита'),
+                ),
+                const SizedBox(height: 6),
+                const AuthSecurityPanel(),
               ],
             ),
           ),

@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_controls.dart';
 import 'package:familiar/app/app.dart';
 import 'package:familiar/features/chat/data/demo_chat_repository.dart';
 import 'package:familiar/features/quick_notes/presentation/quick_note_editor.dart';
@@ -84,7 +85,10 @@ void main() {
       expect(find.text('24 of 24 notes'), findsOneWidget);
       await tap(tester, 'noteCreate');
       expect(find.byType(QuickNoteEditor), findsOneWidget);
-      expect(tester.widget<TextButton>(key('noteSave')).onPressed, isNull);
+      expect(
+        tester.widget<FamiliarTextButton>(key('noteSave')).onPressed,
+        isNull,
+      );
       await tap(tester, 'noteFormatMarkdown');
       await editBody(tester, '# My sample\n**The exact text**');
       expect(find.text('Unsaved changes'), findsOneWidget);
@@ -93,8 +97,8 @@ void main() {
       expect(find.text('Saved locally · demo'), findsOneWidget);
       await search(tester, 'My sample');
       expect(find.text('1 of 1 notes'), findsOneWidget);
-      expect(find.widgetWithText(ListTile, 'My sample'), findsOneWidget);
-      final row = find.widgetWithText(ListTile, 'My sample');
+      expect(find.widgetWithText(FamiliarTile, 'My sample'), findsOneWidget);
+      final row = find.widgetWithText(FamiliarTile, 'My sample');
       await tester.ensureVisible(row);
       await tester.tap(row);
       await tester.pumpAndSettle();
@@ -103,21 +107,34 @@ void main() {
       await tester.enterText(key('noteTitle'), 'Edited title');
       await tap(tester, 'noteSave');
       await search(tester, 'Edited title');
-      expect(find.widgetWithText(ListTile, 'Edited title'), findsOneWidget);
-      final editedRow = find.widgetWithText(ListTile, 'Edited title');
+      expect(find.widgetWithText(FamiliarTile, 'Edited title'), findsOneWidget);
+      final editedRow = find.widgetWithText(FamiliarTile, 'Edited title');
       final delete = find.descendant(
         of: editedRow,
-        matching: find.byIcon(Icons.delete_outline),
+        matching: find.byIcon(Icons.archive_outlined),
       );
       await tester.tap(delete);
       await tester.pumpAndSettle();
-      await tap(tester, 'noteDeleteCancel');
-      expect(find.widgetWithText(ListTile, 'Edited title'), findsOneWidget);
+      await tap(tester, 'noteArchiveCancel');
+      expect(find.widgetWithText(FamiliarTile, 'Edited title'), findsOneWidget);
       await tester.tap(delete);
       await tester.pumpAndSettle();
-      await tap(tester, 'noteDeleteConfirm');
+      await tap(tester, 'noteArchiveConfirm');
       expect(find.text('No notes'), findsOneWidget);
-      expect(find.widgetWithText(ListTile, 'Edited title'), findsNothing);
+      expect(find.widgetWithText(FamiliarTile, 'Edited title'), findsNothing);
+      await tap(tester, 'notesArchive');
+      expect(find.widgetWithText(FamiliarTile, 'Edited title'), findsOneWidget);
+      final restore = find.descendant(
+        of: find.widgetWithText(FamiliarTile, 'Edited title'),
+        matching: find.byIcon(Icons.unarchive_outlined),
+      );
+      await tester.ensureVisible(restore);
+      await tester.tap(restore);
+      await tester.pumpAndSettle();
+      await tap(tester, 'noteArchiveConfirm');
+      expect(find.text('No notes'), findsOneWidget);
+      await tap(tester, 'notesActive');
+      expect(find.widgetWithText(FamiliarTile, 'Edited title'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

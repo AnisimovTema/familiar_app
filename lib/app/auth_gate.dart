@@ -10,6 +10,7 @@ import '../features/projects/data/demo_workspace_repository.dart';
 import '../features/projects/presentation/workspace_bloc.dart';
 import '../features/exact_plan/domain/exact_plan_lab_ledger.dart';
 import '../features/quick_notes/data/demo_quick_notes_repository.dart';
+import '../features/quick_notes/data/demo_async_notes_repository.dart';
 import '../features/files/data/demo_file_repository.dart';
 import '../features/files/presentation/files_bloc.dart';
 import '../features/quick_notes/presentation/quick_notes_bloc.dart';
@@ -17,23 +18,30 @@ import '../features/home/domain/home_feed.dart';
 import '../features/home/presentation/home_bloc.dart';
 import '../features/organizer/data/demo_organizer_repository.dart';
 import '../features/organizer/presentation/organizer_bloc.dart';
+import '../features/organizer/presentation/organizer_read_bloc.dart';
 import '../features/schedule/data/demo_schedule_repository.dart';
 import '../features/schedule/presentation/schedule_bloc.dart';
+import '../features/schedule/presentation/schedule_read_bloc.dart';
 import '../features/memory/data/demo_memory_repository.dart';
 import '../features/memory/presentation/memory_bloc.dart';
 import '../features/development/data/demo_development_repository.dart';
 import '../features/development/presentation/development_bloc.dart';
+import '../features/runtime_settings/data/demo_runtime_settings_repository.dart';
+import '../features/runtime_settings/domain/runtime_settings.dart';
+import '../features/runtime_settings/presentation/runtime_settings_bloc.dart';
 
 class AuthGate extends StatefulWidget {
   const AuthGate({
     required this.repository,
     required this.homeFeedRepository,
     required this.unlockedChild,
+    this.runtimeModePreviewRepository,
     super.key,
   });
   final ChatRepository repository;
   final HomeFeedRepository homeFeedRepository;
   final Widget unlockedChild;
+  final RuntimeModeRepository? runtimeModePreviewRepository;
 
   @override
   State<AuthGate> createState() => _AuthGateState();
@@ -71,15 +79,35 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    return BlocListener<AuthBloc, AuthState>(
-      listenWhen: (previous, current) =>
-          previous.stage == AuthStage.unlocked &&
-          current.stage != AuthStage.unlocked,
-      listener: (context, _) {
-        // All app-owned detail/editor sheets are above this root route.
-        // Leave no unlocked overlay visible when the session is gated.
-        Navigator.of(context).popUntil((route) => route.isFirst);
-      },
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<AuthBloc, AuthState>(
+          listenWhen: (previous, current) =>
+              previous.session?.id != current.session?.id,
+          listener: (context, state) {
+            // Bind injected fixtures at identity acquisition, not first visit.
+            // Sign-out invalidates even a provider whose route never opened.
+            context.read<OrganizerReadBloc?>()?.observeAppSession(
+              state.session?.id,
+            );
+            context.read<ScheduleReadBloc?>()?.observeAppSession(
+              state.session?.id,
+            );
+          },
+        ),
+        BlocListener<AuthBloc, AuthState>(
+          listenWhen: (previous, current) =>
+              previous.stage == AuthStage.unlocked &&
+              current.stage != AuthStage.unlocked,
+          listener: (context, _) {
+            context.read<OrganizerReadBloc?>()?.clearVisible();
+            context.read<ScheduleReadBloc?>()?.clearVisible();
+            // All app-owned detail/editor sheets are above this root route.
+            // Leave no unlocked overlay visible when the session is gated.
+            Navigator.of(context).popUntil((route) => route.isFirst);
+          },
+        ),
+      ],
       child: BlocConsumer<AuthBloc, AuthState>(
         listenWhen: (previous, current) =>
             previous.autofillRevision != current.autofillRevision,
@@ -107,6 +135,14 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
             key: ValueKey(session.id),
             providers: [
               RepositoryProvider(create: (_) => ExactPlanLabLedger()),
+              if (session.isDemo)
+                BlocProvider(
+                  create: (_) => RuntimeSettingsBloc(
+                    widget.runtimeModePreviewRepository ??
+                        const DemoRuntimeModeRepository(),
+                    const DemoLocalAsrSettingsRepository(),
+                  ),
+                ),
               BlocProvider(
                 create: (_) => WorkspaceBloc(
                   DemoWorkspaceRepository(russian: russian),
@@ -114,6 +150,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
                       ? DemoChatRepository()
                       : widget.repository,
                   DemoChatRepository(),
+                  enableDemoReceipts: session.isDemo,
                 ),
               ),
               BlocProvider(
@@ -126,18 +163,21 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
                         .projects
                         .map((project) => project.id),
                   ),
+                  enableDemoManagement: session.isDemo,
                 ),
               ),
               BlocProvider(
                 create: (context) => QuickNotesBloc(
-                  DemoQuickNotesRepository(
-                    projectIds: context
-                        .read<WorkspaceBloc>()
-                        .state
-                        .catalog
-                        .projects
-                        .map((project) => project.id),
-                    russian: russian,
+                  DemoAsyncNotesRepository(
+                    DemoQuickNotesRepository(
+                      projectIds: context
+                          .read<WorkspaceBloc>()
+                          .state
+                          .catalog
+                          .projects
+                          .map((project) => project.id),
+                      russian: russian,
+                    ),
                   ),
                 ),
               ),

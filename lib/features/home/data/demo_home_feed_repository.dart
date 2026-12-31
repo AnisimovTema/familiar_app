@@ -14,9 +14,9 @@ class DemoHomeFeedRepository implements HomeFeedRepository {
     final start = cursor == null ? 0 : int.tryParse(cursor);
     if (start == null || start < 0) throw ArgumentError('Invalid cursor');
     final matches =
-        _fixtures(
-            anchor,
-          ).where((item) => classifyFeedItem(item, anchor) == group).toList()
+        _fixtures(anchor)
+            .where((item) => classifyFeedItem(item, anchor) == group)
+            .toList()
           ..sort(compareFeedItems);
     if (start >= matches.length) {
       return FeedPage(group: group, items: const [], nextCursor: null);
@@ -40,11 +40,10 @@ class DemoHomeFeedRepository implements HomeFeedRepository {
         occurredAt: at(0, 9),
         source: FeedSource.assistant,
         status: FeedStatus.needsAttention,
-        title: 'Preview an assistant proposal',
-        titleRu: 'Посмотреть пример предложения',
-        description: 'Open the demo chat to try approval and rejection.',
-        descriptionRu:
-            'Откройте демо-чат, чтобы попробовать подтверждение и отказ.',
+        title: 'Sample assistant proposal',
+        titleRu: 'Пример предложения',
+        description: 'Try approval and rejection in the demo chat.',
+        descriptionRu: 'Подтверждение и отказ в демо-чате.',
         action: FeedAction.openChat,
       ),
       FeedItem(
@@ -52,11 +51,10 @@ class DemoHomeFeedRepository implements HomeFeedRepository {
         occurredAt: at(-3, 10),
         source: FeedSource.organizer,
         status: FeedStatus.needsAttention,
-        title: 'Sample reminder awaiting review',
-        titleRu: 'Пример напоминания требует внимания',
-        description: 'Preview only. No notification was scheduled or sent.',
-        descriptionRu:
-            'Только пример. Уведомление не запланировано и не отправлено.',
+        title: 'Sample reminder',
+        titleRu: 'Пример напоминания',
+        description: 'No notification was scheduled or sent.',
+        descriptionRu: 'Уведомление не запланировано и не отправлено.',
       ),
       FeedItem(
         id: 'demo-today-summary',

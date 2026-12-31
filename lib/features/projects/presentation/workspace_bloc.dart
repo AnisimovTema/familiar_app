@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../chat/domain/chat_repository.dart';
+import '../../chat/data/demo_chat_repository.dart';
 import '../../chat/presentation/chat_bloc.dart';
 import '../domain/workspace.dart';
 
@@ -46,8 +47,9 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
   WorkspaceBloc(
     WorkspaceRepository repository,
     this._personalRepository,
-    this._projectRepository,
-  ) : super(_initial(repository.load())) {
+    this._projectRepository, {
+    this.enableDemoReceipts = false,
+  }) : super(_initial(repository.load())) {
     on<WorkspaceChatSelected>((event, emit) {
       final chat = state.catalog.chat(event.chatId);
       if (chat == null) return;
@@ -71,16 +73,24 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
       WorkspaceState(catalog: catalog, activeChatId: catalog.personalChatId);
 
   final ChatRepository _personalRepository, _projectRepository;
+  final bool enableDemoReceipts;
   final _chats = <String, ChatBloc>{};
 
   ChatBloc chatBloc(String id) {
     final chat = state.catalog.chat(id);
     if (chat == null || isClosed) throw ArgumentError('Unknown workspace chat');
+    final repository = chat.isPersonal
+        ? _personalRepository
+        : _projectRepository;
     return _chats.putIfAbsent(
       id,
       () => ChatBloc(
-        chat.isPersonal ? _personalRepository : _projectRepository,
+        repository,
         chatId: id,
+        receiptVerifier:
+            enableDemoReceipts && repository.runtimeType == DemoChatRepository
+            ? (repository as DemoChatRepository).outgoingReceiptVerifier
+            : null,
       ),
     );
   }

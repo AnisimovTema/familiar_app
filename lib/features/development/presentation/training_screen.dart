@@ -1,3 +1,6 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
+import '../../../shared/presentation/familiar_fields.dart';
+import '../../../shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../shared/presentation/glass_feature_page.dart';
@@ -19,9 +22,9 @@ class TrainingScreen extends StatelessWidget {
   ) => BlocBuilder<DevelopmentBloc, DevelopmentState>(
     builder: (context, state) => GlassFeaturePage(
       title: trainingHeading(context),
-      trailing: IconButton(
+      trailing: FamiliarIconButton(
         key: const Key('trainingCreate'),
-        icon: const Icon(Icons.add),
+        icon: const FamiliarIcon(FamiliarGlyph.add),
         tooltip: devText(
           context,
           'Create training draft',
@@ -56,7 +59,7 @@ class TrainingScreen extends StatelessWidget {
                     null,
                     ...TrainingStatus.values,
                   ])
-                    FilterChip(
+                    FamiliarFilterChip(
                       key: Key('trainingFilter:${status?.name ?? 'all'}'),
                       label: Text(
                         status == null
@@ -105,7 +108,7 @@ class TrainingScreen extends StatelessWidget {
                             : width,
                         child: GlassPanel(
                           padding: const EdgeInsets.all(12),
-                          child: InkWell(
+                          child: FamiliarTap(
                             key: Key('trainingItem:${entry.id}'),
                             borderRadius: BorderRadius.circular(12),
                             onTap: () => pushDevelopmentRoute(
@@ -145,7 +148,7 @@ class TrainingScreen extends StatelessWidget {
                                     ],
                                   ),
                                 ),
-                                const Icon(Icons.chevron_right),
+                                const FamiliarIcon(FamiliarGlyph.chevronRight),
                               ],
                             ),
                           ),
@@ -191,9 +194,9 @@ class TrainingDetail extends StatelessWidget {
       final bloc = context.read<DevelopmentBloc>();
       return GlassFeaturePage(
         title: trainingHeading(context),
-        trailing: IconButton(
+        trailing: FamiliarIconButton(
           key: const Key('trainingEdit'),
-          icon: const Icon(Icons.edit_outlined),
+          icon: const FamiliarIcon(FamiliarGlyph.editOutlined),
           tooltip: devText(
             context,
             'Edit local learning plan',
@@ -230,7 +233,7 @@ class TrainingDetail extends StatelessWidget {
                   runSpacing: 4,
                   children: [
                     if (item.status == TrainingStatus.planned)
-                      FilledButton(
+                      FamiliarFilledButton(
                         key: const Key('trainingStart'),
                         onPressed: () => bloc.add(
                           TrainingTransitioned(id, TrainingStatus.inProgress),
@@ -240,7 +243,7 @@ class TrainingDetail extends StatelessWidget {
                         ),
                       ),
                     if (item.status == TrainingStatus.inProgress) ...[
-                      OutlinedButton(
+                      FamiliarOutlinedButton(
                         key: const Key('trainingPause'),
                         onPressed: () => bloc.add(
                           TrainingTransitioned(id, TrainingStatus.paused),
@@ -249,7 +252,7 @@ class TrainingDetail extends StatelessWidget {
                           devText(context, 'Pause locally', 'Пауза локально'),
                         ),
                       ),
-                      FilledButton(
+                      FamiliarFilledButton(
                         key: const Key('trainingSubmit'),
                         onPressed: () => bloc.add(
                           TrainingTransitioned(id, TrainingStatus.review),
@@ -264,7 +267,7 @@ class TrainingDetail extends StatelessWidget {
                       ),
                     ],
                     if (item.status == TrainingStatus.paused)
-                      FilledButton(
+                      FamiliarFilledButton(
                         key: const Key('trainingResume'),
                         onPressed: () => bloc.add(
                           TrainingTransitioned(id, TrainingStatus.inProgress),
@@ -278,7 +281,7 @@ class TrainingDetail extends StatelessWidget {
                         ),
                       ),
                     if (item.status == TrainingStatus.review) ...[
-                      OutlinedButton(
+                      FamiliarOutlinedButton(
                         key: const Key('trainingReturn'),
                         onPressed: () => bloc.add(
                           TrainingTransitioned(id, TrainingStatus.inProgress),
@@ -291,7 +294,7 @@ class TrainingDetail extends StatelessWidget {
                           ),
                         ),
                       ),
-                      FilledButton(
+                      FamiliarFilledButton(
                         key: const Key('trainingComplete'),
                         onPressed: () => bloc.add(
                           TrainingTransitioned(id, TrainingStatus.completed),
@@ -365,12 +368,12 @@ class TrainingDetail extends StatelessWidget {
                     ),
                   )
                 else
-                  ListTile(
+                  FamiliarTile(
                     key: const Key('trainingLinkedSkill'),
                     contentPadding: EdgeInsets.zero,
                     title: Text(linked.title),
                     subtitle: Text(skillStatus(context, linked.status)),
-                    trailing: const Icon(Icons.chevron_right),
+                    trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
                     onTap: () => openSkillDetail(context, linked.id),
                   ),
               ],
@@ -499,7 +502,7 @@ class _TrainingEditorState extends State<TrainingEditor> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    TextFormField(
+                    FamiliarFormField(
                       key: const Key('trainingTitle'),
                       controller: _title,
                       maxLength: 120,
@@ -547,7 +550,7 @@ class _TrainingEditorState extends State<TrainingEditor> {
                       label: devText(context, 'Results', 'Результаты'),
                     ),
                     const SizedBox(height: 8),
-                    DropdownButtonFormField<String>(
+                    FamiliarSelectField<String>(
                       key: const Key('trainingResultSkill'),
                       initialValue: _resultId ?? '',
                       isExpanded: true,
@@ -559,7 +562,7 @@ class _TrainingEditorState extends State<TrainingEditor> {
                         ),
                       ),
                       items: [
-                        DropdownMenuItem(
+                        FamiliarOption(
                           value: '',
                           child: Text(
                             devText(
@@ -572,7 +575,7 @@ class _TrainingEditorState extends State<TrainingEditor> {
                         for (final skill in state.skills.where(
                           (skill) => !skill.archived || skill.id == _resultId,
                         ))
-                          DropdownMenuItem(
+                          FamiliarOption(
                             value: skill.id,
                             child: Text(
                               skill.title,
@@ -587,7 +590,7 @@ class _TrainingEditorState extends State<TrainingEditor> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    FilledButton(
+                    FamiliarFilledButton(
                       key: const Key('trainingSave'),
                       onPressed: _save,
                       child: Text(
@@ -618,7 +621,7 @@ class _TrainingInput extends StatelessWidget {
   final String label;
   final bool requiredField;
   @override
-  Widget build(BuildContext context) => TextFormField(
+  Widget build(BuildContext context) => FamiliarFormField(
     controller: controller,
     maxLength: 2000,
     maxLines: 3,

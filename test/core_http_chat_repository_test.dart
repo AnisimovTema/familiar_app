@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:familiar/features/chat/data/core_http_chat_repository.dart';
 import 'package:familiar/features/chat/domain/chat_client_id.dart';
 import 'package:familiar/features/chat/domain/chat_repository.dart';
+import 'package:familiar/features/chat/domain/outgoing_receipt.dart';
 import 'package:familiar/features/chat/presentation/chat_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -542,6 +543,13 @@ void main() {
         'second text',
         'Final',
       ]);
+      expect(finalState.outgoing.keys, ['core:22', 'core:24']);
+      expect(
+        finalState.outgoing.values.every(
+          (v) => v.kind == OutgoingStatusKind.accepted && v.checkCount == 0,
+        ),
+        isTrue,
+      );
       expect(ids, hasLength(2));
       expect(ids[0], isNot(ids[1]));
       expect(ids.every((id) => RegExp(r'^[0-9a-f]{32}$').hasMatch(id)), isTrue);
@@ -564,6 +572,8 @@ void main() {
       final state = await failure;
       expect(state.failure?.kind, ChatFailureKind.generation);
       expect(state.messages.last.state, ChatDeliveryState.failed);
+      expect(state.outgoing.values.single.kind, OutgoingStatusKind.accepted);
+      expect(state.outgoing.values.single.checkCount, 0);
     },
   );
 

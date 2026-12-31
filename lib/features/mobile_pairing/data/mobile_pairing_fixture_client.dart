@@ -7,6 +7,10 @@ import 'package:http/io_client.dart';
 import '../../chat/domain/chat_repository.dart';
 import '../../mobile_scoped/domain/mobile_scoped_repository.dart';
 import '../domain/mobile_pairing.dart';
+import '../../organizer/data/mobile_organizer_fixture_repository.dart';
+import '../../quick_notes/data/mobile_notes_fixture_repository.dart';
+import '../../schedule/data/mobile_schedule_fixture_repository.dart';
+import '../../project_organizer/data/mobile_project_organizer_fixture_repository.dart';
 import 'pairing_proof.dart';
 
 /// Separate v0.4 TLS-only lab client. No non-loopback origin, injected insecure
@@ -541,12 +545,204 @@ class MobilePairingFixtureClient implements MobilePairingFixtureRepository {
     );
   }
 
+  /// Explicit synthetic notes grants from the trusted fixture bootstrap.
+  /// Reuses only this client's pinned HTTPS authority and paired session;
+  /// no raw token or arbitrary route leaves the pairing client.
+  MobileNotesFixtureRepository openNotesFixture(
+    List<NotesFixtureGrant> grants,
+  ) {
+    final bound = _requireSession();
+    bool current() {
+      final active = activeSession;
+      return !_disposed &&
+          active != null &&
+          active.sessionId == bound.sessionId &&
+          active.deviceId == bound.deviceId &&
+          active.generation == bound.generation;
+    }
+
+    return MobileNotesFixtureRepository(
+      grants: grants,
+      sessionCurrent: current,
+      sessionInvalidations: invalidations,
+      wire: (call) async {
+        if (!current() || _exchangeBusy || _revoking) {
+          throw const PairingFailure(PairingFailureKind.unauthorized);
+        }
+        final epoch = _epoch, bearer = _bearer();
+        try {
+          final result = await _wire(
+            call.method,
+            call.path,
+            bearer,
+            query: call.params,
+            jsonBody: call.body,
+          );
+          _requireEpoch(epoch);
+          if (!current()) {
+            throw const PairingFailure(PairingFailureKind.unauthorized);
+          }
+          return result;
+        } on PairingFailure catch (failure) {
+          if (failure.kind == PairingFailureKind.unauthorized &&
+              epoch == _epoch) {
+            clearLocalSession();
+          }
+          rethrow;
+        }
+      },
+    );
+  }
+
+  /// Explicit synthetic personal organizer.read fixture grant. No project,
+  /// action, write, token exposure or change to the pairing exchange.
+  MobileOrganizerFixtureRepository openOrganizerReadFixture(
+    OrganizerFixtureGrant grant,
+  ) {
+    final bound = _requireSession();
+    bool current() {
+      final active = activeSession;
+      return !_disposed &&
+          active != null &&
+          active.sessionId == bound.sessionId &&
+          active.deviceId == bound.deviceId &&
+          active.generation == bound.generation;
+    }
+
+    return MobileOrganizerFixtureRepository(
+      grant: grant,
+      sessionCurrent: current,
+      sessionInvalidations: invalidations,
+      wire: (call) async {
+        if (!current() || _exchangeBusy || _revoking) {
+          throw const PairingFailure(PairingFailureKind.unauthorized);
+        }
+        final epoch = _epoch, bearer = _bearer();
+        try {
+          final data = await _wire(
+            'GET',
+            call.path,
+            bearer,
+            query: call.params,
+          );
+          _requireEpoch(epoch);
+          if (!current()) {
+            throw const PairingFailure(PairingFailureKind.unauthorized);
+          }
+          return data;
+        } on PairingFailure catch (failure) {
+          if (failure.kind == PairingFailureKind.unauthorized &&
+              epoch == _epoch) {
+            clearLocalSession();
+          }
+          rethrow;
+        }
+      },
+    );
+  }
+
+  /// Explicit synthetic personal schedule.read grant. Closed GET vocabulary,
+  /// never expose the bearer or ask for calendar provider permission.
+  MobileScheduleFixtureRepository openScheduleReadFixture(
+    ScheduleFixtureGrant grant,
+  ) {
+    final bound = _requireSession();
+    bool current() {
+      final active = activeSession;
+      return !_disposed &&
+          active != null &&
+          active.sessionId == bound.sessionId &&
+          active.deviceId == bound.deviceId &&
+          active.generation == bound.generation;
+    }
+
+    return MobileScheduleFixtureRepository(
+      grant: grant,
+      sessionCurrent: current,
+      sessionInvalidations: invalidations,
+      wire: (call) async {
+        if (!current() || _exchangeBusy || _revoking) {
+          throw const PairingFailure(PairingFailureKind.unauthorized);
+        }
+        final epoch = _epoch, bearer = _bearer();
+        try {
+          final data = await _wire(
+            'GET',
+            call.path,
+            bearer,
+            query: call.params,
+          );
+          _requireEpoch(epoch);
+          if (!current()) {
+            throw const PairingFailure(PairingFailureKind.unauthorized);
+          }
+          return data;
+        } on PairingFailure catch (failure) {
+          if (failure.kind == PairingFailureKind.unauthorized &&
+              epoch == _epoch) {
+            clearLocalSession();
+          }
+          rethrow;
+        }
+      },
+    );
+  }
+
+  /// Fixed synthetic target; metadata is not a grant. Core decides every
+  /// project read, independent of chat. The paired session remains opaque.
+  MobileProjectOrganizerFixtureRepository openProjectOrganizerReadFixture(
+    ProjectOrganizerFixtureTarget target,
+  ) {
+    final bound = _requireSession();
+    bool current() {
+      final active = activeSession;
+      return !_disposed &&
+          active != null &&
+          active.sessionId == bound.sessionId &&
+          active.deviceId == bound.deviceId &&
+          active.generation == bound.generation &&
+          active.actorId == bound.actorId;
+    }
+
+    return MobileProjectOrganizerFixtureRepository(
+      target: target,
+      sessionCurrent: current,
+      sessionInvalidations: invalidations,
+      wire: (call) async {
+        if (!current() || _exchangeBusy || _revoking) {
+          throw const PairingFailure(PairingFailureKind.unauthorized);
+        }
+        final epoch = _epoch, bearer = _bearer();
+        try {
+          final data = await _wire(
+            'GET',
+            call.path,
+            bearer,
+            query: call.params,
+          );
+          _requireEpoch(epoch);
+          if (!current()) {
+            throw const PairingFailure(PairingFailureKind.unauthorized);
+          }
+          return data;
+        } on PairingFailure catch (failure) {
+          if (failure.kind == PairingFailureKind.unauthorized &&
+              epoch == _epoch) {
+            clearLocalSession();
+          }
+          rethrow;
+        }
+      },
+    );
+  }
+
   Future<Map<String, dynamic>> _wire(
     String method,
     List<String> path,
     String bearer, {
     String? proof,
     Map<String, String>? query,
+    Map<String, Object?>? jsonBody,
   }) async {
     final abort = Completer<void>();
     _aborts.add(abort);
@@ -567,7 +763,12 @@ class MobilePairingFixtureClient implements MobilePairingFixtureRepository {
               'Cache-Control': 'no-store',
               'X-Assistessa-Pairing-Proof': ?proof,
             });
-      // No request body or content-type; IOClient sets the zero length.
+      // Pairing/existing read endpoints remain bodyless. Only the closed
+      // notes operation route supplies JSON.
+      if (jsonBody != null) {
+        request.headers['Content-Type'] = 'application/json; charset=utf-8';
+        request.bodyBytes = utf8.encode(jsonEncode(jsonBody));
+      }
       final response = await _client.send(request);
       final status = response.statusCode;
       if (status != 200) {

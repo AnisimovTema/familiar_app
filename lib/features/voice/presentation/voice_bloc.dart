@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../chat/domain/chat_client_id.dart';
 import '../domain/voice_session.dart';
 
@@ -127,13 +128,10 @@ class _ReplyEnded extends VoiceEvent {
 class VoiceBloc extends Bloc<VoiceEvent, VoiceState> {
   VoiceBloc({
     required this.chatId,
-    VoiceCaptureRepository capture = const UnavailableVoiceCapture(),
-    VoiceConversationTransport transport = const UnavailableVoiceTransport(),
-    VoiceGesturePolicy gestures = const VoiceGesturePolicy(),
-  }) : _capture = capture,
-       _transport = transport,
-       _gestures = gestures,
-       super(const VoiceState()) {
+    this._capture = const UnavailableVoiceCapture(),
+    this._transport = const UnavailableVoiceTransport(),
+    this._gestures = const VoiceGesturePolicy(),
+  }) : super(const VoiceState()) {
     on<VoicePressed>((e, emit) {
       if (_closing ||
           !state.canStart ||

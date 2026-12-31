@@ -1,7 +1,12 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
+
+import '../../../shared/presentation/familiar_controls.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../shared/presentation/glass_panel.dart';
+import '../../../shared/presentation/familiar_editorial.dart';
 import '../domain/home_feed.dart';
 import 'home_bloc.dart';
 import 'home_labels.dart';
@@ -21,15 +26,13 @@ class HomeQuickWidgets extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                ru ? 'Быстрые действия' : 'Quick actions',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-            ),
-            TextButton.icon(
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final heading = Text(
+              ru ? 'Быстрые действия' : 'Quick actions',
+              style: FamiliarEditorialType.section(context),
+            );
+            final edit = FamiliarTextButton.icon(
               key: const Key('quickEdit'),
               onPressed: () {
                 final bloc = context.read<HomeBloc>();
@@ -43,10 +46,23 @@ class HomeQuickWidgets extends StatelessWidget {
                   ),
                 );
               },
-              icon: const Icon(Icons.tune, size: 18),
+              icon: const FamiliarIcon(FamiliarGlyph.tune, size: 18),
               label: Text(ru ? 'Настроить' : 'Customize'),
-            ),
-          ],
+            );
+            if (constraints.maxWidth < 360 &&
+                MediaQuery.textScalerOf(context).scale(14) > 20) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [heading, edit],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: heading),
+                edit,
+              ],
+            );
+          },
         ),
         const SizedBox(height: 8),
         if (widgets.isEmpty)
@@ -61,7 +77,7 @@ class HomeQuickWidgets extends StatelessWidget {
               final width = constraints.maxWidth;
               final compactText =
                   MediaQuery.textScalerOf(context).scale(14) <= 18;
-              final columns = width >= 820 && compactText
+              final columns = width >= 640 && compactText
                   ? 4
                   : width >= 350 && compactText
                   ? 2
@@ -109,45 +125,49 @@ class _QuickCard extends StatelessWidget {
         ru ? 'Пример · не прогноз' : 'Sample · not a forecast',
       QuickWidgetKind.chat => ru ? 'Демо-чат' : 'Demo chat',
     };
-    return GlassPanel(
-      padding: EdgeInsets.zero,
-      shadow: false,
-      child: InkWell(
-        onTap: kind == QuickWidgetKind.chat
-            ? onOpenChat
-            : () => showModalBottomSheet<void>(
-                context: context,
-                useSafeArea: true,
-                builder: (context) => _QuickPreview(kind: kind),
-              ),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return FamiliarPressable(
+      radius: 16,
+      fill: Colors.transparent,
+      edge: FamiliarEditorialTheme.of(context).divider,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      onPressed: kind == QuickWidgetKind.chat
+          ? onOpenChat
+          : () => showModalBottomSheet<void>(
+              context: context,
+              useSafeArea: true,
+              builder: (context) => _QuickPreview(kind: kind),
+            ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Icon(
-                    quickWidgetIcon(kind),
-                    color: theme.colorScheme.primary,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      quickWidgetLabel(kind, ru),
-                      style: theme.textTheme.titleSmall,
-                    ),
-                  ),
-                ],
+              FamiliarIcon(
+                quickWidgetIcon(kind),
+                color: theme.colorScheme.primary,
+                size: 18,
               ),
-              const SizedBox(height: 10),
-              Text(value, style: theme.textTheme.headlineSmall),
-              const SizedBox(height: 4),
-              Text(detail, style: theme.textTheme.bodySmall),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  quickWidgetLabel(kind, ru),
+                  style: FamiliarEditorialType.item(context),
+                ),
+              ),
             ],
           ),
-        ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: FamiliarEditorialType.item(context).copyWith(
+              fontSize: kind == QuickWidgetKind.chat ? 16 : 20,
+              height: 1.15,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(detail, style: FamiliarEditorialType.meta(context)),
+        ],
       ),
     );
   }
@@ -185,7 +205,7 @@ class _QuickPreview extends StatelessWidget {
             const SizedBox(height: 8),
             Text(detail),
             const SizedBox(height: 12),
-            TextButton(
+            FamiliarTextButton(
               onPressed: () => Navigator.pop(context),
               child: Text(ru ? 'Закрыть' : 'Close'),
             ),
@@ -243,11 +263,13 @@ class _QuickWidgetEditor extends StatelessWidget {
                   Text(ru ? 'Можно добавить' : 'Available to add'),
                   const SizedBox(height: 8),
                   for (final kind in state.hiddenWidgets)
-                    ListTile(
+                    FamiliarTile(
                       key: Key('quickAdd:${kind.name}'),
-                      leading: Icon(quickWidgetIcon(kind)),
+                      leading: FamiliarIcon(quickWidgetIcon(kind)),
                       title: Text(quickWidgetLabel(kind, ru)),
-                      trailing: const Icon(Icons.add_circle_outline),
+                      trailing: const FamiliarIcon(
+                        FamiliarGlyph.addCircleOutline,
+                      ),
                       onTap: () => bloc.add(
                         QuickWidgetVisibilityChanged(kind, visible: true),
                       ),
@@ -259,7 +281,7 @@ class _QuickWidgetEditor extends StatelessWidget {
                           : 'All widgets are visible.',
                     ),
                   const SizedBox(height: 16),
-                  FilledButton.tonal(
+                  FamiliarFilledButton.tonal(
                     key: const Key('quickDone'),
                     onPressed: () => Navigator.pop(context),
                     child: Text(ru ? 'Готово' : 'Done'),
@@ -295,31 +317,31 @@ class _VisibleWidgetRow extends StatelessWidget {
       shadow: false,
       child: Row(
         children: [
-          Icon(quickWidgetIcon(kind), size: 20),
+          FamiliarIcon(quickWidgetIcon(kind), size: 20),
           const SizedBox(width: 6),
           Expanded(child: Text(label)),
-          IconButton(
+          FamiliarIconButton(
             key: Key('quickUp:${kind.name}'),
             tooltip: ru ? '$label — выше' : 'Move $label up',
             onPressed: index == 0
                 ? null
                 : () => bloc.add(QuickWidgetMoved(kind, QuickMove.up)),
-            icon: const Icon(Icons.keyboard_arrow_up),
+            icon: const FamiliarIcon(FamiliarGlyph.keyboardArrowUp),
           ),
-          IconButton(
+          FamiliarIconButton(
             key: Key('quickDown:${kind.name}'),
             tooltip: ru ? '$label — ниже' : 'Move $label down',
             onPressed: index == count - 1
                 ? null
                 : () => bloc.add(QuickWidgetMoved(kind, QuickMove.down)),
-            icon: const Icon(Icons.keyboard_arrow_down),
+            icon: const FamiliarIcon(FamiliarGlyph.keyboardArrowDown),
           ),
-          IconButton(
+          FamiliarIconButton(
             key: Key('quickHide:${kind.name}'),
             tooltip: ru ? 'Скрыть $label' : 'Hide $label',
             onPressed: () =>
                 bloc.add(QuickWidgetVisibilityChanged(kind, visible: false)),
-            icon: const Icon(Icons.remove_circle_outline),
+            icon: const FamiliarIcon(FamiliarGlyph.removeCircleOutline),
           ),
         ],
       ),

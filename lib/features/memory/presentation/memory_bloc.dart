@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../domain/memory.dart';
 
 sealed class MemoryEvent {
@@ -165,14 +166,17 @@ class MemoryBloc extends Bloc<MemoryEvent, MemoryState> {
         case MemoryCameraChanged(:final camera):
           if (!camera.yaw.isFinite ||
               !camera.pitch.isFinite ||
-              !camera.zoom.isFinite) {
+              !camera.zoom.isFinite ||
+              !camera.panX.isFinite ||
+              !camera.panY.isFinite) {
             throw const MemoryException();
           }
           emit(
             state.copyWith(
               camera: const GraphCamera()
                   .rotate(camera.yaw, camera.pitch)
-                  .withZoom(camera.zoom),
+                  .withZoom(camera.zoom)
+                  .withPan(camera.panX, camera.panY),
             ),
           );
           return;

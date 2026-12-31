@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:familiar/shared/presentation/familiar_icon.dart';
 
 import '../domain/home_feed.dart';
 
@@ -23,11 +23,11 @@ String feedStatusLabel(FeedStatus status, bool ru) => switch (status) {
   FeedStatus.information => ru ? 'Информация' : 'Information',
 };
 
-IconData feedIcon(FeedStatus status) => switch (status) {
-  FeedStatus.needsAttention => Icons.notifications_active_outlined,
-  FeedStatus.planned => Icons.event_available_outlined,
-  FeedStatus.completed => Icons.check_circle_outline,
-  FeedStatus.information => Icons.auto_awesome_outlined,
+FamiliarGlyph feedIcon(FeedStatus status) => switch (status) {
+  FeedStatus.needsAttention => FamiliarGlyph.notificationsActiveOutlined,
+  FeedStatus.planned => FamiliarGlyph.eventAvailableOutlined,
+  FeedStatus.completed => FamiliarGlyph.checkCircleOutline,
+  FeedStatus.information => FamiliarGlyph.autoAwesomeOutlined,
 };
 
 String quickWidgetLabel(QuickWidgetKind kind, bool ru) => switch (kind) {
@@ -37,9 +37,9 @@ String quickWidgetLabel(QuickWidgetKind kind, bool ru) => switch (kind) {
   QuickWidgetKind.chat => ru ? 'Быстрый чат' : 'Quick chat',
 };
 
-IconData quickWidgetIcon(QuickWidgetKind kind) => switch (kind) {
-  QuickWidgetKind.timer => Icons.timer_outlined,
-  QuickWidgetKind.stopwatch => Icons.av_timer,
-  QuickWidgetKind.weather => Icons.wb_sunny_outlined,
-  QuickWidgetKind.chat => Icons.chat_bubble_outline,
+FamiliarGlyph quickWidgetIcon(QuickWidgetKind kind) => switch (kind) {
+  QuickWidgetKind.timer => FamiliarGlyph.timerOutlined,
+  QuickWidgetKind.stopwatch => FamiliarGlyph.avTimer,
+  QuickWidgetKind.weather => FamiliarGlyph.wbSunnyOutlined,
+  QuickWidgetKind.chat => FamiliarGlyph.chatBubbleOutline,
 };

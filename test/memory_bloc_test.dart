@@ -266,4 +266,56 @@ void main() {
     expect(bloc.state.items, hasLength(20));
     expect(bloc.state.next, cursor);
   });
+
+  test('pan is bounded screen translation; anchored zoom and selected center preserve scene geometry', () async {
+    const base = GraphCamera();
+    final pan = base.panBy(1e308, -1e308);
+    expect(pan.panX, pan.panLimit);
+    expect(pan.panY, -pan.panLimit);
+    expect(pan.panBy(double.nan, 1), pan);
+    expect(
+      pan.withZoom(GraphCamera.minZoom).panX,
+      lessThanOrEqualTo(GraphCamera.minZoom * 2.2),
+    );
+    final camera = base.rotate(.4, .2).panBy(.15, -.1);
+    const anchorX = .3, anchorY = -.2;
+    final zoom = camera.zoomAt(1.5, anchorX, anchorY);
+    expect(zoom.zoom, 1.5);
+    expect((anchorX - camera.panX) * 1.5, closeTo(anchorX - zoom.panX, 1e-8));
+    expect((anchorY - camera.panY) * 1.5, closeTo(anchorY - zoom.panY, 1e-8));
+    final graph = DemoMemoryRepository().graph();
+    final point = graph.nodes.first;
+    final centered = zoom.centerOn(point.position);
+    final projected = projectGraph(graph, centered, const Size(360, 300));
+    expect(
+      projected.firstWhere((v) => v.id == point.id).center.dx,
+      closeTo(180, 1e-8),
+    );
+    expect(
+      projected.firstWhere((v) => v.id == point.id).center.dy,
+      closeTo(150, 1e-8),
+    );
+    expect(centered.yaw, zoom.yaw);
+    expect(centered.pitch, zoom.pitch);
+    expect(centered.zoom, zoom.zoom);
+    final unpanned = projectGraph(graph, camera, const Size(360, 300));
+    final shifted = projectGraph(
+      graph,
+      camera.panBy(.25, .2),
+      const Size(360, 300),
+    );
+    for (final node in unpanned) {
+      final other = shifted.firstWhere((v) => v.id == node.id);
+      expect(other.center.dx - node.center.dx, closeTo(30, 1e-8));
+      expect(other.center.dy - node.center.dy, closeTo(24, 1e-8));
+      expect(other.depth, node.depth);
+    }
+    final bloc = MemoryBloc(DemoMemoryRepository());
+    addTearDown(bloc.close);
+    await send(bloc, MemoryCameraChanged(centered));
+    expect(bloc.state.camera, centered);
+    await send(bloc, const MemoryCameraChanged(GraphCamera(panX: double.nan)));
+    expect(bloc.state.failed, isTrue);
+    expect(bloc.state.camera, centered);
+  });
 }

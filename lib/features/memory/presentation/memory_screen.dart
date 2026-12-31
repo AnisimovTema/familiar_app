@@ -1,3 +1,5 @@
+import 'package:familiar/shared/presentation/familiar_icon.dart';
+import '../../../shared/presentation/familiar_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../shared/presentation/glass_feature_page.dart';
@@ -33,10 +35,10 @@ class _MemoryDevelopmentScreenState extends State<MemoryDevelopmentScreen> {
     builder: (context, state) => GlassFeaturePage(
       title: memoryHeading(context),
       controller: _scroll,
-      trailing: IconButton(
+      trailing: FamiliarIconButton(
         key: const Key('memoryTop'),
         tooltip: memoryText(context, 'Back to top', 'Наверх'),
-        icon: const Icon(Icons.vertical_align_top),
+        icon: const FamiliarIcon(FamiliarGlyph.verticalAlignTop),
         onPressed: () {
           if (_scroll.hasClients) _scroll.jumpTo(0);
         },
@@ -46,12 +48,12 @@ class _MemoryDevelopmentScreenState extends State<MemoryDevelopmentScreen> {
         const SizedBox(height: 8),
         GlassPanel(
           padding: const EdgeInsets.symmetric(vertical: 4),
-          child: ListTile(
+          child: FamiliarTile(
             key: const Key('memoryGraphTile'),
-            leading: const Icon(Icons.hub_outlined),
+            leading: const FamiliarIcon(FamiliarGlyph.hubOutlined),
             title: Text(graphHeading(context)),
             subtitle: Text(memoryCounts(context, state.summary)),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
             onTap: () => openKnowledgeGraph(context),
           ),
         ),
@@ -80,15 +82,17 @@ class _MemoryDevelopmentScreenState extends State<MemoryDevelopmentScreen> {
                   ],
                 ),
               ),
-              IconButton(
+              FamiliarIconButton(
                 key: const Key('memoryListToggle'),
                 tooltip: state.expanded
                     ? memoryText(context, 'Collapse memory', 'Свернуть память')
                     : memoryText(context, 'Expand memory', 'Раскрыть память'),
                 onPressed: () =>
                     context.read<MemoryBloc>().add(const MemoryListToggled()),
-                icon: Icon(
-                  state.expanded ? Icons.expand_less : Icons.expand_more,
+                icon: FamiliarIcon(
+                  state.expanded
+                      ? FamiliarGlyph.expandLess
+                      : FamiliarGlyph.expandMore,
                 ),
               ),
             ],
@@ -100,17 +104,17 @@ class _MemoryDevelopmentScreenState extends State<MemoryDevelopmentScreen> {
           for (final record in state.items) ...[
             GlassPanel(
               padding: const EdgeInsets.all(12),
-              child: InkWell(
+              child: FamiliarTap(
                 key: Key('memoryRecord:${record.id}'),
                 borderRadius: BorderRadius.circular(12),
                 onTap: () => openMemoryDetail(context, record.id),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
+                    FamiliarIcon(
                       record.origin == MemoryOrigin.active
-                          ? Icons.bookmark_outline
-                          : Icons.lightbulb_outline,
+                          ? FamiliarGlyph.bookmarkOutline
+                          : FamiliarGlyph.lightbulbOutline,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -126,7 +130,7 @@ class _MemoryDevelopmentScreenState extends State<MemoryDevelopmentScreen> {
                         ],
                       ),
                     ),
-                    const Icon(Icons.chevron_right),
+                    const FamiliarIcon(FamiliarGlyph.chevronRight),
                   ],
                 ),
               ),
@@ -134,7 +138,7 @@ class _MemoryDevelopmentScreenState extends State<MemoryDevelopmentScreen> {
             const SizedBox(height: 8),
           ],
           if (state.next != null || !state.started)
-            OutlinedButton(
+            FamiliarOutlinedButton(
               key: const Key('memoryMore'),
               onPressed: () =>
                   context.read<MemoryBloc>().add(const MemoryMoreRequested()),

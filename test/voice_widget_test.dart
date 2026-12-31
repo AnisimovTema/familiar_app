@@ -1,3 +1,4 @@
+import 'package:familiar/shared/presentation/familiar_controls.dart';
 import 'package:familiar/app/app.dart';
 import 'package:familiar/features/chat/data/demo_chat_repository.dart';
 import 'package:flutter/gestures.dart';
@@ -221,7 +222,7 @@ void main() {
       await tester.pump();
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
-      expect(status(tester), 'Голосовая демоверсия');
+      expect(status(tester), 'Демо-голос');
       expect(key('voiceFixtureText'), findsNothing);
       expect(tester.takeException(), isNull);
       semantics.dispose();
@@ -232,10 +233,11 @@ void main() {
     (tester) async {
       size(tester, const Size(320, 640));
       await enter(tester);
+      await tap(tester, 'chatDemoTools');
       await tester.tap(key('demoProposal'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
-      final approve = find.widgetWithText(FilledButton, 'Approve');
+      final approve = find.widgetWithText(FamiliarFilledButton, 'Approve');
       await tester.ensureVisible(approve);
       await tester.pumpAndSettle();
       await tester.tap(approve);

@@ -124,11 +124,20 @@ class MemoryGraph {
   int get groups => nodes.map((node) => node.group).toSet().length;
 }
 
-/// Bounded rotation/zoom; no animation, no automatic motion.
+/// Bounded rotation/zoom and screen-plane translation. Pan is in normalized
+/// projection units (relative to a canvas's shortest side), not knowledge
+/// coordinates or semantic distance. No animation or automatic motion.
 class GraphCamera {
-  const GraphCamera({this.yaw = 0, this.pitch = 0, this.zoom = 1});
-  final double yaw, pitch, zoom;
-  static const minZoom = .65, maxZoom = 2.5;
+  const GraphCamera({
+    this.yaw = 0,
+    this.pitch = 0,
+    this.zoom = 1,
+    this.panX = 0,
+    this.panY = 0,
+  });
+  final double yaw, pitch, zoom, panX, panY;
+  static const minZoom = .65, maxZoom = 2.5, maxPan = 5.5;
+  double get panLimit => (zoom * 2.2).clamp(0.0, maxPan).toDouble();
   GraphCamera rotate(double yawDelta, double pitchDelta) {
     if (!yawDelta.isFinite || !pitchDelta.isFinite) return this;
     return GraphCamera(
@@ -139,16 +148,61 @@ class GraphCamera {
               .clamp(-math.pi / 2, math.pi / 2)
               .toDouble(),
       zoom: zoom,
+      panX: panX,
+      panY: panY,
     );
   }
 
-  GraphCamera withZoom(double value) => !value.isFinite
-      ? this
-      : GraphCamera(
-          yaw: yaw,
-          pitch: pitch,
-          zoom: value.clamp(minZoom, maxZoom).toDouble(),
-        );
+  GraphCamera withZoom(double value) {
+    if (!value.isFinite) return this;
+    final next = GraphCamera(
+      yaw: yaw,
+      pitch: pitch,
+      zoom: value.clamp(minZoom, maxZoom).toDouble(),
+    );
+    return next.withPan(panX, panY);
+  }
+
+  GraphCamera withPan(double x, double y) {
+    if (!x.isFinite || !y.isFinite) return this;
+    return GraphCamera(
+      yaw: yaw,
+      pitch: pitch,
+      zoom: zoom,
+      panX: x.clamp(-panLimit, panLimit).toDouble(),
+      panY: y.clamp(-panLimit, panLimit).toDouble(),
+    );
+  }
+
+  GraphCamera panBy(double dx, double dy) {
+    if (!dx.isFinite || !dy.isFinite) return this;
+    return withPan(
+      panX + dx.clamp(-maxPan, maxPan),
+      panY + dy.clamp(-maxPan, maxPan),
+    );
+  }
+
+  /// Keep the point under the pinch/wheel anchor stable, except at bounds.
+  GraphCamera zoomAt(double value, double anchorX, double anchorY) {
+    if (!value.isFinite ||
+        !anchorX.isFinite ||
+        !anchorY.isFinite ||
+        !zoom.isFinite ||
+        zoom <= 0) {
+      return this;
+    }
+    final next = withZoom(value), ratio = next.zoom / zoom;
+    return next.withPan(
+      anchorX - (anchorX - panX) * ratio,
+      anchorY - (anchorY - panY) * ratio,
+    );
+  }
+
+  GraphCamera centerOn(MemoryPoint3 point) {
+    final p = project(point);
+    return withPan(-p.x, -p.y);
+  }
+
   MemoryPoint3 project(MemoryPoint3 p) {
     final x = p.x * math.cos(yaw) + p.z * math.sin(yaw);
     final z = -p.x * math.sin(yaw) + p.z * math.cos(yaw);
@@ -157,6 +211,17 @@ class GraphCamera {
     final perspective = 1 / (1 + depth * .18);
     return MemoryPoint3(x * perspective * zoom, y * perspective * zoom, depth);
   }
+
+  @override
+  bool operator ==(Object other) =>
+      other is GraphCamera &&
+      yaw == other.yaw &&
+      pitch == other.pitch &&
+      zoom == other.zoom &&
+      panX == other.panX &&
+      panY == other.panY;
+  @override
+  int get hashCode => Object.hash(yaw, pitch, zoom, panX, panY);
 }
 
 class MemoryCorrection {
