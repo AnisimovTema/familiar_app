@@ -86,6 +86,18 @@ class ProfileScreen extends StatelessWidget {
                                     context,
                                   ),
                                 ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  orgText(
+                                    context,
+                                    'Real connection, including iPhone, is not configured. Device pairing is still in development.',
+                                    'Реальное подключение, в том числе с iPhone, не настроено. Привязка устройства ещё в разработке.',
+                                  ),
+                                  key: const Key('profileRealConnectionStatus'),
+                                  style: FamiliarEditorialType.secondary(
+                                    context,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
