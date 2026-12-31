@@ -1,4 +1,3 @@
-import 'package:familiar/shared/presentation/familiar_icon.dart';
 import 'package:familiar/shared/presentation/familiar_controls.dart';
 import 'package:familiar/app/app.dart';
 import 'package:familiar/features/chat/data/demo_chat_repository.dart';
@@ -112,21 +111,30 @@ void main() {
       final editedRow = find.widgetWithText(FamiliarTile, 'Edited title');
       final delete = find.descendant(
         of: editedRow,
-        matching: find.byWidgetPredicate(
-          (widget) =>
-              widget is FamiliarIcon &&
-              widget.glyph == FamiliarGlyph.deleteOutline,
-        ),
+        matching: find.byIcon(Icons.archive_outlined),
       );
       await tester.tap(delete);
       await tester.pumpAndSettle();
-      await tap(tester, 'noteDeleteCancel');
+      await tap(tester, 'noteArchiveCancel');
       expect(find.widgetWithText(FamiliarTile, 'Edited title'), findsOneWidget);
       await tester.tap(delete);
       await tester.pumpAndSettle();
-      await tap(tester, 'noteDeleteConfirm');
+      await tap(tester, 'noteArchiveConfirm');
       expect(find.text('No notes'), findsOneWidget);
       expect(find.widgetWithText(FamiliarTile, 'Edited title'), findsNothing);
+      await tap(tester, 'notesArchive');
+      expect(find.widgetWithText(FamiliarTile, 'Edited title'), findsOneWidget);
+      final restore = find.descendant(
+        of: find.widgetWithText(FamiliarTile, 'Edited title'),
+        matching: find.byIcon(Icons.unarchive_outlined),
+      );
+      await tester.ensureVisible(restore);
+      await tester.tap(restore);
+      await tester.pumpAndSettle();
+      await tap(tester, 'noteArchiveConfirm');
+      expect(find.text('No notes'), findsOneWidget);
+      await tap(tester, 'notesActive');
+      expect(find.widgetWithText(FamiliarTile, 'Edited title'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
