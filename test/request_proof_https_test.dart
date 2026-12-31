@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:familiar/features/mobile_pairing/data/pairing_proof.dart';
+import 'package:familiar/features/mobile_pairing/data/native_request_key_lease_bridge.dart';
 import 'package:familiar/features/mobile_pairing/data/request_proof_codec.dart';
 import 'package:familiar/features/mobile_pairing/data/request_key_lease_codec.dart';
 import 'package:familiar/features/mobile_pairing/data/request_proof_https_fixture.dart';
@@ -267,7 +268,7 @@ class _Harness {
     readChatIds: grantOverride ?? readIds,
   );
   RequestProofHttpsFixture client(
-    _RequestSigner signer, {
+    RequestProofLabSigner signer, {
     String? leafOverride,
     String? coreOverride,
     Set<int>? grantOverride,
@@ -391,28 +392,11 @@ class _Harness {
 
 class _RealHttpOverrides extends HttpOverrides {}
 
-/// Test-only method channel. There is deliberately no production native
-/// handler for request-key signing. This exercises the mocked platform
-/// boundary and the actual Dart proof client over real pinned TLS.
-class _ChannelRequestSigner extends _RequestSigner {
-  _ChannelRequestSigner(super.key);
-  static const channel = MethodChannel(
-    'tech.restoreinternet.familiar/test_request_key_v1',
-  );
-  @override
-  Future<Uint8List> publicKeySpkiDer() async {
-    return (await channel.invokeMethod<Uint8List>('publicKey'))!;
-  }
-
-  @override
-  Future<Uint8List> signRequestP256Sha256Der(Uint8List exactPayload) async {
-    signatures++;
-    return (await channel.invokeMethod<Uint8List>(
-      'signRequest',
-      exactPayload,
-    ))!;
-  }
-}
+// The channel has no shipping native implementation. Only test software
+// keys and the already-committed synthetic lease are available here.
+const _nativeRequestChannel = MethodChannel(
+  'tech.restoreinternet.familiar/request_key_lease_v1',
+);
 
 class _ApprovedFixturePort implements DelegatedReadLabPort {
   _ApprovedFixturePort(this.harness, this.signer)
@@ -423,7 +407,7 @@ class _ApprovedFixturePort implements DelegatedReadLabPort {
         nowUnix: DateTime.now().millisecondsSinceEpoch ~/ 1000,
       );
   final _Harness harness;
-  final _RequestSigner signer;
+  final NativeRequestKeyLeaseBridge signer;
   final DelegatedReadReview _review;
   bool closed = false;
   int opens = 0;
@@ -437,11 +421,19 @@ class _ApprovedFixturePort implements DelegatedReadLabPort {
       throw const PairingFailure(PairingFailureKind.forbidden);
     }
     opens++;
+    await signer.bindApprovedLease(
+      plan: harness.leasePlan!,
+      enrollmentFingerprint: harness.enrollmentKey!.fingerprint,
+    );
+    if (closed) throw const PairingFailure(PairingFailureKind.disposed);
     return harness.client(signer);
   }
 
   @override
-  void invalidate() => closed = true;
+  void invalidate() {
+    closed = true;
+    signer.close();
+  }
 }
 
 void main() {
@@ -790,20 +782,52 @@ void main() {
         final ready = await tester.runAsync(() async {
           h = await _Harness.start(delegated: true);
           fixtureStarted = true;
-          final signer = _ChannelRequestSigner(h.key);
-          messenger.setMockMethodCallHandler(_ChannelRequestSigner.channel, (
+          final binding = h.binding();
+          String? operation;
+          bool invalidated = false;
+          final signer = NativeRequestKeyLeaseBridge(
+            currentBinding: () => binding,
+            approve: (plan) async => identical(plan, h.leasePlan),
+          );
+          messenger.setMockMethodCallHandler(_nativeRequestChannel, (
             call,
           ) async {
-            if (call.method == 'publicKey') return h.key.publicKeySpkiDer();
-            if (call.method == 'signRequest') {
-              final bytes = call.arguments as Uint8List;
+            final args = call.arguments as Map;
+            if (call.method == 'bindApprovedLease') {
+              expect(args['lease_payload'], h.leasePlan!.signingPayload);
               expect(
-                ascii
-                    .decode(bytes)
-                    .startsWith('Assistessa/Familiar/RequestProof/v1\u0000'),
+                args['possession_payload'],
+                h.leasePlan!.possessionPayload,
+              );
+              expect(args['plan_sha256'], h.leasePlan!.digest);
+              expect(operation, isNull);
+              operation = args['operation_id'] as String;
+              return {
+                'operation_id': operation,
+                'plan_sha256': h.leasePlan!.digest,
+                'expires_at': h.leasePlan!.expiresAt,
+                'public_spki_der': await h.key.publicKeySpkiDer(),
+              };
+            }
+            expect(args['operation_id'], operation);
+            if (call.method == 'invalidate') {
+              invalidated = true;
+              return {'operation_id': operation, 'invalidated': true};
+            }
+            if (call.method == 'signRequest') {
+              expect(invalidated, false);
+              final bytes = args['request_payload'] as Uint8List;
+              final payload = ascii.decode(bytes);
+              expect(
+                payload.startsWith('Assistessa/Familiar/RequestProof/v1\u0000'),
                 isTrue,
               );
-              return h.key.signP256Sha256Der(bytes);
+              final fields = jsonDecode(payload.split('\u0000').last) as Map;
+              return {
+                'operation_id': operation,
+                'nonce': fields['nonce'],
+                'signature_der': await h.key.signP256Sha256Der(bytes),
+              };
             }
             throw PlatformException(code: 'invalid');
           });
@@ -861,11 +885,12 @@ void main() {
           findsOneWidget,
         );
         expect(port.closed, true);
+        expect(await tester.runAsync(() => port.signer.cleanupConfirmed), true);
         expect(tester.takeException(), isNull);
       } finally {
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpAndSettle();
-        messenger.setMockMethodCallHandler(_ChannelRequestSigner.channel, null);
+        messenger.setMockMethodCallHandler(_nativeRequestChannel, null);
         if (fixtureStarted) {
           await tester.runAsync(() async {
             await h.close();
