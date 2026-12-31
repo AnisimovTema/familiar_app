@@ -7,8 +7,8 @@ import '../../../shared/presentation/familiar_icon.dart';
 import '../../../shared/presentation/glass_feature_page.dart';
 import '../../../shared/presentation/glass_panel.dart';
 import '../../chat/domain/chat_repository.dart';
-import '../../mobile_scoped/domain/mobile_scoped_conversation_repository.dart';
 import 'paired_chat_lab_bloc.dart';
+import 'paired_chat_lab_status_panel.dart';
 
 void openPairedChatLab(BuildContext context, PairedChatLabAccess access) {
   Navigator.of(context).push(
@@ -55,7 +55,12 @@ class _PairedChatLabScreenState extends State<PairedChatLabScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          if (state.revoked)
+          PairedChatLabStatusPanel(
+            state: state,
+            localSessionAvailable: bloc.access.available,
+          ),
+          const SizedBox(height: 12),
+          if (state.revoked || !bloc.access.available)
             Text(
               t(
                 'Disconnected. A new approved lab session is required.',
@@ -64,21 +69,6 @@ class _PairedChatLabScreenState extends State<PairedChatLabScreen> {
               key: const Key('pairedLabRevoked'),
             )
           else ...[
-            if (state.busy)
-              Text(t('Waiting for fixture…', 'Ожидание контура…')),
-            if (state.failure != null)
-              Text(
-                state.canPoll
-                    ? t(
-                        'Outcome unknown; check the same turn, do not resend.',
-                        'Исход неизвестен; проверьте тот же запрос, не отправляйте заново.',
-                      )
-                    : t(
-                        'Request unavailable · ${state.failure!.name}',
-                        'Запрос недоступен · ${state.failure!.name}',
-                      ),
-                key: const Key('pairedLabError'),
-              ),
             if (state.chats.isEmpty && !state.busy)
               Text(t('No granted chats.', 'Нет доступных чатов.')),
             for (final chat in state.chats)
@@ -98,12 +88,6 @@ class _PairedChatLabScreenState extends State<PairedChatLabScreen> {
               Text(
                 state.selected!.title,
                 style: Theme.of(context).textTheme.titleLarge,
-              ),
-              Text(
-                state.canSend
-                    ? t('Synthetic text only', 'Только тестовый текст')
-                    : t('Read only', 'Только чтение'),
-                key: const Key('pairedLabCapability'),
               ),
               for (final row in state.history)
                 Padding(
@@ -154,8 +138,6 @@ class _PairedChatLabScreenState extends State<PairedChatLabScreen> {
                           state.snapshot!.reply!,
                           key: const Key('pairedLabReply'),
                         ),
-                      if (state.snapshot?.state == MobileTextTurnState.failed)
-                        Text(t('Fixture failed', 'Контур вернул ошибку')),
                       if (state.canPoll)
                         FamiliarOutlinedButton(
                           key: const Key('pairedLabPoll'),

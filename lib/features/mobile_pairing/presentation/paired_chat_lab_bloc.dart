@@ -27,6 +27,20 @@ class PairedChatLabAccess {
         active.actorId == bound.actorId;
   }
 
+  /// A verified fixture session must be the same immutable binding already
+  /// reviewed for this route. This is diagnostic evidence, not a new grant.
+  bool matchesVerifiedSession(PairedMobileSession verified) {
+    final bound = _bound;
+    return available &&
+        bound != null &&
+        verified.deviceId == bound.deviceId &&
+        verified.sessionId == bound.sessionId &&
+        verified.generation == bound.generation &&
+        verified.actorId == bound.actorId &&
+        verified.scope == bound.scope &&
+        verified.expiresAt.isAtSameMomentAs(bound.expiresAt);
+  }
+
   void observeAppSession(String? id) {
     if (_closed) return;
     if (_identity == null && id != null && id.isNotEmpty) {
@@ -60,12 +74,17 @@ class PairedChatLabState {
     this.snapshot,
     this.failure,
     this.canPoll = false,
+    this.sessionVerified = false,
+    this.capabilityVerified = false,
   });
   final List<MobileChat> chats;
   final MobileChat? selected;
   final List<MobileMessage> history;
   final int? nextBefore;
   final bool canSend, busy, revoked, canPoll;
+
+  /// Last exact fixture observations, never authorization or delivery proof.
+  final bool sessionVerified, capabilityVerified;
   final MobileTextTurnIntent? intent;
   final MobileTextTurnSnapshot? snapshot;
   final PairingFailureKind? failure;
@@ -104,11 +123,20 @@ class PairedChatLabBloc extends Cubit<PairedChatLabState> {
     final epoch = ++_epoch;
     emit(const PairedChatLabState(busy: true));
     try {
-      await _repository.verifySession();
+      final verified = await _repository.verifySession();
       if (!_current(epoch)) return;
+      if (!access.matchesVerifiedSession(verified)) {
+        _invalidate();
+        return;
+      }
       final rows = await _repository.listChats();
       if (_current(epoch)) {
-        emit(PairedChatLabState(chats: List.unmodifiable(rows)));
+        emit(
+          PairedChatLabState(
+            chats: List.unmodifiable(rows),
+            sessionVerified: true,
+          ),
+        );
       }
     } on PairingFailure catch (e) {
       if (_current(epoch)) emit(PairedChatLabState(failure: e.kind));
@@ -122,7 +150,15 @@ class PairedChatLabBloc extends Cubit<PairedChatLabState> {
       return;
     }
     final epoch = ++_epoch, chats = state.chats;
-    emit(PairedChatLabState(chats: chats, selected: chat, busy: true));
+    final sessionVerified = state.sessionVerified;
+    emit(
+      PairedChatLabState(
+        chats: chats,
+        selected: chat,
+        busy: true,
+        sessionVerified: sessionVerified,
+      ),
+    );
     try {
       final page = await _repository.loadMessages(chatId: chat.id);
       if (!_current(epoch)) return;
@@ -130,6 +166,7 @@ class PairedChatLabBloc extends Cubit<PairedChatLabState> {
       if (!_current(epoch)) return;
       if (page.chatId != chat.id ||
           cap.chatId != chat.id ||
+          !cap.mock ||
           page.items.any((r) => r.chatId != chat.id)) {
         _invalidate();
         return;
@@ -140,13 +177,22 @@ class PairedChatLabBloc extends Cubit<PairedChatLabState> {
           selected: chat,
           history: page.items,
           nextBefore: page.nextBefore,
+          sessionVerified: sessionVerified,
+          capabilityVerified: true,
           canSend:
               _repository.textFixtureEnabled && cap.canConverse && cap.mock,
         ),
       );
     } on PairingFailure catch (e) {
       if (_current(epoch)) {
-        emit(PairedChatLabState(chats: chats, selected: chat, failure: e.kind));
+        emit(
+          PairedChatLabState(
+            chats: chats,
+            selected: chat,
+            failure: e.kind,
+            sessionVerified: sessionVerified,
+          ),
+        );
       }
     }
   }
@@ -176,6 +222,8 @@ class PairedChatLabBloc extends Cubit<PairedChatLabState> {
           history: List.unmodifiable([...page.items, ...old.history]),
           nextBefore: page.nextBefore,
           canSend: old.canSend,
+          sessionVerified: old.sessionVerified,
+          capabilityVerified: old.capabilityVerified,
           intent: old.intent,
           snapshot: old.snapshot,
           canPoll: old.canPoll,
@@ -218,6 +266,8 @@ class PairedChatLabBloc extends Cubit<PairedChatLabState> {
         history: old.history,
         nextBefore: old.nextBefore,
         canSend: old.canSend,
+        sessionVerified: old.sessionVerified,
+        capabilityVerified: old.capabilityVerified,
         busy: true,
         intent: intent,
       ),
@@ -239,6 +289,8 @@ class PairedChatLabBloc extends Cubit<PairedChatLabState> {
           history: old.history,
           nextBefore: old.nextBefore,
           canSend: old.canSend,
+          sessionVerified: old.sessionVerified,
+          capabilityVerified: old.capabilityVerified,
           intent: intent,
           snapshot: snapshot,
           canPoll: !snapshot.terminal,
@@ -258,6 +310,8 @@ class PairedChatLabBloc extends Cubit<PairedChatLabState> {
           history: old.history,
           nextBefore: old.nextBefore,
           canSend: old.canSend,
+          sessionVerified: old.sessionVerified,
+          capabilityVerified: old.capabilityVerified,
           intent: intent,
           canPoll: uncertain,
           failure: e.kind,
@@ -276,6 +330,8 @@ class PairedChatLabBloc extends Cubit<PairedChatLabState> {
     history: old.history,
     nextBefore: old.nextBefore,
     canSend: old.canSend,
+    sessionVerified: old.sessionVerified,
+    capabilityVerified: old.capabilityVerified,
     busy: busy,
     intent: old.intent,
     snapshot: old.snapshot,

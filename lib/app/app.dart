@@ -39,7 +39,7 @@ class FamiliarApp extends StatelessWidget {
   /// Only injected synthetic previews; no production connection is supported.
   final RuntimeModeRepository? runtimeModePreviewRepository;
 
-  ThemeData _theme(Brightness brightness) {
+  static ThemeData themeFor(Brightness brightness) {
     final dark = brightness == Brightness.dark;
     final palette = FamiliarEditorialTheme.forBrightness(brightness);
     final scheme =
@@ -170,8 +170,8 @@ class FamiliarApp extends StatelessWidget {
     return MaterialApp(
       title: 'Familiar',
       debugShowCheckedModeBanner: false,
-      theme: _theme(Brightness.light),
-      darkTheme: _theme(Brightness.dark),
+      theme: themeFor(Brightness.light),
+      darkTheme: themeFor(Brightness.dark),
       themeMode: ThemeMode.system,
       supportedLocales: const [Locale('ru'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

@@ -8,6 +8,9 @@ import 'package:familiar/features/mobile_pairing/data/pairing_proof.dart';
 import 'package:familiar/features/mobile_pairing/domain/mobile_pairing.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:familiar/features/mobile_pairing/data/pairing_handoff.dart';
+import 'package:familiar/features/mobile_pairing/data/native_device_key_signer.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:familiar/app/app.dart';
 import 'package:familiar/features/chat/data/demo_chat_repository.dart';
@@ -51,12 +54,13 @@ class _Harness {
   static Future<_Harness> start({
     bool textMock = true,
     String certificate = 'valid',
+    FixtureP256Signer? fixtureSigner,
   }) async {
     final source = await File(script!).readAsBytes();
     if (sha256.convert(source).toString() != harnessSha!.toLowerCase()) {
       throw StateError('Isolated fixture source hash mismatch');
     }
-    final signer = FixtureP256Signer();
+    final signer = fixtureSigner ?? FixtureP256Signer();
     final process = await Process.start(python!, [
       '-B',
       script!,
@@ -150,6 +154,19 @@ class _Harness {
   List<int> get readIds => _field<List>('read_chat_ids').cast<int>();
   List<int> get converseIds => _field<List>('converse_chat_ids').cast<int>();
   int get foreignId => _field<int>('foreign_chat_id');
+
+  // Separate trusted private fixture pipe fields, not parsed from an enrollment object.
+  PairingHandoffTrustAnchor approvedTrust() => PairingHandoffTrustAnchor(
+    origin: origin,
+    caPem: caPem,
+    caSha256: sha256.convert(caPem).toString(),
+    coreBindingDigest: _field<String>('core_binding_digest'),
+    deviceId: _field<String>('device_id'),
+    generation: _field<int>('generation'),
+    fingerprint: signer.fingerprint,
+    readChatIds: readIds,
+    converseChatIds: converseIds,
+  );
 
   PairingEnrollment enrollment({List<int>? trustOverride}) => PairingEnrollment(
     approvedOrigin: origin,
@@ -264,32 +281,92 @@ class _RealHttpOverrides extends HttpOverrides {}
 
 void main() {
   testWidgets(
-    'actual isolated HTTPS through Familiar profile and chat text controls',
+    'actual isolated owner handoff via mock native bridge, HTTPS and Familiar text controls',
     (tester) async {
       size(tester, const Size(390, 844));
       late _Harness fixture;
       late MobilePairingFixtureClient client;
-      var fixtureStarted = false, clientCreated = false;
+      PairingHandoffConnection? connection;
+      var fixtureStarted = false;
+      final fixtureSigner = FixtureP256Signer();
+      final operations = <NativeKeyOperation>[];
+      String? createdAlias;
+      const keyChannel = MethodChannel(
+        'tech.restoreinternet.familiar/pairing_key_v1',
+      );
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      // Explicit fake OS channel, not physical hardware. The real Dart bridge
+      // validates the exact alias/fingerprint/DER and signs only via this seam.
+      messenger.setMockMethodCallHandler(keyChannel, (call) async {
+        final args = call.arguments as Map;
+        final der = await fixtureSigner.publicKeySpkiDer();
+        if (call.method == 'create') {
+          expect(args.keys, unorderedEquals(['alias']));
+          createdAlias = args['alias'] as String;
+          return {'alias': createdAlias, 'public_spki_der': der};
+        }
+        expect(args['alias'], createdAlias);
+        expect(args['expected_fingerprint'], fixtureSigner.fingerprint);
+        if (call.method == 'publicKey') {
+          return {'alias': createdAlias, 'public_spki_der': der};
+        }
+        if (call.method == 'sign') {
+          return {
+            'alias': createdAlias,
+            'public_spki_der': der,
+            'signature_der': await fixtureSigner.signP256Sha256Der(
+              args['payload'] as Uint8List,
+            ),
+          };
+        }
+        throw PlatformException(code: 'invalid');
+      });
+      final bridge = NativePairingKeyBridge(
+        channel: keyChannel,
+        authorize: (request) async {
+          operations.add(request.operation);
+          return true;
+        },
+      );
+      final coordinator = PairingHandoffCoordinator(
+        keyProvider: NativePairingFreshKeyProvider(bridge: bridge),
+        approveFreshKey: () async => true,
+        trustSource: (_) async => fixture.approvedTrust(),
+        approveExchange: (review) async {
+          expect(review.identity.alias, createdAlias);
+          expect(review.identity.fingerprint, fixtureSigner.fingerprint);
+          expect(review.readChatIds, fixture.readIds);
+          expect(review.converseChatIds, fixture.converseIds);
+          return true;
+        },
+        transportFactory: (anchor) async => HttpOverrides.runWithHttpOverrides(
+          () => PairingHandoffTransport.trustedLoopback(
+            anchor,
+            bearerStore: FixtureBearerVault(),
+            enableMockTextFixture: true,
+          ),
+          _RealHttpOverrides(),
+        ),
+      );
       try {
         final started = await tester.runAsync(() async {
-          fixture = await _Harness.start();
+          final draft = await coordinator.prepare();
+          fixture = await _Harness.start(fixtureSigner: fixtureSigner);
           fixtureStarted = true;
-          client = HttpOverrides.runWithHttpOverrides(
-            () => MobilePairingFixtureClient.trustedLoopback(
-              origin: fixture.origin,
-              trustedCaPem: fixture.caPem,
-              approvedCaSha256: sha256.convert(fixture.caPem).toString(),
-              bearerStore: FixtureBearerVault(),
-              requestTimeout: const Duration(seconds: 8),
-              enableMockTextFixture: true,
-            ),
-            _RealHttpOverrides(),
-          );
-          clientCreated = true;
-          await client.exchange(fixture.enrollment(), signer: fixture.signer);
+          connection = await coordinator.exchange(draft, fixture.enrollment());
+          client =
+              connection!.transport.repository as MobilePairingFixtureClient;
           return true;
         });
         expect(started, true);
+        expect(coordinator.stage, PairingHandoffStage.completed);
+        expect(operations, [
+          NativeKeyOperation.create,
+          NativeKeyOperation.publicKey,
+          NativeKeyOperation.sign,
+        ]);
+        expect(fixtureSigner.signatures, 1);
         await tester.pumpWidget(
           RepositoryProvider.value(
             value: PairedChatLabAccess(client),
@@ -339,11 +416,16 @@ void main() {
         await tester.pumpAndSettle();
         await tester.runAsync(() async {
           try {
-            if (clientCreated) await client.dispose();
+            if (connection != null) {
+              await connection!.close();
+            } else {
+              await coordinator.cancel();
+            }
           } finally {
             if (fixtureStarted) await fixture.close();
           }
         });
+        messenger.setMockMethodCallHandler(keyChannel, null);
       }
     },
     skip: !enabled,

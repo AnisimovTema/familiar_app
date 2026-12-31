@@ -24,3 +24,6 @@ google-services.json
 *.db
 *.log
 *.dpapi
+# Explicit environment files containing local endpoint choices.
+config/preprod.env
+config/prod.env

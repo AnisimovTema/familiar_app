@@ -24,6 +24,8 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Connect Familiar to the Assistessa server you configure on your local network.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Authorize Familiar device pairing keys with Face ID.</string>
 	<key>LSRequiresIPhoneOS</key>
