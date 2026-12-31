@@ -9,6 +9,8 @@ import '../../../shared/presentation/glass_feature_page.dart';
 import '../../auth/presentation/auth_bloc.dart';
 import '../data/demo_plugin_catalog_repository.dart';
 import '../domain/plugin_catalog.dart';
+import '../domain/plugin_revision_diff.dart';
+import 'plugin_revision_diff_screen.dart';
 import 'plugin_catalog_bloc.dart';
 
 String pluginText(BuildContext context, String en, String ru) =>
@@ -139,7 +141,26 @@ class PluginCatalogScreen extends StatelessWidget {
                               bloc.repository,
                               state.items[i],
                             )..add(const PluginDetailRequested()),
-                            child: PluginDetailScreen(expected: state.items[i]),
+                            child: PluginDetailScreen(
+                              expected: state.items[i],
+                              previousVersions:
+                                  state.items
+                                      .where(
+                                        (candidate) =>
+                                            candidate.ref.pluginId ==
+                                                state.items[i].ref.pluginId &&
+                                            comparePluginVersions(
+                                                  candidate.ref,
+                                                  state.items[i].ref,
+                                                ) <
+                                                0,
+                                      )
+                                      .toList()
+                                    ..sort(
+                                      (a, b) =>
+                                          comparePluginVersions(b.ref, a.ref),
+                                    ),
+                            ),
                           ),
                         ),
                       ),
@@ -286,8 +307,13 @@ class _PluginFailure extends StatelessWidget {
 }
 
 class PluginDetailScreen extends StatelessWidget {
-  const PluginDetailScreen({required this.expected, super.key});
+  const PluginDetailScreen({
+    required this.expected,
+    this.previousVersions = const [],
+    super.key,
+  });
   final PluginSummary expected;
+  final List<PluginSummary> previousVersions;
   @override
   Widget build(
     BuildContext context,
@@ -309,6 +335,70 @@ class PluginDetailScreen extends StatelessWidget {
             ),
           if (detail != null) ...[
             _PluginIdentity(detail: detail),
+            if (previousVersions.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              FamiliarTextButton(
+                key: const Key('pluginCompareOpen'),
+                onPressed: () {
+                  final repository = context
+                      .read<PluginDetailBloc>()
+                      .repository;
+                  if (repository is! DemoPluginCatalogRepository) return;
+                  void open(PluginSummary previous, BuildContext c) =>
+                      _pushProtected(
+                        c,
+                        PluginRevisionDiffScreen(
+                          repository: repository,
+                          before: previous,
+                          after: expected,
+                        ),
+                      );
+                  if (previousVersions.length == 1) {
+                    open(previousVersions.single, context);
+                  } else {
+                    _pushProtected(
+                      context,
+                      GlassFeaturePage(
+                        title: pluginText(
+                          context,
+                          'Choose earlier version',
+                          'Выберите предыдущую версию',
+                        ),
+                        editorialHeader: true,
+                        maxContentWidth: 640,
+                        children: [
+                          Text(
+                            pluginText(
+                              context,
+                              'Compare with one of the loaded versions.',
+                              'Сравнение с одной из загруженных версий.',
+                            ),
+                          ),
+                          for (final previous in previousVersions)
+                            Builder(
+                              builder: (c) => FamiliarTile(
+                                key: Key('pluginCompare:${previous.ref.key}'),
+                                title: Text(previous.ref.label),
+                                subtitle: Text(previous.authorClaim),
+                                onTap: () => open(previous, c),
+                              ),
+                            ),
+                        ],
+                      ),
+                    );
+                  }
+                },
+                child: Text(
+                  previousVersions.length == 1
+                      ? '${pluginText(context, "Compare with", "Сравнить с")} ${previousVersions.single.ref.label}'
+                      : pluginText(
+                          context,
+                          'Compare with earlier version',
+                          'Сравнить с предыдущей версией',
+                        ),
+                ),
+              ),
+            ],
             const SizedBox(height: 24),
             FamiliarSectionHeading(
               pluginText(
