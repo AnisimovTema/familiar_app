@@ -4,6 +4,7 @@ import '../../../shared/presentation/familiar_progress.dart';
 import '../../../shared/presentation/familiar_controls.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../shared/presentation/familiar_editorial.dart';
@@ -13,8 +14,16 @@ import 'home_labels.dart';
 import 'home_quick_widgets.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({required this.onOpenChat, super.key});
+  const HomeScreen({
+    required this.onOpenChat,
+    this.onOpenOrganizer,
+    this.activeChatTitle,
+    this.activeProjectTitle,
+    super.key,
+  });
   final VoidCallback onOpenChat;
+  final VoidCallback? onOpenOrganizer;
+  final String? activeChatTitle, activeProjectTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +42,13 @@ class HomeScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      Text(
+                        MaterialLocalizations.of(context)
+                            .formatFullDate(state.anchor.toLocal()),
+                        key: const Key('homeLocalDate'),
+                        style: FamiliarEditorialType.meta(context),
+                      ),
+                      const SizedBox(height: 4),
                       Row(
                         children: [
                           Expanded(
@@ -67,15 +83,32 @@ class HomeScreen extends StatelessWidget {
                         state: state.groups[FeedGroup.attention]!,
                         onOpenChat: onOpenChat,
                       ),
-                      const SizedBox(height: 24),
+                      if (activeChatTitle != null ||
+                          onOpenOrganizer != null) ...[
+                        const SizedBox(height: 12),
+                        _DailyDestinations(
+                          chatTitle: activeChatTitle,
+                          projectTitle: activeProjectTitle,
+                          onOpenChat: onOpenChat,
+                          onOpenOrganizer: onOpenOrganizer,
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      _FeedGroupPanel(
+                        group: FeedGroup.today,
+                        state: state.groups[FeedGroup.today]!,
+                        onOpenChat: onOpenChat,
+                      ),
+                      const SizedBox(height: 20),
                       HomeQuickWidgets(
                         widgets: state.widgets,
                         onOpenChat: onOpenChat,
                       ),
                       const SizedBox(height: 24),
-                      for (final group in FeedGroup.values.where(
-                        (g) => g != FeedGroup.attention,
-                      )) ...[
+                      for (final group in [
+                        FeedGroup.yesterday,
+                        FeedGroup.recent,
+                      ]) ...[
                         _FeedGroupPanel(
                           group: group,
                           state: state.groups[group]!,
@@ -90,6 +123,127 @@ class HomeScreen extends StatelessWidget {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// The two real destinations are always separate from configurable previews.
+/// They open the same existing routes, never manufacture a task or send text.
+class _DailyDestinations extends StatelessWidget {
+  const _DailyDestinations({
+    required this.chatTitle,
+    required this.projectTitle,
+    required this.onOpenChat,
+    required this.onOpenOrganizer,
+  });
+  final String? chatTitle, projectTitle;
+  final VoidCallback onOpenChat;
+  final VoidCallback? onOpenOrganizer;
+
+  @override
+  Widget build(BuildContext context) {
+    final ru = Localizations.localeOf(context).languageCode == 'ru';
+    final palette = FamiliarEditorialTheme.of(context);
+    final actions = [
+      if (chatTitle != null)
+        _DailyDestination(
+          key: const Key('homeContinueChat'),
+          title: ru ? 'Продолжить' : 'Continue chat',
+          detail: projectTitle == null
+              ? chatTitle!
+              : '$projectTitle · $chatTitle',
+          icon: FamiliarGlyph.chatBubbleOutline,
+          fill: palette.selection,
+          onTap: onOpenChat,
+        ),
+      if (onOpenOrganizer != null)
+        _DailyDestination(
+          key: const Key('homeOpenOrganizer'),
+          title: ru ? 'Задачи и поручения' : 'Tasks & assignments',
+          icon: FamiliarGlyph.checklistRtl,
+          onTap: onOpenOrganizer!,
+        ),
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stacked =
+            constraints.maxWidth < 350 ||
+            MediaQuery.textScalerOf(context).scale(14) > 18;
+        return stacked
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var index = 0; index < actions.length; index++) ...[
+                    if (index > 0) const SizedBox(height: 8),
+                    actions[index],
+                  ],
+                ],
+              )
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  for (var index = 0; index < actions.length; index++) ...[
+                    if (index > 0) const SizedBox(width: 8),
+                    Expanded(child: actions[index]),
+                  ],
+                ],
+              );
+      },
+    );
+  }
+}
+
+class _DailyDestination extends StatelessWidget {
+  const _DailyDestination({
+    required this.title,
+    required this.icon,
+    required this.onTap,
+    this.detail,
+    this.fill = Colors.transparent,
+    super.key,
+  });
+  final String title;
+  final String? detail;
+  final FamiliarGlyph icon;
+  final VoidCallback onTap;
+  final Color fill;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = FamiliarEditorialTheme.of(context);
+    return FamiliarPressable(
+      fill: fill,
+      radius: 16,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      onPressed: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
+      child: Row(
+        children: [
+          FamiliarIcon(icon, size: 20, color: palette.accent),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(title, style: FamiliarEditorialType.item(context)),
+                if (detail != null) ...[
+                  const SizedBox(height: 2),
+                  Text(detail!, style: FamiliarEditorialType.meta(context)),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 4),
+          FamiliarIcon(
+            FamiliarGlyph.chevronRight,
+            size: 16,
+            color: palette.secondary,
+          ),
+        ],
       ),
     );
   }
@@ -179,6 +333,7 @@ class _FeedGroupPanel extends StatelessWidget {
                     key: Key('feedItem:${state.items[index].id}'),
                     item: state.items[index],
                     attention: requiredAttention,
+                    group: group,
                     onOpenChat: onOpenChat,
                   ),
                 ],
@@ -242,10 +397,12 @@ class _FeedRow extends StatelessWidget {
     required this.item,
     required this.onOpenChat,
     this.attention = false,
+    required this.group,
     super.key,
   });
   final FeedItem item;
   final bool attention;
+  final FeedGroup group;
   final VoidCallback onOpenChat;
 
   @override
@@ -299,7 +456,11 @@ class _FeedRow extends StatelessWidget {
                       overflow: attention ? null : TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 4),
-                    _FeedMetadata(item: item, showStatus: !redundantAttention),
+                    _FeedMetadata(
+                      item: item,
+                      group: group,
+                      showStatus: !redundantAttention,
+                    ),
                   ],
                 ),
               ),
@@ -319,9 +480,10 @@ class _FeedRow extends StatelessWidget {
 }
 
 class _FeedMetadata extends StatelessWidget {
-  const _FeedMetadata({required this.item, this.showStatus = true});
+  const _FeedMetadata({required this.item, this.group, this.showStatus = true});
   final FeedItem item;
   final bool showStatus;
+  final FeedGroup? group;
 
   @override
   Widget build(BuildContext context) {
@@ -338,7 +500,7 @@ class _FeedMetadata extends StatelessWidget {
       runSpacing: 4,
       children: [
         Text(
-          '$date $time · ${feedSourceLabel(item.source, ru)}',
+          '${group == FeedGroup.today || group == FeedGroup.yesterday ? time : '$date $time'} · ${feedSourceLabel(item.source, ru)}',
           style: FamiliarEditorialType.meta(context),
         ),
         if (showStatus)

@@ -2,6 +2,8 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import 'familiar_editorial.dart';
+
 /// Shared translucent surface. Blur is optional because many stacked blur
 /// filters in a long feed are expensive; the gradient still shows through.
 class GlassPanel extends StatelessWidget {
@@ -26,7 +28,7 @@ class GlassPanel extends StatelessWidget {
     final dark = theme.brightness == Brightness.dark;
     final highContrast = MediaQuery.highContrastOf(context);
     final borderRadius = BorderRadius.circular(radius);
-    final surface = dark ? const Color(0xFF35303B) : const Color(0xFFFFFCF8);
+    final surface = FamiliarEditorialTheme.of(context).surface;
     final edge = highContrast
         ? theme.colorScheme.outline
         : theme.colorScheme.outlineVariant.withValues(alpha: dark ? .63 : .72);

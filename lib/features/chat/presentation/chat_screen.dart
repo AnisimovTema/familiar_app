@@ -6,6 +6,7 @@ import '../../../shared/presentation/familiar_controls.dart';
 import '../../../shared/presentation/familiar_editorial.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../domain/chat_repository.dart';
@@ -31,6 +32,7 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> {
   final _controller = TextEditingController();
+  final _inputFocus = FocusNode();
   final _scrollController = ScrollController();
   bool _demoToolsOpen = false;
 
@@ -46,6 +48,7 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   void dispose() {
     _controller.dispose();
+    _inputFocus.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -55,6 +58,26 @@ class _ChatScreenState extends State<ChatScreen> {
     if (text.isEmpty || context.read<ChatBloc>().state.isBusy) return;
     context.read<ChatBloc>().add(ChatSubmitted(text));
     _controller.clear();
+  }
+
+  void _prepareDraft(String text) {
+    // A suggested beginning is editing only, never submission or approval.
+    // Do not replace even whitespace in a draft.
+    if (_controller.text.isNotEmpty || context.read<ChatBloc>().state.isBusy) {
+      return;
+    }
+    HapticFeedback.selectionClick();
+    _controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    _inputFocus.requestFocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_inputFocus.hasFocus || _inputFocus.context == null) {
+        return;
+      }
+      Scrollable.ensureVisible(_inputFocus.context!, alignment: 1);
+    });
   }
 
   @override
@@ -84,37 +107,12 @@ class _ChatScreenState extends State<ChatScreen> {
                   (scaledText >= 20 &&
                       constraints.maxWidth < 440 &&
                       constraints.maxHeight < 650);
-              final messages = state.messages.isEmpty && !state.isBusy
-                  ? Center(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            FamiliarIcon(
-                              FamiliarGlyph.chatBubbleOutline,
-                              size: 28,
-                              color: FamiliarEditorialTheme.of(context)
-                                  .secondary,
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              ru ? 'Начните разговор' : 'Start a conversation',
-                              key: const Key('chatEmptyHint'),
-                              style: FamiliarEditorialType.section(context),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              ru
-                                  ? 'Напишите сообщение или попробуйте демо-голос.'
-                                  : 'Write a message or try the voice demo.',
-                              style: FamiliarEditorialType.secondary(context),
-                              textAlign: TextAlign.center,
-                            ),
-                          ],
-                        ),
-                      ),
+              final empty = state.messages.isEmpty && !state.isBusy;
+              final messages = empty
+                  ? _ChatWelcome(
+                      controller: _controller,
+                      onPrepareDraft: _prepareDraft,
+                      compact: scrollChrome,
                     )
                   : ListView.builder(
                       controller: _scrollController,
@@ -257,7 +255,9 @@ class _ChatScreenState extends State<ChatScreen> {
                         ),
                       ),
                     ),
-                  if (scrollChrome)
+                  if (scrollChrome && empty)
+                    messages
+                  else if (scrollChrome)
                     SizedBox(
                       height: (constraints.maxHeight * .42).clamp(180.0, 360.0),
                       child: messages,
@@ -272,6 +272,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     ),
                   _ChatComposer(
                     controller: _controller,
+                    focusNode: _inputFocus,
                     isBusy: state.isBusy,
                     onSend: _send,
                     voicePanel: widget.voicePanel,
@@ -289,16 +290,160 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 }
 
+/// Empty conversation offers two editable beginnings, not service promises.
+/// With large text or a short viewport the inherited outer scroll owns the
+/// whole chrome; no nested fixed-height welcome panel hides its controls.
+class _ChatWelcome extends StatelessWidget {
+  const _ChatWelcome({
+    required this.controller,
+    required this.onPrepareDraft,
+    required this.compact,
+  });
+  final TextEditingController controller;
+  final ValueChanged<String> onPrepareDraft;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final ru = Localizations.localeOf(context).languageCode == 'ru';
+    final palette = FamiliarEditorialTheme.of(context);
+    final content = Padding(
+      padding: EdgeInsets.fromLTRB(24, compact ? 8 : 20, 24, compact ? 8 : 20),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: ValueListenableBuilder<TextEditingValue>(
+          valueListenable: controller,
+          builder: (context, value, _) => Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (!compact) ...[
+                Container(
+                  height: 48,
+                  width: 48,
+                  decoration: BoxDecoration(
+                    color: palette.selection,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Center(
+                    child: FamiliarIcon(
+                      FamiliarGlyph.autoAwesome,
+                      size: 26,
+                      color: palette.accent,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+              Text(
+                ru ? 'С чего начнём?' : 'Where shall we start?',
+                key: const Key('chatEmptyHint'),
+                style: compact
+                    ? FamiliarEditorialType.detail(context)
+                    : FamiliarEditorialType.page(context),
+              ),
+              if (!compact) ...[
+                const SizedBox(height: 6),
+                Text(
+                  ru
+                      ? 'Любая мысль, вопрос или маленький план.'
+                      : 'A thought, a question, or a small plan.',
+                  style: FamiliarEditorialType.secondary(context),
+                ),
+              ],
+              if (value.text.isEmpty) ...[
+                SizedBox(height: compact ? 8 : 18),
+                Text(
+                  ru ? 'Начало сообщения' : 'Start a draft',
+                  style: FamiliarEditorialType.meta(context),
+                ),
+                const SizedBox(height: 4),
+                _DraftBeginning(
+                  key: const Key('chatDraftPlan'),
+                  label: ru ? 'Составить план на сегодня' : 'Plan today',
+                  onTap: () => onPrepareDraft(
+                    ru
+                        ? 'Помоги составить план на сегодня.'
+                        : 'Help me plan today.',
+                  ),
+                ),
+                const FamiliarEditorialDivider(),
+                _DraftBeginning(
+                  key: const Key('chatDraftQuestion'),
+                  label: ru
+                      ? 'Разобраться с вопросом'
+                      : 'Think through a question',
+                  onTap: () => onPrepareDraft(
+                    ru ? 'Помоги разобраться: ' : 'Help me think through: ',
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  ru
+                      ? 'Подставим текст, отправишь сам.'
+                      : 'Fills the field. You send it.',
+                  style: FamiliarEditorialType.meta(context),
+                ),
+              ] else ...[
+                const SizedBox(height: 12),
+                Text(
+                  ru
+                      ? 'Допиши мысль и отправь, когда будешь готов.'
+                      : 'Finish your thought, then send when ready.',
+                  style: FamiliarEditorialType.secondary(context),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+    return compact
+        ? Align(alignment: Alignment.centerLeft, child: content)
+        : Align(
+            alignment: Alignment.bottomLeft,
+            child: SingleChildScrollView(child: content),
+          );
+  }
+}
+
+class _DraftBeginning extends StatelessWidget {
+  const _DraftBeginning({required this.label, required this.onTap, super.key});
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => FamiliarPressable(
+    onPressed: onTap,
+    padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 2),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(label, style: FamiliarEditorialType.item(context)),
+        ),
+        const SizedBox(width: 8),
+        FamiliarIcon(
+          FamiliarGlyph.chevronRight,
+          size: 18,
+          color: FamiliarEditorialTheme.of(context).accent,
+        ),
+      ],
+    ),
+  );
+}
+
 /// Keep input and implemented voice controls in one surface. The voice widget
 /// retains its identity through text edits, IME resizing and voice phases.
 class _ChatComposer extends StatefulWidget {
   const _ChatComposer({
     required this.controller,
+    required this.focusNode,
     required this.isBusy,
     required this.onSend,
     this.voicePanel,
   });
   final TextEditingController controller;
+  final FocusNode focusNode;
   final bool isBusy;
   final VoidCallback onSend;
   final Widget? voicePanel;
@@ -344,6 +489,7 @@ class _ChatComposerState extends State<_ChatComposer> {
                 child: FamiliarTextField(
                   key: const Key('chatInput'),
                   controller: widget.controller,
+                  focusNode: widget.focusNode,
                   decoration: InputDecoration(
                     hintText: ru ? 'Сообщение' : 'Message',
                     border: InputBorder.none,

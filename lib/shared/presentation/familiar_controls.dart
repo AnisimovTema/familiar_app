@@ -315,7 +315,9 @@ class FamiliarCard extends StatelessWidget {
         decoration: BoxDecoration(
           color:
               color ??
-              (dark ? const Color(0xFF302B36) : const Color(0xFFFFFCF9)),
+              (dark
+                  ? Theme.of(context).colorScheme.surfaceContainer
+                  : Theme.of(context).colorScheme.surfaceContainerLowest),
           borderRadius: BorderRadius.circular(20),
         ),
         child: child,

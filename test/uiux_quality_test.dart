@@ -1,9 +1,11 @@
 import 'package:familiar/app/app.dart';
 import 'package:familiar/features/chat/data/demo_chat_repository.dart';
 import 'package:familiar/shared/presentation/glass_navigation.dart';
+import 'package:familiar/shared/presentation/familiar_editorial.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'workspace_widget_test.dart' show size, tap, submit;
 
 Future<void> enter(WidgetTester tester) async {
@@ -34,13 +36,23 @@ void main() {
         final scheme = Theme.of(
           tester.element(find.byKey(const Key('nav:chat'))),
         ).colorScheme;
-        final panel = dark ? const Color(0xFF35303B) : const Color(0xFFFFFCF8);
+        final palette = FamiliarEditorialTheme.of(
+          tester.element(find.byKey(const Key('nav:chat'))),
+        );
+        final panel = palette.surface;
+        expect(scheme.primary, palette.accent);
+        expect(scheme.secondaryContainer, palette.selection);
+        expect(scheme.onSurface, palette.primary);
+        expect(scheme.onSurfaceVariant, palette.secondary);
         final pairs = [
           ('body/panel', scheme.onSurface, panel),
           ('secondary/panel', scheme.onSurfaceVariant, panel),
           ('action/surface', scheme.primary, scheme.surface),
           ('CTA', scheme.onPrimary, scheme.primary),
           ('selection', scheme.onSecondaryContainer, scheme.secondaryContainer),
+          ('accent/selection', palette.accent, palette.selection),
+          ('error', scheme.onError, scheme.error),
+          ('error container', scheme.onErrorContainer, scheme.errorContainer),
         ];
         for (final p in pairs) {
           final ratio = contrast(p.$2, p.$3);

@@ -1,9 +1,13 @@
 import 'package:familiar/shared/presentation/familiar_icon.dart';
+
 import '../../../shared/presentation/familiar_progress.dart';
 import '../../../shared/presentation/familiar_fields.dart';
 import '../../../shared/presentation/familiar_controls.dart';
+import '../../../shared/presentation/familiar_editorial.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../../shared/presentation/glass_panel.dart';
 import '../../auth/presentation/auth_bloc.dart';
 import '../domain/organizer.dart';
@@ -115,16 +119,8 @@ class _OrganizerPage extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: dark
-                ? const [
-                    Color(0xFF22202A),
-                    Color(0xFF312635),
-                    Color(0xFF232832),
-                  ]
-                : const [
-                    Color(0xFFFFF8EE),
-                    Color(0xFFFFEEF2),
-                    Color(0xFFE9E9F7),
-                  ],
+                ? FamiliarEditorialTheme.darkCanvasStops
+                : FamiliarEditorialTheme.lightCanvasStops,
           ),
         ),
         child: SafeArea(
@@ -135,9 +131,8 @@ class _OrganizerPage extends StatelessWidget {
                 child: Row(
                   children: [
                     FamiliarIconButton(
-                      tooltip: MaterialLocalizations.of(
-                        context,
-                      ).backButtonTooltip,
+                      tooltip: MaterialLocalizations.of(context)
+                          .backButtonTooltip,
                       icon: const FamiliarIcon(FamiliarGlyph.arrowBackIosNew),
                       onPressed: () => Navigator.of(context).maybePop(),
                     ),
