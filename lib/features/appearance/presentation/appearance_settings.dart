@@ -43,18 +43,11 @@ class AppearanceSettings extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         FamiliarSectionHeading(ru ? 'Оформление' : 'Appearance'),
-        const SizedBox(height: 4),
-        Text(
-          ru
-              ? 'До перезапуска приложения · не сохраняется'
-              : 'Until app restart · not saved',
-          style: FamiliarEditorialType.meta(context),
-        ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         LayoutBuilder(
           builder: (context, constraints) {
             final stacked =
-                constraints.maxWidth < 330 ||
+                constraints.maxWidth < 300 ||
                 MediaQuery.textScalerOf(context).scale(14) > 18;
             final choices = [
               for (final item in AppearanceMode.values)
@@ -65,8 +58,16 @@ class AppearanceSettings extends StatelessWidget {
                   onSelected: (_) => select(item),
                 ),
             ];
-            return FamiliarEditorialSurface(
-              radius: 16,
+            return Container(
+              decoration: BoxDecoration(
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? FamiliarEditorialTheme.darkCardSurface
+                    : FamiliarEditorialTheme.lightContainerSurface,
+                borderRadius: BorderRadius.circular(16),
+                border: MediaQuery.highContrastOf(context)
+                    ? Border.all(color: Theme.of(context).colorScheme.outline)
+                    : null,
+              ),
               padding: const EdgeInsets.all(4),
               child: stacked
                   ? Column(
@@ -80,6 +81,16 @@ class AppearanceSettings extends StatelessWidget {
                     ),
             );
           },
+        ),
+        const SizedBox(height: 6),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(
+            ru
+                ? 'До перезапуска приложения · не сохраняется'
+                : 'Until app restart · not saved',
+            style: FamiliarEditorialType.meta(context),
+          ),
         ),
       ],
     );
