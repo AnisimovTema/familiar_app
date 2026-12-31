@@ -105,11 +105,18 @@ class _BlockedConnectionScreen extends StatelessWidget {
                       if (Diagnostics.active case final log?)
                         FamiliarButton(
                           kind: FamiliarButtonKind.outline,
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => DiagnosticScreen(log: log),
-                            ),
-                          ),
+                          onPressed: () {
+                            if (!context.mounted ||
+                                !identical(Diagnostics.active, log) ||
+                                !log.available) {
+                              return;
+                            }
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => DiagnosticScreen(log: log),
+                              ),
+                            );
+                          },
                           child: Text(ru ? 'Диагностика' : 'Diagnostics'),
                         ),
                     ],

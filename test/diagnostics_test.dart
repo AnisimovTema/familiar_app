@@ -420,9 +420,13 @@ void main() {
       await tester.tap(tile);
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('diagnosticsPreview')), findsOneWidget);
-      expect(log.snapshot(), contains('AuthDemoRequested'));
-      expect(log.snapshot(), contains('tabProfile'));
-      expect(log.snapshot(), contains('routePush'));
+      final scoped = Diagnostics.active!;
+      expect(scoped, isNot(same(log)));
+      expect(log.available, false);
+      expect(scoped.snapshot(), isNot(contains('AuthDemoRequested')));
+      expect(scoped.snapshot(), contains('blocEvent'));
+      expect(scoped.snapshot(), contains('tabProfile'));
+      expect(scoped.snapshot(), contains('routePush'));
     },
   );
   testWidgets(

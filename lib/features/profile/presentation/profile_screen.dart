@@ -267,11 +267,18 @@ class ProfileScreen extends StatelessWidget {
                       ),
                     ),
                     trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => DiagnosticScreen(log: log),
-                      ),
-                    ),
+                    onTap: () {
+                      if (!context.mounted ||
+                          !identical(Diagnostics.active, log) ||
+                          !log.available) {
+                        return;
+                      }
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => DiagnosticScreen(log: log),
+                        ),
+                      );
+                    },
                   )
                 else
                   FamiliarTile(

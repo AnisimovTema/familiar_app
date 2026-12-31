@@ -23,7 +23,7 @@ enum DiagnosticEvent {
 
 /// Session-local ring. Never accepts arbitrary log messages, event values,
 /// exception strings, raw route names, URLs, request/response data or IDs.
-class Diagnostics {
+class Diagnostics extends ChangeNotifier {
   Diagnostics({DateTime Function()? clock, this.capacity = 160})
     : _clock = clock ?? DateTime.now {
     if (capacity < 1 || capacity > 160) throw ArgumentError('capacity');
@@ -43,6 +43,44 @@ class Diagnostics {
   var _correlations = Expando<int>();
   int _seq = 0;
   static Diagnostics? active;
+  bool _retired = false, _suspended = false;
+  bool Function()? _authorization;
+  int _reviewRevision = 0;
+  int get reviewRevision => _reviewRevision;
+  bool get available {
+    if (_retired || _suspended) return false;
+    try {
+      return _authorization?.call() ?? true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  bool canReview(int revision) => available && revision == _reviewRevision;
+
+  /// Volatile same-session suspension, no new events or access until the
+  /// exact gate is eligible again. Invalidate every existing frozen preview.
+  void scopeAccess({
+    required bool visible,
+    required bool Function() authorized,
+  }) {
+    if (_retired) return;
+    _authorization = authorized;
+    if (_suspended == !visible) return;
+    _suspended = !visible;
+    _reviewRevision++;
+    notifyListeners();
+  }
+
+  /// Irreversible discard at replaced/sign-out/owner-disallowed scope.
+  void retire() {
+    if (_retired) return;
+    _retired = true;
+    _authorization = null;
+    _erase();
+    _reviewRevision++;
+    notifyListeners();
+  }
 
   static String _safeType(Object? value) {
     final name = value?.runtimeType.toString();
@@ -85,6 +123,7 @@ class Diagnostics {
     Object? action,
     StackTrace? stack,
   }) {
+    if (!available) return;
     // All exceptions and state payloads are intentionally excluded.
     final sequence = ++_seq;
     final row = <String, Object>{
@@ -117,9 +156,16 @@ class Diagnostics {
     }
   }
 
-  String snapshot() => '$_header${_entries.join(',\n')}\n]}';
+  String snapshot() => '$_header${available ? _entries.join(',\n') : ''}\n]}';
 
   void clear() {
+    if (!available) return;
+    _erase();
+    _reviewRevision++;
+    notifyListeners();
+  }
+
+  void _erase() {
     _entries.clear();
     _entryBytes = 0;
     _correlations = Expando<int>();

@@ -204,9 +204,26 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _index = 1;
   final _contentKey = GlobalKey();
-  void _select(int index) {
-    if (index == _index) return;
-    Diagnostics.active?.record(
+  void _select(
+    int index,
+    AuthBloc auth,
+    AuthSession? session,
+    Diagnostics? log,
+  ) {
+    if (!mounted ||
+        !identical(context.read<AuthBloc>(), auth) ||
+        auth.isClosed ||
+        auth.state.stage != AuthStage.unlocked ||
+        auth.state.busy ||
+        !identical(auth.state.session, session) ||
+        !identical(Diagnostics.active, log) ||
+        (log != null && !log.available) ||
+        index < 0 ||
+        index > 2 ||
+        index == _index) {
+      return;
+    }
+    log?.record(
       [
         DiagnosticEvent.tabHome,
         DiagnosticEvent.tabChat,
@@ -220,6 +237,10 @@ class _AppShellState extends State<AppShell> {
   Widget build(BuildContext context) {
     final ru = Localizations.localeOf(context).languageCode == 'ru';
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final auth = context.read<AuthBloc>();
+    final session = auth.state.session;
+    final log = Diagnostics.active;
+    void select(int index) => _select(index, auth, session, log);
     return Scaffold(
       body: DecoratedBox(
         decoration: BoxDecoration(
@@ -250,7 +271,7 @@ class _AppShellState extends State<AppShell> {
                         final chat = workspace.activeChat;
                         final projectId = chat.projectId;
                         return HomeScreen(
-                          onOpenChat: () => _select(1),
+                          onOpenChat: () => select(1),
                           onOpenOrganizer: () => openOrganizer(context),
                           activeChatTitle: chat.title,
                           activeProjectTitle: projectId == null
@@ -273,7 +294,7 @@ class _AppShellState extends State<AppShell> {
               final nav = GlassNavigation(
                 axis: rail ? Axis.vertical : Axis.horizontal,
                 selectedIndex: _index,
-                onSelected: _select,
+                onSelected: select,
                 destinations: [
                   GlassDestination(
                     id: 'home',
