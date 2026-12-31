@@ -16,6 +16,7 @@ import '../features/home/presentation/home_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
 import '../features/runtime_settings/domain/runtime_settings.dart';
 import '../shared/presentation/glass_navigation.dart';
+import '../shared/presentation/familiar_editorial.dart';
 
 class FamiliarApp extends StatelessWidget {
   const FamiliarApp({
@@ -54,6 +55,7 @@ class FamiliarApp extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
     );
     return base.copyWith(
+      extensions: [FamiliarEditorialTheme.forBrightness(brightness)],
       textTheme: type.copyWith(
         headlineSmall: type.headlineSmall?.copyWith(
           fontSize: 26,

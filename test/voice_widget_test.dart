@@ -222,7 +222,7 @@ void main() {
       await tester.pump();
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
-      expect(status(tester), 'Голосовая демоверсия');
+      expect(status(tester), 'Демо-голос');
       expect(key('voiceFixtureText'), findsNothing);
       expect(tester.takeException(), isNull);
       semantics.dispose();
@@ -233,6 +233,7 @@ void main() {
     (tester) async {
       size(tester, const Size(320, 640));
       await enter(tester);
+      await tap(tester, 'chatDemoTools');
       await tester.tap(key('demoProposal'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));

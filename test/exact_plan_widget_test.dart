@@ -18,6 +18,12 @@ Future<void> tap(WidgetTester tester, String name) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> openDemoTools(WidgetTester tester) async {
+  if (key('exactPlanDemo').evaluate().isEmpty) {
+    await tap(tester, 'chatDemoTools');
+  }
+}
+
 void size(WidgetTester tester, Size value) {
   tester.view.physicalSize = value;
   tester.view.devicePixelRatio = 1;
@@ -53,6 +59,7 @@ void main() {
     (tester) async {
       size(tester, const Size(320, 640));
       await enter(tester);
+      await openDemoTools(tester);
       await tap(tester, 'exactPlanDemo');
       expect(find.byType(ExactPlanReviewScreen), findsOneWidget);
       expect(find.text('Personal chat'), findsWidgets);
@@ -108,6 +115,7 @@ void main() {
       await tap(tester, 'workspaceOpen');
       await tap(tester, 'workspaceToggle:demo-project-library');
       await tap(tester, 'workspaceChat:demo-library-reading');
+      await openDemoTools(tester);
       await tap(tester, 'exactPlanDemo');
       final review = reviewBloc(tester).state.review;
       expect(review.plan.chatId, 2);
@@ -122,6 +130,7 @@ void main() {
       await tester.pumpAndSettle();
       await tap(tester, 'workspaceOpen');
       await tap(tester, 'workspaceChat:demo-library-review');
+      await openDemoTools(tester);
       await tap(tester, 'exactPlanDemo');
       final newReview = reviewBloc(tester).state.review;
       expect(newReview.plan.chatId, 3);
@@ -139,9 +148,11 @@ void main() {
     (tester) async {
       size(tester, const Size(390, 844));
       await enter(tester, pin: true);
+      await openDemoTools(tester);
       final ledger = tester
           .element(key('exactPlanDemo'))
           .read<ExactPlanLabLedger>();
+      await openDemoTools(tester);
       await tap(tester, 'exactPlanDemo');
       final review = reviewBloc(tester).state.review;
       expect(key('exactPlanStatus'), findsOneWidget);
@@ -161,6 +172,7 @@ void main() {
       expect(key('exactPlanApprove'), findsNothing);
       await tester.enterText(key('authPin'), '123456');
       await tap(tester, 'authPinSubmit');
+      await openDemoTools(tester);
       expect(
         tester.element(key('exactPlanDemo')).read<ExactPlanLabLedger>(),
         same(ledger),
@@ -182,10 +194,12 @@ void main() {
       await tap(tester, 'authProfileSignOut');
       await tap(tester, 'authDemoEntry');
       await tap(tester, 'authSkipDemoPin');
+      await openDemoTools(tester);
       expect(
         tester.element(key('exactPlanDemo')).read<ExactPlanLabLedger>(),
         isNot(same(ledger)),
       );
+      await openDemoTools(tester);
       await tap(tester, 'exactPlanDemo');
       expect(
         reviewBloc(tester).state.review.challengeId,
@@ -201,9 +215,8 @@ void main() {
   testWidgets(
     'expired/replayed review shows safe terminal state with no choice buttons',
     (tester) async {
-      final review = DemoExactPlanFactory(
-        clock: () => 10000,
-      ).create(fixtureChatId: 7, russian: false);
+      final review = DemoExactPlanFactory(clock: () => 10000)
+          .create(fixtureChatId: 7, russian: false);
       size(tester, const Size(390, 844));
       final ledger = ExactPlanLabLedger();
       ledger.register(review, nowUnix: 10000);
@@ -248,6 +261,7 @@ void main() {
       tester.binding.platformDispatcher.localesTestValue = const [Locale('ru')];
       addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
       await enter(tester);
+      await openDemoTools(tester);
       await tap(tester, 'exactPlanDemo');
       expect(find.text('Точный план · демо'), findsOneWidget);
       expect(field(tester, 'exactPlanValue'), 'Демо: точное значение «пример»');

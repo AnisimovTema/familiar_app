@@ -1,5 +1,8 @@
 import 'package:familiar/shared/presentation/familiar_icon.dart';
+
 import 'familiar_controls.dart';
+import 'familiar_editorial.dart';
+
 import 'package:flutter/material.dart';
 
 /// Shared full-screen presentation for feature pages on the porcelain/sakura
@@ -10,12 +13,16 @@ class GlassFeaturePage extends StatelessWidget {
     required this.children,
     this.trailing,
     this.controller,
+    this.maxContentWidth = 1000,
+    this.editorialHeader = false,
     super.key,
   });
   final String title;
   final Widget? trailing;
   final ScrollController? controller;
   final List<Widget> children;
+  final double maxContentWidth;
+  final bool editorialHeader;
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -42,25 +49,40 @@ class GlassFeaturePage extends StatelessWidget {
         child: SafeArea(
           child: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
-                child: Row(
-                  children: [
-                    FamiliarIconButton(
-                      tooltip: MaterialLocalizations.of(
-                        context,
-                      ).backButtonTooltip,
-                      icon: const FamiliarIcon(FamiliarGlyph.arrowBackIosNew),
-                      onPressed: () => Navigator.of(context).maybePop(),
+              Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: editorialHeader
+                        ? maxContentWidth + 32
+                        : double.infinity,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+                    child: Row(
+                      children: [
+                        FamiliarIconButton(
+                          tooltip: MaterialLocalizations.of(context)
+                              .backButtonTooltip,
+                          icon: const FamiliarIcon(
+                            FamiliarGlyph.arrowBackIosNew,
+                          ),
+                          onPressed: () => Navigator.of(context).maybePop(),
+                        ),
+                        Expanded(
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              title,
+                              style: editorialHeader
+                                  ? FamiliarEditorialType.detail(context)
+                                  : theme.textTheme.titleLarge,
+                            ),
+                          ),
+                        ),
+                        ?trailing,
+                      ],
                     ),
-                    Expanded(
-                      child: Semantics(
-                        header: true,
-                        child: Text(title, style: theme.textTheme.titleLarge),
-                      ),
-                    ),
-                    ?trailing,
-                  ],
+                  ),
                 ),
               ),
               Expanded(
@@ -70,7 +92,7 @@ class GlassFeaturePage extends StatelessWidget {
                   children: [
                     Center(
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1000),
+                        constraints: BoxConstraints(maxWidth: maxContentWidth),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: children,

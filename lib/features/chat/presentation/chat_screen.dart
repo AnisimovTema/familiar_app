@@ -1,9 +1,13 @@
 import 'package:familiar/shared/presentation/familiar_icon.dart';
+
 import '../../../shared/presentation/familiar_progress.dart';
 import '../../../shared/presentation/familiar_fields.dart';
 import '../../../shared/presentation/familiar_controls.dart';
+import '../../../shared/presentation/familiar_editorial.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../domain/chat_repository.dart';
 import 'chat_bloc.dart';
 
@@ -26,6 +30,7 @@ class ChatScreen extends StatefulWidget {
 class _ChatScreenState extends State<ChatScreen> {
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
+  bool _demoToolsOpen = false;
 
   @override
   void initState() {
@@ -53,7 +58,6 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final ru = Localizations.localeOf(context).languageCode == 'ru';
-    final theme = Theme.of(context);
     return BlocConsumer<ChatBloc, ChatState>(
       listenWhen: (previous, current) =>
           previous.messages.length != current.messages.length,
@@ -88,14 +92,15 @@ class _ChatScreenState extends State<ChatScreen> {
                           children: [
                             FamiliarIcon(
                               FamiliarGlyph.chatBubbleOutline,
-                              size: 36,
-                              color: theme.colorScheme.primary,
+                              size: 28,
+                              color: FamiliarEditorialTheme.of(context)
+                                  .secondary,
                             ),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: 8),
                             Text(
                               ru ? 'Начните разговор' : 'Start a conversation',
                               key: const Key('chatEmptyHint'),
-                              style: theme.textTheme.titleMedium,
+                              style: FamiliarEditorialType.section(context),
                               textAlign: TextAlign.center,
                             ),
                             const SizedBox(height: 4),
@@ -103,7 +108,7 @@ class _ChatScreenState extends State<ChatScreen> {
                               ru
                                   ? 'Напишите сообщение или попробуйте демо-голос.'
                                   : 'Write a message or try the voice demo.',
-                              style: theme.textTheme.bodySmall,
+                              style: FamiliarEditorialType.secondary(context),
                               textAlign: TextAlign.center,
                             ),
                           ],
@@ -125,14 +130,39 @@ class _ChatScreenState extends State<ChatScreen> {
                               ? CrossAxisAlignment.end
                               : CrossAxisAlignment.start,
                           children: [
-                            FamiliarCard(
-                              color: isUser
-                                  ? theme.colorScheme.primaryContainer
-                                  : theme.colorScheme.surface,
-                              child: Padding(
-                                padding: const EdgeInsets.all(12),
-                                child: _MessageContent(message: message),
-                              ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              child: isUser
+                                  ? ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                        maxWidth: 520,
+                                      ),
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          color: FamiliarEditorialTheme.of(
+                                            context,
+                                          ).selection,
+                                          borderRadius: BorderRadius.circular(
+                                            18,
+                                          ),
+                                        ),
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 14,
+                                            vertical: 10,
+                                          ),
+                                          child: _MessageContent(
+                                            message: message,
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                  : Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 4,
+                                      ),
+                                      child: _MessageContent(message: message),
+                                    ),
                             ),
                             for (final view in proposals)
                               _ProposalCard(
@@ -150,11 +180,22 @@ class _ChatScreenState extends State<ChatScreen> {
                     : MainAxisSize.max,
                 children: [
                   FamiliarTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                     leading: widget.leading,
+                    trailing: Semantics(
+                      expanded: _demoToolsOpen,
+                      child: FamiliarIconButton(
+                        key: const Key('chatDemoTools'),
+                        tooltip: ru ? 'Демо-инструменты' : 'Demo tools',
+                        icon: const FamiliarIcon(FamiliarGlyph.tune),
+                        onPressed: () =>
+                            setState(() => _demoToolsOpen = !_demoToolsOpen),
+                      ),
+                    ),
                     isThreeLine: widget.projectTitle != null,
                     title: Text(
                       widget.title ?? (ru ? 'Личный чат' : 'Personal chat'),
-                      style: theme.textTheme.titleLarge,
+                      style: FamiliarEditorialType.detail(context),
                     ),
                     subtitle: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -173,45 +214,46 @@ class _ChatScreenState extends State<ChatScreen> {
                       ],
                     ),
                   ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Wrap(
-                        spacing: 4,
-                        children: [
-                          FamiliarTextButton.icon(
-                            key: const Key('demoProposal'),
-                            onPressed: state.isBusy
-                                ? null
-                                : () => context.read<ChatBloc>().add(
-                                    ChatSubmitted(
-                                      ru
-                                          ? 'Показать пример действия'
-                                          : 'Preview an action',
-                                      mode: ChatTurnMode.demoProposal,
-                                    ),
-                                  ),
-                            icon: const FamiliarIcon(
-                              FamiliarGlyph.autoAwesomeOutlined,
-                              size: 18,
-                            ),
-                            label: Text(ru ? 'Демо действия' : 'Demo action'),
-                          ),
-                          if (widget.onReviewExactPlan != null)
+                  if (_demoToolsOpen)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Wrap(
+                          spacing: 4,
+                          children: [
                             FamiliarTextButton.icon(
-                              key: const Key('exactPlanDemo'),
-                              onPressed: widget.onReviewExactPlan,
+                              key: const Key('demoProposal'),
+                              onPressed: state.isBusy
+                                  ? null
+                                  : () => context.read<ChatBloc>().add(
+                                      ChatSubmitted(
+                                        ru
+                                            ? 'Показать пример действия'
+                                            : 'Preview an action',
+                                        mode: ChatTurnMode.demoProposal,
+                                      ),
+                                    ),
                               icon: const FamiliarIcon(
-                                FamiliarGlyph.factCheckOutlined,
+                                FamiliarGlyph.autoAwesomeOutlined,
                                 size: 18,
                               ),
-                              label: Text(ru ? 'Точный план' : 'Exact plan'),
+                              label: Text(ru ? 'Демо действия' : 'Demo action'),
                             ),
-                        ],
+                            if (widget.onReviewExactPlan != null)
+                              FamiliarTextButton.icon(
+                                key: const Key('exactPlanDemo'),
+                                onPressed: widget.onReviewExactPlan,
+                                icon: const FamiliarIcon(
+                                  FamiliarGlyph.factCheckOutlined,
+                                  size: 18,
+                                ),
+                                label: Text(ru ? 'Точный план' : 'Exact plan'),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
                   if (scrollChrome)
                     SizedBox(
                       height: (constraints.maxHeight * .42).clamp(180.0, 360.0),
@@ -225,31 +267,11 @@ class _ChatScreenState extends State<ChatScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(_failureText(state.failure, ru)),
                     ),
-                  if (widget.voicePanel != null) widget.voicePanel!,
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: FamiliarTextField(
-                            key: const Key('chatInput'),
-                            controller: _controller,
-                            decoration: InputDecoration(
-                              hintText: ru ? 'Сообщение' : 'Message',
-                            ),
-                            textInputAction: TextInputAction.send,
-                            onSubmitted: (_) => _send(),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        FamiliarIconButton.filled(
-                          key: const Key('chatSend'),
-                          tooltip: ru ? 'Отправить' : 'Send',
-                          onPressed: state.isBusy ? null : _send,
-                          icon: const FamiliarIcon(FamiliarGlyph.arrowUpward),
-                        ),
-                      ],
-                    ),
+                  _ChatComposer(
+                    controller: _controller,
+                    isBusy: state.isBusy,
+                    onSend: _send,
+                    voicePanel: widget.voicePanel,
                   ),
                 ],
               );
@@ -257,6 +279,110 @@ class _ChatScreenState extends State<ChatScreen> {
                   ? SingleChildScrollView(child: content)
                   : content;
             },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Keep input and implemented voice controls in one surface. The voice widget
+/// retains its identity through text edits, IME resizing and voice phases.
+class _ChatComposer extends StatefulWidget {
+  const _ChatComposer({
+    required this.controller,
+    required this.isBusy,
+    required this.onSend,
+    this.voicePanel,
+  });
+  final TextEditingController controller;
+  final bool isBusy;
+  final VoidCallback onSend;
+  final Widget? voicePanel;
+
+  @override
+  State<_ChatComposer> createState() => _ChatComposerState();
+}
+
+class _ChatComposerState extends State<_ChatComposer> {
+  bool _inputFocused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final ru = Localizations.localeOf(context).languageCode == 'ru';
+    final palette = FamiliarEditorialTheme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 2),
+      child: Container(
+        key: const Key('chatComposerFocus'),
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: _inputFocused ? palette.accent : Colors.transparent,
+            width: 2,
+          ),
+        ),
+        child: FamiliarEditorialSurface(
+          key: const Key('chatComposer'),
+          radius: 24,
+          padding: const EdgeInsets.all(4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Focus(
+                canRequestFocus: false,
+                skipTraversal: true,
+                onFocusChange: (focused) {
+                  if (mounted && focused != _inputFocused) {
+                    setState(() => _inputFocused = focused);
+                  }
+                },
+                child: FamiliarTextField(
+                  key: const Key('chatInput'),
+                  controller: widget.controller,
+                  decoration: InputDecoration(
+                    hintText: ru ? 'Сообщение' : 'Message',
+                    border: InputBorder.none,
+                  ),
+                  externalFocusChrome: true,
+                  style: FamiliarEditorialType.body(context),
+                  keyboardType: TextInputType.multiline,
+                  minLines: 1,
+                  maxLines: 4,
+                  // Newline is editing, not submission; only the explicit
+                  // send control commits this draft.
+                  textInputAction: TextInputAction.newline,
+                ),
+              ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: widget.voicePanel ?? const SizedBox.shrink()),
+                  const SizedBox(width: 4),
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: widget.controller,
+                    builder: (context, value, _) {
+                      final active =
+                          value.text.trim().isNotEmpty && !widget.isBusy;
+                      return FamiliarPressable(
+                        key: const Key('chatSend'),
+                        tooltip: ru ? 'Отправить' : 'Send',
+                        onPressed: active ? widget.onSend : null,
+                        fill: active ? palette.accent : palette.selection,
+                        foreground: active
+                            ? palette.surface
+                            : palette.secondary,
+                        radius: 16,
+                        padding: const EdgeInsets.all(10),
+                        minimumSize: const Size(48, 48),
+                        child: const FamiliarIcon(FamiliarGlyph.arrowUpward),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),
@@ -283,9 +409,10 @@ class _MessageContent extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (message.text.isNotEmpty) Text(message.text),
+        if (message.text.isNotEmpty)
+          Text(message.text, style: FamiliarEditorialType.body(context)),
         if (label != null)
-          Text(label, style: Theme.of(context).textTheme.labelSmall),
+          Text(label, style: FamiliarEditorialType.meta(context)),
       ],
     );
   }
@@ -340,89 +467,83 @@ class _ProposalCard extends StatelessWidget {
 
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 420),
-      child: FamiliarCard(
-        color: scheme.surfaceContainerLow,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                proposal.isDemo
-                    ? (ru ? 'ПРЕДЛОЖЕНИЕ · ДЕМО' : 'PROPOSAL · DEMO')
-                    : (ru ? 'ПРЕДЛОЖЕНИЕ' : 'PROPOSAL'),
-                style: Theme.of(context).textTheme.labelSmall,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                proposal.title,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              Text(proposal.details),
-              const SizedBox(height: 12),
-              if (receipt != null)
-                Semantics(
-                  liveRegion: true,
-                  child: Row(
-                    key: Key('proposalReceipt:${proposal.id}'),
-                    children: [
-                      FamiliarIcon(
-                        receipt.decision == ProposalDecision.approve
-                            ? FamiliarGlyph.checkCircleOutline
-                            : FamiliarGlyph.cancelOutlined,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          receipt.decision == ProposalDecision.approve
-                              ? (ru ? 'Демо: подтверждено' : 'Demo: approved')
-                              : (ru ? 'Демо: отклонено' : 'Demo: rejected'),
-                        ),
-                      ),
-                    ],
-                  ),
-                )
-              else if (!proposal.isDemo)
-                Text(
-                  ru
-                      ? 'Подключение авторизации ещё не реализовано.'
-                      : 'Live authorization is not implemented.',
-                )
-              else ...[
-                if (view.isResolving) const FamiliarLinearProgress(),
-                if (view.hasError)
-                  Text(
-                    ru
-                        ? 'Нет проверенной квитанции. Повторите тот же выбор.'
-                        : 'No verified receipt. Retry the same decision.',
-                    style: TextStyle(color: scheme.error),
-                  ),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
+      child: FamiliarEditorialSurface(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              proposal.isDemo
+                  ? (ru ? 'ПРЕДЛОЖЕНИЕ · ДЕМО' : 'PROPOSAL · DEMO')
+                  : (ru ? 'ПРЕДЛОЖЕНИЕ' : 'PROPOSAL'),
+              style: FamiliarEditorialType.meta(context)
+                  .copyWith(color: FamiliarEditorialTheme.of(context).accent),
+            ),
+            const SizedBox(height: 8),
+            Text(proposal.title, style: FamiliarEditorialType.section(context)),
+            Text(proposal.details, style: FamiliarEditorialType.body(context)),
+            const SizedBox(height: 12),
+            if (receipt != null)
+              Semantics(
+                liveRegion: true,
+                child: Row(
+                  key: Key('proposalReceipt:${proposal.id}'),
                   children: [
-                    FamiliarOutlinedButton(
-                      key: Key('proposalReject:${proposal.id}'),
-                      onPressed:
-                          isBusy || !view.canDecide(ProposalDecision.reject)
-                          ? null
-                          : () => decide(ProposalDecision.reject),
-                      child: Text(ru ? 'Отклонить' : 'Reject'),
+                    FamiliarIcon(
+                      receipt.decision == ProposalDecision.approve
+                          ? FamiliarGlyph.checkCircleOutline
+                          : FamiliarGlyph.cancelOutlined,
+                      size: 20,
                     ),
-                    FamiliarFilledButton.tonal(
-                      key: Key('proposalApprove:${proposal.id}'),
-                      onPressed:
-                          isBusy || !view.canDecide(ProposalDecision.approve)
-                          ? null
-                          : () => decide(ProposalDecision.approve),
-                      child: Text(ru ? 'Подтвердить' : 'Approve'),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        receipt.decision == ProposalDecision.approve
+                            ? (ru ? 'Демо: подтверждено' : 'Demo: approved')
+                            : (ru ? 'Демо: отклонено' : 'Demo: rejected'),
+                      ),
                     ),
                   ],
                 ),
-              ],
+              )
+            else if (!proposal.isDemo)
+              Text(
+                ru
+                    ? 'Подключение авторизации ещё не реализовано.'
+                    : 'Live authorization is not implemented.',
+              )
+            else ...[
+              if (view.isResolving) const FamiliarLinearProgress(),
+              if (view.hasError)
+                Text(
+                  ru
+                      ? 'Нет проверенной квитанции. Повторите тот же выбор.'
+                      : 'No verified receipt. Retry the same decision.',
+                  style: TextStyle(color: scheme.error),
+                ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  FamiliarOutlinedButton(
+                    key: Key('proposalReject:${proposal.id}'),
+                    onPressed:
+                        isBusy || !view.canDecide(ProposalDecision.reject)
+                        ? null
+                        : () => decide(ProposalDecision.reject),
+                    child: Text(ru ? 'Отклонить' : 'Reject'),
+                  ),
+                  FamiliarFilledButton.tonal(
+                    key: Key('proposalApprove:${proposal.id}'),
+                    onPressed:
+                        isBusy || !view.canDecide(ProposalDecision.approve)
+                        ? null
+                        : () => decide(ProposalDecision.approve),
+                    child: Text(ru ? 'Подтвердить' : 'Approve'),
+                  ),
+                ],
+              ),
             ],
-          ),
+          ],
         ),
       ),
     );
