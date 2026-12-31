@@ -8,6 +8,8 @@ import CryptoKit
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private var pairingKeyBridge: PairingKeyBridge?
   private var pairingKeyChannel: FlutterMethodChannel?
+  private var diagnosticChannel: FlutterMethodChannel?
+  private var diagnosticSharing = false
 
   override func application(
     _ application: UIApplication,
@@ -18,6 +20,14 @@ import CryptoKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    if let diagnostics = engineBridge.pluginRegistry.registrar(forPlugin: "FamiliarDiagnosticShare") {
+      let channel = FlutterMethodChannel(name: "tech.restoreinternet.familiar/diagnostic_share_v1", binaryMessenger: diagnostics.messenger())
+      channel.setMethodCallHandler { [weak self] call, result in
+        guard let self else { result(false); return }
+        self.shareDiagnostic(call, result)
+      }
+      diagnosticChannel = channel
+    }
     guard let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "FamiliarPairingKeyBridge") else {
       return
     }
@@ -31,6 +41,61 @@ import CryptoKit
     }
     pairingKeyBridge = bridge
     pairingKeyChannel = channel
+  }
+  private func shareDiagnostic(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
+    guard call.method == "share", let bytes = call.arguments as? FlutterStandardTypedData,
+          !bytes.data.isEmpty, bytes.data.count <= 48 * 1024,
+          !diagnosticSharing, UIApplication.shared.applicationState == .active,
+          let scenes = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
+            .first(where: { $0.activationState == .foregroundActive }),
+          let root = scenes.windows.first(where: { $0.isKeyWindow })?.rootViewController
+    else { result(false); return }
+    // A native sheet only. No configured receiver or networking.
+    var presenter = root
+    while let next = presenter.presentedViewController { presenter = next }
+    let fm = FileManager.default
+    let reports = fm.temporaryDirectory.appendingPathComponent("familiar-diagnostic-reports-v1", isDirectory: true)
+    let directory = reports.appendingPathComponent(UUID().uuidString, isDirectory: true)
+    let file = directory.appendingPathComponent("familiar-diagnostics.json")
+    do {
+      try fm.createDirectory(at: reports, withIntermediateDirectories: true)
+      let contents = try fm.contentsOfDirectory(at: reports, includingPropertiesForKeys: [.contentModificationDateKey, .isDirectoryKey, .isSymbolicLinkKey])
+      for previous in contents {
+        let v = try previous.resourceValues(forKeys: [.contentModificationDateKey, .isDirectoryKey, .isSymbolicLinkKey])
+        if UUID(uuidString: previous.lastPathComponent) != nil, v.isDirectory == true, v.isSymbolicLink != true,
+           let modified = v.contentModificationDate, Date().timeIntervalSince(modified) > 3600 {
+          let targets = try fm.contentsOfDirectory(at: previous, includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+          if targets.count == 1, targets[0].lastPathComponent == "familiar-diagnostics.json" {
+            let item = try targets[0].resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+            if item.isRegularFile == true, item.isSymbolicLink != true {
+              try fm.removeItem(at: targets[0])
+              try fm.removeItem(at: previous)
+            }
+          }
+        }
+      }
+      guard try fm.contentsOfDirectory(at: reports, includingPropertiesForKeys: nil).count < 8 else {
+        result(false); return
+      }
+      try fm.createDirectory(at: directory, withIntermediateDirectories: false)
+      try bytes.data.write(to: file, options: [.atomic, .completeFileProtection])
+    } catch {
+      try? FileManager.default.removeItem(at: directory)
+      result(false)
+      return
+    }
+    diagnosticSharing = true
+    let share = UIActivityViewController(activityItems: [file], applicationActivities: nil)
+    if let popover = share.popoverPresentationController {
+      popover.sourceView = presenter.view
+      popover.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 1, height: 1)
+    }
+    share.completionWithItemsHandler = { [weak self] _, _, _, _ in
+      try? FileManager.default.removeItem(at: directory)
+      self?.diagnosticSharing = false
+    }
+    presenter.present(share, animated: true)
+    result(true)
   }
 }
 
