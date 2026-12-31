@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:familiar/features/mobile_pairing/data/pairing_proof.dart';
@@ -10,6 +9,16 @@ import 'package:familiar/features/mobile_pairing/data/request_key_lease_codec.da
 import 'package:familiar/features/mobile_pairing/data/request_proof_https_fixture.dart';
 import 'package:familiar/features/mobile_pairing/domain/mobile_pairing.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:familiar/app/app.dart';
+import 'package:familiar/features/chat/data/demo_chat_repository.dart';
+import 'package:familiar/features/mobile_pairing/data/delegated_read_lab_port.dart';
+import 'package:familiar/features/mobile_pairing/presentation/delegated_read_lab_bloc.dart';
+import 'package:familiar/features/mobile_pairing/presentation/delegated_read_lab_screen.dart';
+
+import 'workspace_widget_test.dart' show key, size, tap;
 
 import 'support/pairing_crypto_fixture.dart';
 
@@ -58,12 +67,14 @@ class _Harness {
     this.key,
     this.data, {
     this.enrollmentKey,
+    this.leasePlan,
   });
   final Process process;
   final StreamIterator<String> lines;
   final Future<void> _stderr;
   final FixtureP256Signer key;
   final FixtureP256Signer? enrollmentKey;
+  final RequestKeyLeasePlan? leasePlan;
   Map<String, dynamic> data;
   bool _closed = false;
   static Future<Map<String, dynamic>> _read(
@@ -202,6 +213,7 @@ class _Harness {
         requestKey,
         ready,
         enrollmentKey: delegated ? key : null,
+        leasePlan: lease,
       );
       if (lease != null) {
         if (ready['enrollment_fingerprint'] != key.fingerprint) {
@@ -261,22 +273,25 @@ class _Harness {
     Set<int>? grantOverride,
     List<int>? trustOverride,
     DateTime Function()? clock,
-  }) => RequestProofHttpsFixture.trustedLoopback(
-    enabled: true,
-    origin: origin,
-    trustedCaPem: trustOverride ?? ca,
-    approvedCaSha256: trustOverride == null
-        ? field<String>('ca_sha256')
-        : sha256.convert(trustOverride).toString(),
-    binding: binding(
-      leafOverride: leafOverride,
-      coreOverride: coreOverride,
-      grantOverride: grantOverride,
+  }) => HttpOverrides.runWithHttpOverrides(
+    () => RequestProofHttpsFixture.trustedLoopback(
+      enabled: true,
+      origin: origin,
+      trustedCaPem: trustOverride ?? ca,
+      approvedCaSha256: trustOverride == null
+          ? field<String>('ca_sha256')
+          : sha256.convert(trustOverride).toString(),
+      binding: binding(
+        leafOverride: leafOverride,
+        coreOverride: coreOverride,
+        grantOverride: grantOverride,
+      ),
+      volatileBearer: bearer,
+      signer: signer,
+      approve: (_) async => true,
+      clock: clock,
     ),
-    volatileBearer: bearer,
-    signer: signer,
-    approve: (_) async => true,
-    clock: clock,
+    _RealHttpOverrides(),
   );
 
   Future<Map<String, dynamic>> command(String command) async {
@@ -321,7 +336,10 @@ class _Harness {
     final context = SecurityContext(withTrustedRoots: false)
       ..setTrustedCertificatesBytes(ca);
     final leaf = field<String>('tls_leaf_sha256');
-    final client = HttpClient(context: context)..findProxy = (_) => 'DIRECT';
+    final client = HttpOverrides.runWithHttpOverrides(
+      () => HttpClient(context: context)..findProxy = (_) => 'DIRECT',
+      _RealHttpOverrides(),
+    );
     client.connectionFactory = (uri, proxyHost, proxyPort) async {
       if (uri.host != origin.host ||
           uri.port != origin.port ||
@@ -369,6 +387,61 @@ class _Harness {
       client.close(force: true);
     }
   }
+}
+
+class _RealHttpOverrides extends HttpOverrides {}
+
+/// Test-only method channel. There is deliberately no production native
+/// handler for request-key signing. This exercises the mocked platform
+/// boundary and the actual Dart proof client over real pinned TLS.
+class _ChannelRequestSigner extends _RequestSigner {
+  _ChannelRequestSigner(super.key);
+  static const channel = MethodChannel(
+    'tech.restoreinternet.familiar/test_request_key_v1',
+  );
+  @override
+  Future<Uint8List> publicKeySpkiDer() async {
+    return (await channel.invokeMethod<Uint8List>('publicKey'))!;
+  }
+
+  @override
+  Future<Uint8List> signRequestP256Sha256Der(Uint8List exactPayload) async {
+    signatures++;
+    return (await channel.invokeMethod<Uint8List>(
+      'signRequest',
+      exactPayload,
+    ))!;
+  }
+}
+
+class _ApprovedFixturePort implements DelegatedReadLabPort {
+  _ApprovedFixturePort(this.harness, this.signer)
+    : _review = DelegatedReadReview(
+        plan: harness.leasePlan!,
+        binding: harness.binding(),
+        enrollmentFingerprint: harness.enrollmentKey!.fingerprint,
+        nowUnix: DateTime.now().millisecondsSinceEpoch ~/ 1000,
+      );
+  final _Harness harness;
+  final _RequestSigner signer;
+  final DelegatedReadReview _review;
+  bool closed = false;
+  int opens = 0;
+  @override
+  DelegatedReadReview? get review => closed ? null : _review;
+  @override
+  Future<DelegatedReadTransport> openApproved(
+    DelegatedReadReview exactReview,
+  ) async {
+    if (closed || opens != 0 || !identical(exactReview, _review)) {
+      throw const PairingFailure(PairingFailureKind.forbidden);
+    }
+    opens++;
+    return harness.client(signer);
+  }
+
+  @override
+  void invalidate() => closed = true;
 }
 
 void main() {
@@ -704,4 +777,102 @@ void main() {
       expect((await h.command('count'))['requests'], 0);
     }, skip: delegatedEnabled ? false : delegatedSkip);
   }
+  testWidgets(
+    'actual Profile approval → mock platform key → delegated HTTPS history → server revoke',
+    (tester) async {
+      size(tester, const Size(390, 844));
+      late _Harness h;
+      var fixtureStarted = false;
+      late _ApprovedFixturePort port;
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      try {
+        final ready = await tester.runAsync(() async {
+          h = await _Harness.start(delegated: true);
+          fixtureStarted = true;
+          final signer = _ChannelRequestSigner(h.key);
+          messenger.setMockMethodCallHandler(_ChannelRequestSigner.channel, (
+            call,
+          ) async {
+            if (call.method == 'publicKey') return h.key.publicKeySpkiDer();
+            if (call.method == 'signRequest') {
+              final bytes = call.arguments as Uint8List;
+              expect(
+                ascii
+                    .decode(bytes)
+                    .startsWith('Assistessa/Familiar/RequestProof/v1\u0000'),
+                isTrue,
+              );
+              return h.key.signP256Sha256Der(bytes);
+            }
+            throw PlatformException(code: 'invalid');
+          });
+          port = _ApprovedFixturePort(h, signer);
+          return true;
+        });
+        expect(ready, true);
+        final access = DelegatedReadLabAccess(port: port);
+        await tester.pumpWidget(
+          RepositoryProvider.value(
+            value: access,
+            child: FamiliarApp(repository: DemoChatRepository()),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tap(tester, 'authDemoEntry');
+        await tap(tester, 'authSkipDemoPin');
+        await tap(tester, 'nav:profile');
+        await tap(tester, 'profileDelegatedReadLab');
+        expect(key('delegatedLabApprove'), findsOneWidget);
+        expect(port.opens, 0);
+        expect(await tester.runAsync(() => h.command('count')), {
+          'phase': 'count',
+          'requests': 0,
+        });
+        Future<void> act(String control, DelegatedLabStage finalStage) async {
+          final ok = await tester.runAsync(() async {
+            await tap(tester, control);
+            final bloc = tester
+                .element(find.byType(DelegatedReadLabScreen))
+                .read<DelegatedReadLabBloc>();
+            if (bloc.state.stage != finalStage) {
+              await bloc.stream
+                  .firstWhere((s) => s.stage == finalStage)
+                  .timeout(const Duration(seconds: 15));
+            }
+            return true;
+          });
+          expect(ok, true);
+          await tester.pumpAndSettle();
+        }
+
+        await act('delegatedLabApprove', DelegatedLabStage.connected);
+        expect(port.opens, 1);
+        await act('delegatedLabChat:1', DelegatedLabStage.connected);
+        expect(find.text('Synthetic hello'), findsOneWidget);
+        expect(find.text('Synthetic reply'), findsOneWidget);
+        expect(find.text('Synthetic foreign sentinel'), findsNothing);
+        expect(key('delegatedLabChat:2'), findsNothing);
+        await act('delegatedLabRevoke', DelegatedLabStage.closed);
+        expect(key('delegatedLabHistory:1'), findsNothing);
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Server confirmed session revocation'),
+          findsOneWidget,
+        );
+        expect(port.closed, true);
+        expect(tester.takeException(), isNull);
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+        messenger.setMockMethodCallHandler(_ChannelRequestSigner.channel, null);
+        if (fixtureStarted) {
+          await tester.runAsync(() async {
+            await h.close();
+          });
+        }
+      }
+    },
+    skip: !delegatedEnabled,
+  );
 }

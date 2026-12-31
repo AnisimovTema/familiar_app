@@ -21,6 +21,8 @@ import '../../memory/presentation/memory_screen.dart';
 import '../../plugins/presentation/plugin_catalog_screen.dart';
 import '../../mobile_pairing/presentation/paired_chat_lab_bloc.dart';
 import '../../mobile_pairing/presentation/paired_chat_lab_screen.dart';
+import '../../mobile_pairing/presentation/delegated_read_lab_bloc.dart';
+import '../../mobile_pairing/presentation/delegated_read_lab_screen.dart';
 import '../../../shared/presentation/familiar_editorial.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -31,6 +33,7 @@ class ProfileScreen extends StatelessWidget {
     final organizerRead = context.read<OrganizerReadBloc?>() != null;
     final scheduleRead = context.read<ScheduleReadBloc?>() != null;
     final pairedLab = context.read<PairedChatLabAccess?>();
+    final delegatedLab = context.watch<DelegatedReadLabAccess?>();
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       children: [
@@ -290,6 +293,39 @@ class ProfileScreen extends StatelessWidget {
                     onTap: () => openPairedChatLab(context, pairedLab),
                   ),
                 ],
+                if (delegatedLab != null)
+                  StreamBuilder<void>(
+                    stream: delegatedLab.invalidations,
+                    builder: (context, _) => delegatedLab.available
+                        ? Column(
+                            children: [
+                              const FamiliarEditorialDivider(),
+                              FamiliarTile(
+                                key: const Key('profileDelegatedReadLab'),
+                                title: Text(
+                                  orgText(
+                                    context,
+                                    'Delegated read lab',
+                                    'Сеанс чтения · лаборатория',
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  orgText(
+                                    context,
+                                    'Private synthetic test only',
+                                    'Только приватный тестовый контур',
+                                  ),
+                                ),
+                                trailing: const FamiliarIcon(
+                                  FamiliarGlyph.chevronRight,
+                                ),
+                                onTap: () =>
+                                    openDelegatedReadLab(context, delegatedLab),
+                              ),
+                            ],
+                          )
+                        : const SizedBox.shrink(),
+                  ),
                 const SizedBox(height: 24),
                 FamiliarSectionHeading(
                   orgText(context, 'Account & protection', 'Аккаунт и защита'),
