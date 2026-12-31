@@ -88,7 +88,7 @@ Run only against the isolated approved lab and interpreter:
     $env:FAMILIAR_CORE_TLS_PYTHON='<authorized test Python executable>'
     $env:FAMILIAR_CORE_TLS_HARNESS='<isolated core/tests/mobile_tls_harness.py>'
     $env:FAMILIAR_CORE_TLS_HARNESS_SHA256='f569220ac8741b8a95f08be6a9921976efbf9dcc6f374b5db734f4eb9c86458e'
-    flutter test --no-pub test/mobile_pairing_proof_test.dart test/mobile_pairing_core_https_test.dart
+    fvm flutter test --no-pub test/mobile_pairing_proof_test.dart test/mobile_pairing_core_https_test.dart
 
 Without these explicit inputs actual integration tests are skipped, offline
 proof tests always run. Full actual 9/9 HTTPS cases passed: exact proof and

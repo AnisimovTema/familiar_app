@@ -18,15 +18,13 @@ class MobileScopedHttpRepository
     implements MobileScopedReadRepository, MobileScopedConversationRepository {
   MobileScopedHttpRepository({
     required Uri fixtureOrigin,
-    required http.Client client,
-    required MobileSessionBearerStore bearerStore,
+    required this._client,
+    required this._bearerStore,
     DateTime Function()? clock,
     this.requestTimeout = const Duration(seconds: 10),
     this.enableMockConversationFixture = false,
     this.conversationTimeout = const Duration(seconds: 35),
   }) : _origin = fixtureOrigin,
-       _client = client,
-       _bearerStore = bearerStore,
        _clock = clock ?? DateTime.now {
     if (!fixtureOrigin.hasAuthority ||
         !const ['127.0.0.1', '::1'].contains(fixtureOrigin.host) ||
