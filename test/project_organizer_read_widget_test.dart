@@ -1,9 +1,11 @@
+import 'package:familiar/shared/presentation/familiar_editorial.dart';
 import 'package:familiar/app/app.dart';
 import 'package:familiar/features/chat/data/demo_chat_repository.dart';
 import 'package:familiar/features/project_organizer/presentation/project_organizer_read_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'support/project_organizer_fixture_rows.dart';
 import 'workspace_widget_test.dart' show key, tap, size;
 
@@ -221,9 +223,9 @@ void main() {
               gradient.begin == Alignment.topLeft &&
               gradient.end == Alignment.bottomRight &&
               gradient.colors.length == 3 &&
-              gradient.colors[0] == const Color(0xFF22202A) &&
-              gradient.colors[1] == const Color(0xFF312635) &&
-              gradient.colors[2] == const Color(0xFF232832),
+              gradient.colors[0] == FamiliarEditorialTheme.darkCanvasStops[0] &&
+              gradient.colors[1] == FamiliarEditorialTheme.darkCanvasStops[1] &&
+              gradient.colors[2] == FamiliarEditorialTheme.darkCanvasStops[2],
         ),
         true,
       );

@@ -178,17 +178,17 @@ class _ProjectOverviewScreenState extends State<ProjectOverviewScreen> {
         if (widget.onOpenOrganizer != null) ...[
           GlassPanel(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            child: ListTile(
+            child: FamiliarTile(
               key: const Key('projectOpenOrganizer'),
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.checklist_rtl),
+              leading: const FamiliarIcon(FamiliarGlyph.checklistRtl),
               title: Text(ru ? 'Органайзер проекта' : 'Project organizer'),
               subtitle: Text(
                 ru
                     ? 'Изолированный контур · только чтение'
                     : 'Isolated fixture · read only',
               ),
-              trailing: const Icon(Icons.chevron_right),
+              trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
               onTap: widget.onOpenOrganizer,
             ),
           ),
