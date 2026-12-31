@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:familiar/features/mobile_pairing/data/pairing_proof.dart';
 import 'package:familiar/features/mobile_pairing/data/request_proof_codec.dart';
+import 'package:familiar/features/mobile_pairing/data/request_key_lease_codec.dart';
 import 'package:familiar/features/mobile_pairing/data/request_proof_https_fixture.dart';
 import 'package:familiar/features/mobile_pairing/domain/mobile_pairing.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,11 +17,19 @@ final python = Platform.environment['FAMILIAR_PROOF_TLS_PYTHON'];
 final script = Platform.environment['FAMILIAR_PROOF_TLS_HARNESS'];
 final scriptSha = Platform.environment['FAMILIAR_PROOF_TLS_HARNESS_SHA256'];
 final actualEnabled = python != null && script != null && scriptSha != null;
+final delegatedScript = Platform.environment['FAMILIAR_DELEGATED_TLS_HARNESS'];
+final delegatedSha =
+    Platform.environment['FAMILIAR_DELEGATED_TLS_HARNESS_SHA256'];
+final delegatedEnabled =
+    python != null && delegatedScript != null && delegatedSha != null;
+const delegatedSkip = 'Set exact private delegated TLS harness path and hash';
 const skipReason =
     'Set exact private isolated Core proof TLS fixture paths and hash';
 Matcher failure(PairingFailureKind kind) =>
     isA<PairingFailure>().having((e) => e.kind, 'kind', kind);
 
+/// Mock OS signing port for actual wire tests: ephemeral software P-256 only.
+/// No production platform method/channel or native authorization is enabled.
 class _RequestSigner implements RequestProofLabSigner {
   _RequestSigner(this.key, {this.afterSign});
   final FixtureP256Signer key;
@@ -42,11 +51,19 @@ class _RequestSigner implements RequestProofLabSigner {
 
 /// Private pipe only. No raw child output, bearer or key in test logs/files.
 class _Harness {
-  _Harness(this.process, this.lines, this._stderr, this.key, this.data);
+  _Harness(
+    this.process,
+    this.lines,
+    this._stderr,
+    this.key,
+    this.data, {
+    this.enrollmentKey,
+  });
   final Process process;
   final StreamIterator<String> lines;
   final Future<void> _stderr;
   final FixtureP256Signer key;
+  final FixtureP256Signer? enrollmentKey;
   Map<String, dynamic> data;
   bool _closed = false;
   static Future<Map<String, dynamic>> _read(
@@ -66,15 +83,21 @@ class _Harness {
     }
   }
 
-  static Future<_Harness> start({String certProfile = 'valid'}) async {
-    if (sha256.convert(await File(script!).readAsBytes()).toString() !=
-        scriptSha) {
+  static Future<_Harness> start({
+    String certProfile = 'valid',
+    bool delegated = false,
+  }) async {
+    final chosenScript = delegated ? delegatedScript! : script!;
+    final chosenHash = delegated ? delegatedSha! : scriptSha!;
+    if (sha256.convert(await File(chosenScript).readAsBytes()).toString() !=
+        chosenHash) {
       throw StateError('Exact proof fixture hash mismatch');
     }
     final key = FixtureP256Signer();
+    final requestKey = delegated ? FixtureP256Signer() : key;
     final process = await Process.start(python!, [
       '-B',
-      script!,
+      chosenScript,
       '--enable-synthetic-loopback',
     ]);
     final lines = StreamIterator(
@@ -87,6 +110,10 @@ class _Harness {
           'public_key_spki_b64url': pairingBase64Url(
             await key.publicKeySpkiDer(),
           ),
+          if (delegated)
+            'request_key_spki_b64url': pairingBase64Url(
+              await requestKey.publicKeySpkiDer(),
+            ),
           'cert_profile': certProfile,
         }),
       );
@@ -120,13 +147,73 @@ class _Harness {
         }),
       );
       await process.stdin.flush();
+      RequestKeyLeasePlan? lease;
+      if (delegated) {
+        final envelope = await _read(lines);
+        if (envelope['phase'] != 'delegation' ||
+            envelope.length != 3 ||
+            envelope['signing_payload_b64url'] is! String ||
+            envelope['possession_payload_b64url'] is! String) {
+          throw StateError('Invalid private delegation envelope');
+        }
+        lease = RequestKeyLeasePlan.parse(
+          decodePairingBase64Url(envelope['signing_payload_b64url'] as String),
+          decodePairingBase64Url(
+            envelope['possession_payload_b64url'] as String,
+          ),
+        );
+        // Explicit fixture-only owner context: exact prior enrollment identity
+        // and known synthetic scope. The private fixture pipe is authorized;
+        // it does not represent a production trust or native signing service.
+        final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+        if (lease.enrollmentFingerprint != key.fingerprint ||
+            lease.requestFingerprint != requestKey.fingerprint ||
+            lease.deviceId != payload['device_id'] ||
+            lease.generation != payload['generation'] ||
+            lease.coreBindingDigest != payload['core_binding_sha256'] ||
+            lease.readChatIds.length != 1 ||
+            !lease.readChatIds.contains(1) ||
+            lease.expiresAt <= now ||
+            lease.expiresAt - now > 300) {
+          throw StateError('Private delegation not bound to approved fixture');
+        }
+        process.stdin.writeln(
+          jsonEncode({
+            'enrollment_signature_b64url': pairingBase64Url(
+              await key.signP256Sha256Der(lease.signingPayload),
+            ),
+            'possession_signature_b64url': pairingBase64Url(
+              await requestKey.signP256Sha256Der(lease.possessionPayload),
+            ),
+          }),
+        );
+        await process.stdin.flush();
+      }
       final ready = await _read(lines);
       if (ready['phase'] != 'ready' ||
           ready['actor_id'] != 'owner-local' ||
-          ready['key_fingerprint'] != key.fingerprint) {
+          ready['key_fingerprint'] != requestKey.fingerprint) {
         throw StateError('Wrong ready fixture identity');
       }
-      return _Harness(process, lines, stderr, key, ready);
+      final harness = _Harness(
+        process,
+        lines,
+        stderr,
+        requestKey,
+        ready,
+        enrollmentKey: delegated ? key : null,
+      );
+      if (lease != null) {
+        if (ready['enrollment_fingerprint'] != key.fingerprint) {
+          throw StateError('Wrong enrollment identity');
+        }
+        lease.validate(
+          harness.binding(),
+          key.fingerprint,
+          DateTime.now().millisecondsSinceEpoch ~/ 1000,
+        );
+      }
+      return harness;
     } catch (_) {
       await process.stdin.close();
       process.kill();
@@ -162,6 +249,9 @@ class _Harness {
     tlsLeafSha256: leafOverride ?? field<String>('tls_leaf_sha256'),
     bearerSha256: RequestProofBinding.hashVolatileBearer(bearer),
     sessionExpiresAt: field<int>('expires_at'),
+    requestKeyExpiresAt: enrollmentKey != null
+        ? field<int>('lease_expires_at')
+        : null,
     readChatIds: grantOverride ?? readIds,
   );
   RequestProofHttpsFixture client(
@@ -170,6 +260,7 @@ class _Harness {
     String? coreOverride,
     Set<int>? grantOverride,
     List<int>? trustOverride,
+    DateTime Function()? clock,
   }) => RequestProofHttpsFixture.trustedLoopback(
     enabled: true,
     origin: origin,
@@ -185,6 +276,7 @@ class _Harness {
     volatileBearer: bearer,
     signer: signer,
     approve: (_) async => true,
+    clock: clock,
   );
 
   Future<Map<String, dynamic>> command(String command) async {
@@ -483,5 +575,133 @@ void main() {
       expect(client.isOpen, isFalse);
       expect((await h.command('count'))['requests'], 0);
     }, skip: actualEnabled ? false : skipReason);
+  }
+  test(
+    'actual delegated Core session and scoped history, own revoke, no fallback',
+    () async {
+      final h = await _Harness.start(delegated: true);
+      addTearDown(h.close);
+      final signer = _RequestSigner(h.key);
+      final client = h.client(signer);
+      addTearDown(client.close);
+      final session = await client.verifySession();
+      expect(
+        session.expiresAt.millisecondsSinceEpoch ~/ 1000,
+        h.field<int>('lease_expires_at'),
+      );
+      final page = await client.loadMessages(h.readIds.single);
+      expect(page.items.map((row) => row.id), [1, 3]);
+      expect(await h.replay(signer), 401);
+      await expectLater(
+        client.loadMessages(h.foreignId),
+        throwsA(failure(PairingFailureKind.forbidden)),
+      );
+      await client.revoke();
+      expect(client.isOpen, isFalse);
+      final again = h.client(_RequestSigner(h.key));
+      addTearDown(again.close);
+      await expectLater(
+        again.verifySession(),
+        throwsA(failure(PairingFailureKind.unauthorized)),
+      );
+    },
+    skip: delegatedEnabled ? false : delegatedSkip,
+  );
+
+  test('actual delegated transport refuses enrolled key fallback', () async {
+    final h = await _Harness.start(delegated: true);
+    addTearDown(h.close);
+    final enrolled = _RequestSigner(h.enrollmentKey!);
+    final client = h.client(enrolled);
+    addTearDown(client.close);
+    await expectLater(
+      client.verifySession(),
+      throwsA(failure(PairingFailureKind.keyMismatch)),
+    );
+    expect(enrolled.signatures, 0);
+    expect((await h.command('count'))['requests'], 1);
+  }, skip: delegatedEnabled ? false : delegatedSkip);
+
+  for (final action in [
+    'revoke_grant',
+    'owner_revoke_lease',
+    'arm_revoke_before_publication',
+    'arm_expire_before_publication',
+  ]) {
+    test('actual delegated TLS $action drops scoped history', () async {
+      final h = await _Harness.start(delegated: true);
+      addTearDown(h.close);
+      final signer = _RequestSigner(
+        h.key,
+        afterSign: () async {
+          final ack = await h.command(action);
+          if (ack['ok'] != true) throw StateError('Fixture control failed');
+        },
+      );
+      final client = h.client(signer);
+      addTearDown(client.close);
+      await expectLater(
+        client.loadMessages(h.readIds.single),
+        throwsA(failure(PairingFailureKind.unauthorized)),
+      );
+      expect(signer.signatures, 1);
+      expect(client.isOpen, isFalse);
+      expect((await h.command('count'))['requests'], 2);
+    }, skip: delegatedEnabled ? false : delegatedSkip);
+  }
+  test('actual delegated local lease expiry during mock OS signing emits no target', () async {
+    final h = await _Harness.start(delegated: true);
+    addTearDown(h.close);
+    var now = DateTime.now();
+    final signer = _RequestSigner(
+      h.key,
+      afterSign: () async {
+        now = DateTime.fromMillisecondsSinceEpoch(
+          h.field<int>('lease_expires_at') * 1000,
+          isUtc: true,
+        );
+      },
+    );
+    final client = h.client(signer, clock: () => now);
+    addTearDown(client.close);
+    await expectLater(
+      client.loadMessages(h.readIds.single),
+      throwsA(failure(PairingFailureKind.expiredEnrollment)),
+    );
+    expect(client.isOpen, isFalse);
+    expect((await h.command('count'))['requests'], 1);
+  }, skip: delegatedEnabled ? false : delegatedSkip);
+
+  test('actual delegated unrelated CA denied before HTTP', () async {
+    final other = await _Harness.start(delegated: true);
+    final unrelatedCa = List<int>.from(other.ca);
+    await other.close();
+    final h = await _Harness.start(delegated: true);
+    addTearDown(h.close);
+    final signer = _RequestSigner(h.key);
+    final client = h.client(signer, trustOverride: unrelatedCa);
+    addTearDown(client.close);
+    await expectLater(client.verifySession(), throwsA(isA<PairingFailure>()));
+    expect(signer.signatures, 0);
+    expect((await h.command('count'))['requests'], 0);
+  }, skip: delegatedEnabled ? false : delegatedSkip);
+
+  for (final profile in ['wrong_san', 'expired', 'wrong_leaf']) {
+    test('actual delegated TLS $profile denied before HTTP', () async {
+      final h = await _Harness.start(
+        delegated: true,
+        certProfile: profile == 'wrong_leaf' ? 'valid' : profile,
+      );
+      addTearDown(h.close);
+      final signer = _RequestSigner(h.key);
+      final client = h.client(
+        signer,
+        leafOverride: profile == 'wrong_leaf' ? '0' * 64 : null,
+      );
+      addTearDown(client.close);
+      await expectLater(client.verifySession(), throwsA(isA<PairingFailure>()));
+      expect(signer.signatures, 0);
+      expect((await h.command('count'))['requests'], 0);
+    }, skip: delegatedEnabled ? false : delegatedSkip);
   }
 }

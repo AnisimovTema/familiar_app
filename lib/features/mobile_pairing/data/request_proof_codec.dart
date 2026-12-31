@@ -54,14 +54,18 @@ final class RequestProofBinding {
     required this.tlsLeafSha256,
     required this.bearerSha256,
     required this.sessionExpiresAt,
+    this.requestKeyExpiresAt,
     required Set<int> readChatIds,
   }) : readChatIds = Set.unmodifiable(readChatIds) {
+    final leaseExpiry = requestKeyExpiresAt;
     if (!_matches(_device, deviceId) ||
         !_matches(_session, sessionId) ||
         generation < 1 ||
         generation >= 2147483648 ||
         sessionExpiresAt < 1 ||
         sessionExpiresAt > 253402300799 ||
+        (leaseExpiry != null &&
+            (leaseExpiry < 1 || leaseExpiry > sessionExpiresAt)) ||
         ![
           keyFingerprint,
           coreBindingDigest,
@@ -81,6 +85,11 @@ final class RequestProofBinding {
       tlsLeafSha256,
       bearerSha256;
   final int generation, sessionExpiresAt;
+
+  /// Independently approved delegated-key lease expiry, distinct from the
+  /// original session expiry. Null only for the existing enrolled-key lab.
+  final int? requestKeyExpiresAt;
+  int get authorizationExpiresAt => requestKeyExpiresAt ?? sessionExpiresAt;
   final Set<int> readChatIds;
 
   static String hashVolatileBearer(String bearer) {
@@ -172,8 +181,8 @@ final class RequestProofChallenge {
   ) {
     if (expiresAt <= now ||
         expiresAt - now > 30 ||
-        expiresAt > binding.sessionExpiresAt ||
-        binding.sessionExpiresAt <= now) {
+        expiresAt > binding.authorizationExpiresAt ||
+        binding.authorizationExpiresAt <= now) {
       throw const PairingFailure(PairingFailureKind.expiredEnrollment);
     }
     final expected = {

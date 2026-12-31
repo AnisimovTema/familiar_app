@@ -46,10 +46,13 @@ final class RequestProofHttpsFixture {
       throw const PairingFailure(PairingFailureKind.originMismatch);
     }
     final sessionClock = clock ?? DateTime.now;
-    final lifetime =
-        binding.sessionExpiresAt -
-        sessionClock().millisecondsSinceEpoch ~/ 1000;
-    if (lifetime <= 0 || lifetime > 900) {
+    final currentUnix = sessionClock().millisecondsSinceEpoch ~/ 1000;
+    final lifetime = binding.sessionExpiresAt - currentUnix;
+    final authorizationLifetime = binding.authorizationExpiresAt - currentUnix;
+    if (lifetime <= 0 ||
+        lifetime > 900 ||
+        authorizationLifetime <= 0 ||
+        (binding.requestKeyExpiresAt != null && authorizationLifetime > 300)) {
       throw const PairingFailure(PairingFailureKind.expiredEnrollment);
     }
     if (RequestProofBinding.hashVolatileBearer(volatileBearer) !=
@@ -144,7 +147,7 @@ final class RequestProofHttpsFixture {
     );
     _expiry = Timer(
       DateTime.fromMillisecondsSinceEpoch(
-        _binding!.sessionExpiresAt * 1000,
+        _binding!.authorizationExpiresAt * 1000,
         isUtc: true,
       ).difference(_clock()),
       close,
@@ -162,7 +165,7 @@ final class RequestProofHttpsFixture {
   final _invalidations = StreamController<void>.broadcast();
   int _now() => _clock().millisecondsSinceEpoch ~/ 1000;
   bool get isOpen =>
-      !_closed && _binding != null && _binding!.sessionExpiresAt > _now();
+      !_closed && _binding != null && _binding!.authorizationExpiresAt > _now();
   Stream<void> get invalidations => _invalidations.stream;
 
   void close() {
@@ -324,7 +327,7 @@ final class RequestProofHttpsFixture {
         sessionId: binding.sessionId,
         generation: binding.generation,
         expiresAt: DateTime.fromMillisecondsSinceEpoch(
-          binding.sessionExpiresAt * 1000,
+          binding.authorizationExpiresAt * 1000,
           isUtc: true,
         ),
       );
