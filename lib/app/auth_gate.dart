@@ -24,17 +24,22 @@ import '../features/memory/data/demo_memory_repository.dart';
 import '../features/memory/presentation/memory_bloc.dart';
 import '../features/development/data/demo_development_repository.dart';
 import '../features/development/presentation/development_bloc.dart';
+import '../features/runtime_settings/data/demo_runtime_settings_repository.dart';
+import '../features/runtime_settings/domain/runtime_settings.dart';
+import '../features/runtime_settings/presentation/runtime_settings_bloc.dart';
 
 class AuthGate extends StatefulWidget {
   const AuthGate({
     required this.repository,
     required this.homeFeedRepository,
     required this.unlockedChild,
+    this.runtimeModePreviewRepository,
     super.key,
   });
   final ChatRepository repository;
   final HomeFeedRepository homeFeedRepository;
   final Widget unlockedChild;
+  final RuntimeModeRepository? runtimeModePreviewRepository;
 
   @override
   State<AuthGate> createState() => _AuthGateState();
@@ -108,6 +113,14 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
             key: ValueKey(session.id),
             providers: [
               RepositoryProvider(create: (_) => ExactPlanLabLedger()),
+              if (session.isDemo)
+                BlocProvider(
+                  create: (_) => RuntimeSettingsBloc(
+                    widget.runtimeModePreviewRepository ??
+                        const DemoRuntimeModeRepository(),
+                    const DemoLocalAsrSettingsRepository(),
+                  ),
+                ),
               BlocProvider(
                 create: (_) => WorkspaceBloc(
                   DemoWorkspaceRepository(russian: russian),
