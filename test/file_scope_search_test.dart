@@ -188,6 +188,50 @@ void main() {
   );
 
   testWidgets(
+    'stale row and actions cannot reopen after exact scope/query ABA',
+    (t) async {
+      size(t, const Size(390, 844));
+      await enter(t);
+      await openFiles(t);
+      await t.enterText(key('filesSearch'), 'dart');
+      await t.pumpAndSettle();
+      await tap(t, 'filesSearchScope');
+      final oldTap = t.widget<FamiliarTile>(key('fileRow:user:code')).onTap!;
+      await tap(t, 'filesAssistant');
+      await tap(t, 'filesPersonal');
+      await t.enterText(key('filesSearch'), 'dart');
+      await t.pumpAndSettle();
+      await tap(t, 'filesSearchScope');
+      expect(key('fileRow:user:code'), findsOneWidget);
+      oldTap();
+      await t.pumpAndSettle();
+      expect(key('fileBody'), findsNothing);
+      expect(t.takeException(), isNull);
+      await tap(t, 'fileRow:user:code');
+      expect(key('fileBody'), findsOneWidget);
+      await back(t);
+      await tap(t, 'filesAssistant');
+      await t.enterText(key('filesSearch'), 'dart');
+      await t.pumpAndSettle();
+      await tap(t, 'filesSearchScope');
+      final oldAction = t
+          .widget<FamiliarIconButton>(key('fileActions:assistant:code'))
+          .onPressed!;
+      await tap(t, 'filesPersonal');
+      await tap(t, 'filesAssistant');
+      await t.enterText(key('filesSearch'), 'dart');
+      await t.pumpAndSettle();
+      await tap(t, 'filesSearchScope');
+      oldAction();
+      await t.pumpAndSettle();
+      expect(key('fileOperation:copy'), findsNothing);
+      expect(t.takeException(), isNull);
+      await tap(t, 'fileActions:assistant:code');
+      expect(key('fileOperation:copy'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'project scope search accessible at 320 RU 150% and no other project results',
     (t) async {
       size(t, const Size(320, 640));

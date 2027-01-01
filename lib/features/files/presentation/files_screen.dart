@@ -44,6 +44,16 @@ class _FileBrowserState extends State<FileBrowser> {
   final _folders = <DemoFile>[];
   final _search = TextEditingController();
   int _limit = 20;
+  int _viewEpoch = 0;
+
+  void _updateView(VoidCallback update) {
+    if (!mounted) return;
+    setState(() {
+      _viewEpoch++;
+      update();
+    });
+  }
+
   bool _searchAllFolders = false;
   FileSort _sort = FileSort.nameAscending;
   FileGroup _group = FileGroup.none;
@@ -83,7 +93,7 @@ class _FileBrowserState extends State<FileBrowser> {
       }
     }
     HapticFeedback.selectionClick();
-    setState(() {
+    _updateView(() {
       if (scope != null && widget.project == null) {
         _scope = scope;
         _folders.clear();
@@ -130,8 +140,13 @@ class _FileBrowserState extends State<FileBrowser> {
       final query = _search.text;
       final searchAllFolders = _searchAllFolders;
       final viewRevision = bloc.state;
+      // Each list publication retires callbacks from the previous view, even
+      // when the same scope/query is revisited (ABA).
+      final viewEpoch = ++_viewEpoch;
       bool isCurrent() =>
           mounted &&
+          _viewEpoch == viewEpoch &&
+          context.mounted &&
           identical(context.read<FilesBloc>(), bloc) &&
           !bloc.isClosed &&
           bloc.state == viewRevision &&
@@ -244,7 +259,7 @@ class _FileBrowserState extends State<FileBrowser> {
             key: const Key('filesSearch'),
             controller: _search,
             maxLength: 120,
-            onChanged: (value) => setState(() {
+            onChanged: (value) => _updateView(() {
               if (value.trim().isEmpty) _searchAllFolders = false;
               _limit = 20;
             }),
@@ -272,7 +287,7 @@ class _FileBrowserState extends State<FileBrowser> {
                         'Clear search',
                         'Очистить поиск',
                       ),
-                      onPressed: () => setState(() {
+                      onPressed: () => _updateView(() {
                         _search.clear();
                         _searchAllFolders = false;
                         _limit = 20;
@@ -290,7 +305,7 @@ class _FileBrowserState extends State<FileBrowser> {
                   key: const Key('filesSearchFolder'),
                   label: Text(fileText(context, 'This folder', 'Эта папка')),
                   selected: !_searchAllFolders,
-                  onSelected: (_) => setState(() {
+                  onSelected: (_) => _updateView(() {
                     _searchAllFolders = false;
                     _limit = 20;
                   }),
@@ -305,7 +320,7 @@ class _FileBrowserState extends State<FileBrowser> {
                     ),
                   ),
                   selected: _searchAllFolders,
-                  onSelected: (_) => setState(() {
+                  onSelected: (_) => _updateView(() {
                     _searchAllFolders = true;
                     _limit = 20;
                   }),
@@ -334,7 +349,7 @@ class _FileBrowserState extends State<FileBrowser> {
                             _FileViewOptions(sort: _sort, group: _group),
                       );
                   if (!mounted || result == null) return;
-                  setState(() {
+                  _updateView(() {
                     _sort = result.$1;
                     _group = result.$2;
                     _limit = 20;
@@ -452,7 +467,7 @@ class _FileBrowserState extends State<FileBrowser> {
             if (page.items.length < page.total)
               FamiliarTextButton(
                 key: const Key('filesMore'),
-                onPressed: () => setState(() => _limit += 20),
+                onPressed: () => _updateView(() => _limit += 20),
                 child: Text(fileText(context, 'Show more', 'Показать больше')),
               ),
           ],
@@ -538,7 +553,9 @@ class _FileRow extends StatelessWidget {
             icon: const FamiliarIcon(FamiliarGlyph.tune),
             tooltip: fileText(context, 'File actions', 'Действия с файлом'),
             onPressed: () {
-              if (!isCurrent() || file.scope != scope) return;
+              if (!context.mounted || !isCurrent() || file.scope != scope) {
+                return;
+              }
               pushFilesRoute(
                 context,
                 context.read<FilesBloc>(),
@@ -549,7 +566,7 @@ class _FileRow extends StatelessWidget {
           )
         : const FamiliarIcon(FamiliarGlyph.chevronRight),
     onTap: () {
-      if (!isCurrent() || file.scope != scope) return;
+      if (!context.mounted || !isCurrent() || file.scope != scope) return;
       if (file.kind == FileKind.folder) {
         onOpenFolder(file);
       } else {

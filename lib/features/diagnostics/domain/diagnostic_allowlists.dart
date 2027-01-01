@@ -157,7 +157,7 @@ const safeFileBounds = <String, (int, int)>{
   'features/files/presentation/file_management_screen.dart': (441, 111),
   'features/files/presentation/files_bloc.dart': (121, 83),
   'features/files/presentation/files_navigation.dart': (39, 77),
-  'features/files/presentation/files_screen.dart': (905, 86),
+  'features/files/presentation/files_screen.dart': (922, 86),
   'features/home/data/demo_home_feed_repository.dart': (112, 80),
   'features/home/domain/home_feed.dart': (80, 78),
   'features/home/presentation/home_bloc.dart': (305, 81),
