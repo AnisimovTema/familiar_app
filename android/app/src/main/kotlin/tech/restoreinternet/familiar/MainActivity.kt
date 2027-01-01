@@ -45,7 +45,8 @@ class MainActivity : FlutterActivity() {
                     bytes.size > 48 * 1024 || isFinishing || isDestroyed || !hasWindowFocus()) {
                     result.success(false)
                 } else {
-                    try {
+                    var created: File? = null
+                    val launched = try {
                         val folder = File(cacheDir, "diagnostic-shares")
                         check(folder.isDirectory || folder.mkdir())
                         // Limit previous temp reports. Never traverse outside this private directory.
@@ -56,6 +57,7 @@ class MainActivity : FlutterActivity() {
                         check((folder.listFiles()?.size ?: Int.MAX_VALUE) < 8)
                         val file = File(folder, "report-" + UUID.randomUUID().toString() + ".json")
                         check(file.createNewFile())
+                        created = file
                         file.writeBytes(bytes)
                         val uri = FileProvider.getUriForFile(this, packageName + ".diagnostic-share", file)
                         val send = Intent(Intent.ACTION_SEND).apply {
@@ -64,11 +66,16 @@ class MainActivity : FlutterActivity() {
                             clipData = ClipData.newRawUri("Familiar diagnostics", uri)
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
+                        check(!isFinishing && !isDestroyed && hasWindowFocus())
                         startActivity(Intent.createChooser(send, null))
-                        result.success(true)
+                        true
                     } catch (_: Exception) {
-                        result.success(false)
+                        // Only the file owned by this attempt; never remove a
+                        // prior report that an accepted chooser may still read.
+                        try { created?.delete() } catch (_: Exception) {}
+                        false
                     }
+                    result.success(launched)
                 }
             }
         }
