@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../features/auth/presentation/auth_bloc.dart';
+import '../features/diagnostics/domain/diagnostics.dart';
+import '../features/diagnostics/domain/diagnostic_session_binding.dart';
 import '../features/auth/presentation/auth_screens.dart';
 import '../features/chat/domain/chat_repository.dart';
 import '../features/chat/data/demo_chat_repository.dart';
@@ -53,6 +55,46 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   PairedChatLabAccess? _pairedChatAccess;
   DelegatedReadLabAccess? _delegatedReadAccess;
   bool _backgrounded = false;
+  bool _diagnosticsInactive = false;
+  DiagnosticSessionBinding? _diagnostics;
+  bool _diagnosticsInitialized = false;
+  AuthBloc? _diagnosticsAuth;
+
+  void _syncDiagnostics(AuthBloc auth) {
+    // A listener from a replaced provider must never bind its state to the
+    // current ring. Authorization also denies the old ring as soon as the
+    // provider changes, before the next dependency reconciliation.
+    if (!mounted || !identical(context.read<AuthBloc>(), auth)) return;
+    if (!identical(_diagnosticsAuth, auth)) {
+      _diagnosticsAuth = auth;
+      _diagnostics?.update(
+        identity: null,
+        eligible: false,
+        visible: false,
+        authorized: () => false,
+      );
+    }
+    final session = auth.state.session;
+    bool allowed() =>
+        mounted &&
+        identical(_diagnosticsAuth, auth) &&
+        identical(context.read<AuthBloc>(), auth) &&
+        !auth.isClosed &&
+        !_backgrounded &&
+        !_diagnosticsInactive &&
+        identical(auth.state.session, session) &&
+        auth.state.stage == AuthStage.unlocked &&
+        !auth.state.busy &&
+        session?.isDemo == true;
+    // No real owner authority is implemented in the current entry. Only the
+    // explicitly synthetic session captures volatile scoped diagnostics.
+    _diagnostics?.update(
+      identity: session,
+      eligible: session?.isDemo == true,
+      visible: allowed(),
+      authorized: allowed,
+    );
+  }
 
   void _invalidateDelegatedAccess() {
     // Invalidate the cached instance, even if a replaced provider has not yet
@@ -65,6 +107,12 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (!_diagnosticsInitialized) {
+      _diagnosticsInitialized = true;
+      final startup = Diagnostics.active;
+      if (startup != null) _diagnostics = DiagnosticSessionBinding(startup);
+    }
+    _syncDiagnostics(context.watch<AuthBloc>());
     final delegated = context.watch<DelegatedReadLabAccess?>();
     if (!identical(delegated, _delegatedReadAccess)) {
       _delegatedReadAccess?.invalidate();
@@ -95,6 +143,8 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _diagnosticsAuth = null;
+    _diagnostics?.dispose();
     _pairedChatAccess?.invalidate();
     _delegatedReadAccess?.invalidate();
     WidgetsBinding.instance.removeObserver(this);
@@ -107,14 +157,24 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
     // locks configured sessions without treating a prompt as a background.
     if (state == AppLifecycleState.resumed) {
       _backgrounded = false;
+      _diagnosticsInactive = false;
+      _syncDiagnostics(context.read<AuthBloc>());
       context.read<AuthBloc>().add(
         const AuthLifecycleChanged(backgrounded: false),
       );
+    } else if (state == AppLifecycleState.inactive) {
+      // Diagnostic preview is more conservative than app PIN behavior:
+      // mask it at inactive before the OS can suspend Flutter frames. This
+      // is not a native app-switcher screenshot/privacy guarantee.
+      _diagnosticsInactive = true;
+      _syncDiagnostics(context.read<AuthBloc>());
     } else if (state == AppLifecycleState.hidden ||
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
       context.read<PairedChatLabAccess?>()?.invalidate();
       _backgrounded = true;
+      _diagnosticsInactive = true;
+      _syncDiagnostics(context.read<AuthBloc>());
       _invalidateDelegatedAccess();
       context.read<AuthBloc>().add(
         const AuthLifecycleChanged(backgrounded: true),
@@ -126,6 +186,13 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     return MultiBlocListener(
       listeners: [
+        BlocListener<AuthBloc, AuthState>(
+          listenWhen: (previous, current) =>
+              !identical(previous.session, current.session) ||
+              previous.stage != current.stage ||
+              previous.busy != current.busy,
+          listener: (context, _) => _syncDiagnostics(context.read<AuthBloc>()),
+        ),
         BlocListener<AuthBloc, AuthState>(
           listenWhen: (previous, current) =>
               previous.session?.id != current.session?.id,

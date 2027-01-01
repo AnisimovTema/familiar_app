@@ -4,6 +4,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../features/chat/domain/chat_repository.dart';
+import '../features/diagnostics/domain/diagnostics.dart';
+import '../features/diagnostics/data/diagnostic_observers.dart';
 import '../features/auth/data/demo_auth_repository.dart';
 import '../features/auth/data/demo_pin_protection_repository.dart';
 import '../features/auth/domain/auth_repository.dart';
@@ -169,6 +171,7 @@ class FamiliarApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Familiar',
+      navigatorObservers: [DiagnosticNavigationObserver()],
       debugShowCheckedModeBanner: false,
       theme: themeFor(Brightness.light),
       darkTheme: themeFor(Brightness.dark),
@@ -201,11 +204,43 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _index = 1;
   final _contentKey = GlobalKey();
+  void _select(
+    int index,
+    AuthBloc auth,
+    AuthSession? session,
+    Diagnostics? log,
+  ) {
+    if (!mounted ||
+        !identical(context.read<AuthBloc>(), auth) ||
+        auth.isClosed ||
+        auth.state.stage != AuthStage.unlocked ||
+        auth.state.busy ||
+        !identical(auth.state.session, session) ||
+        !identical(Diagnostics.active, log) ||
+        (log != null && !log.available) ||
+        index < 0 ||
+        index > 2 ||
+        index == _index) {
+      return;
+    }
+    log?.record(
+      [
+        DiagnosticEvent.tabHome,
+        DiagnosticEvent.tabChat,
+        DiagnosticEvent.tabProfile,
+      ][index],
+    );
+    setState(() => _index = index);
+  }
 
   @override
   Widget build(BuildContext context) {
     final ru = Localizations.localeOf(context).languageCode == 'ru';
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final auth = context.read<AuthBloc>();
+    final session = auth.state.session;
+    final log = Diagnostics.active;
+    void select(int index) => _select(index, auth, session, log);
     return Scaffold(
       body: DecoratedBox(
         decoration: BoxDecoration(
@@ -236,7 +271,7 @@ class _AppShellState extends State<AppShell> {
                         final chat = workspace.activeChat;
                         final projectId = chat.projectId;
                         return HomeScreen(
-                          onOpenChat: () => setState(() => _index = 1),
+                          onOpenChat: () => select(1),
                           onOpenOrganizer: () => openOrganizer(context),
                           activeChatTitle: chat.title,
                           activeProjectTitle: projectId == null
@@ -259,7 +294,7 @@ class _AppShellState extends State<AppShell> {
               final nav = GlassNavigation(
                 axis: rail ? Axis.vertical : Axis.horizontal,
                 selectedIndex: _index,
-                onSelected: (index) => setState(() => _index = index),
+                onSelected: select,
                 destinations: [
                   GlassDestination(
                     id: 'home',

@@ -5,6 +5,10 @@ import '../features/chat/data/demo_chat_repository.dart';
 import '../shared/presentation/familiar_editorial.dart';
 import '../shared/presentation/glass_panel.dart';
 import 'app.dart';
+import '../features/diagnostics/domain/diagnostics.dart';
+import '../features/diagnostics/data/diagnostic_observers.dart';
+import '../features/diagnostics/presentation/diagnostic_screen.dart';
+import '../shared/presentation/familiar_controls.dart';
 import 'build_config.dart';
 
 /// No real repository/auth/session can be created through this entry yet.
@@ -19,6 +23,7 @@ class _BlockedConnectionApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Familiar',
+    navigatorObservers: [DiagnosticNavigationObserver()],
     debugShowCheckedModeBanner: false,
     theme: FamiliarApp.themeFor(Brightness.light),
     darkTheme: FamiliarApp.themeFor(Brightness.dark),
@@ -97,6 +102,23 @@ class _BlockedConnectionScreen extends StatelessWidget {
                             ? 'Демо не будет запущено автоматически. Данные не отправляются.'
                             : 'Demo will not start automatically. No data is sent.',
                       ),
+                      if (Diagnostics.active case final log?)
+                        FamiliarButton(
+                          kind: FamiliarButtonKind.outline,
+                          onPressed: () {
+                            if (!context.mounted ||
+                                !identical(Diagnostics.active, log) ||
+                                !log.available) {
+                              return;
+                            }
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => DiagnosticScreen(log: log),
+                              ),
+                            );
+                          },
+                          child: Text(ru ? 'Диагностика' : 'Diagnostics'),
+                        ),
                     ],
                   ),
                 ),

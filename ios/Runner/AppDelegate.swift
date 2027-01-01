@@ -8,6 +8,13 @@ import CryptoKit
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private var pairingKeyBridge: PairingKeyBridge?
   private var pairingKeyChannel: FlutterMethodChannel?
+  private var diagnosticChannel: FlutterMethodChannel?
+  private var diagnosticShareToken: UUID?
+  private var diagnosticShareController: UIActivityViewController?
+  private var diagnosticDismissObserver: DiagnosticShareDismissObserver?
+  // A dismissed but not yet activity-completed file is not eligible for
+  // stale cleanup in this process: an extension may still hold its URL.
+  private var diagnosticRetainedDirectories = Set<String>()
 
   override func application(
     _ application: UIApplication,
@@ -18,6 +25,14 @@ import CryptoKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    if let diagnostics = engineBridge.pluginRegistry.registrar(forPlugin: "FamiliarDiagnosticShare") {
+      let channel = FlutterMethodChannel(name: "tech.restoreinternet.familiar/diagnostic_share_v1", binaryMessenger: diagnostics.messenger())
+      channel.setMethodCallHandler { [weak self] call, result in
+        guard let self else { result(false); return }
+        self.shareDiagnostic(call, result)
+      }
+      diagnosticChannel = channel
+    }
     guard let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "FamiliarPairingKeyBridge") else {
       return
     }
@@ -31,6 +46,142 @@ import CryptoKit
     }
     pairingKeyBridge = bridge
     pairingKeyChannel = channel
+  }
+  private func shareDiagnostic(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
+    guard call.method == "share", let bytes = call.arguments as? FlutterStandardTypedData,
+          !bytes.data.isEmpty, bytes.data.count <= 48 * 1024,
+          Thread.isMainThread, diagnosticShareToken == nil, UIApplication.shared.applicationState == .active,
+          let scenes = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
+            .first(where: { $0.activationState == .foregroundActive }),
+          let root = scenes.windows.first(where: { $0.isKeyWindow })?.rootViewController
+    else { result(false); return }
+    // A native sheet only. No configured receiver or networking.
+    var presenter = root
+    while let next = presenter.presentedViewController { presenter = next }
+    func canPresent() -> Bool {
+      guard UIApplication.shared.applicationState == .active,
+            scenes.activationState == .foregroundActive,
+            let window = presenter.viewIfLoaded?.window,
+            window.isKeyWindow, window.windowScene === scenes,
+            presenter.presentedViewController == nil
+      else { return false }
+      var current: UIViewController? = presenter
+      while let controller = current {
+        guard !controller.isBeingPresented, !controller.isBeingDismissed,
+              controller.transitionCoordinator == nil
+        else { return false }
+        current = controller.presentingViewController ?? controller.parent
+      }
+      return true
+    }
+    guard canPresent() else { result(false); return }
+    let fm = FileManager.default
+    let reports = fm.temporaryDirectory.appendingPathComponent("familiar-diagnostic-reports-v1", isDirectory: true)
+    let directory = reports.appendingPathComponent(UUID().uuidString, isDirectory: true)
+    let file = directory.appendingPathComponent("familiar-diagnostics.json")
+    do {
+      try fm.createDirectory(at: reports, withIntermediateDirectories: true)
+      let contents = try fm.contentsOfDirectory(at: reports, includingPropertiesForKeys: [.contentModificationDateKey, .isDirectoryKey, .isSymbolicLinkKey])
+      for previous in contents {
+        let v = try previous.resourceValues(forKeys: [.contentModificationDateKey, .isDirectoryKey, .isSymbolicLinkKey])
+        if !diagnosticRetainedDirectories.contains(previous.standardizedFileURL.path),
+           UUID(uuidString: previous.lastPathComponent) != nil, v.isDirectory == true, v.isSymbolicLink != true,
+           let modified = v.contentModificationDate, Date().timeIntervalSince(modified) > 3600 {
+          let targets = try fm.contentsOfDirectory(at: previous, includingPropertiesForKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+          if targets.count == 1, targets[0].lastPathComponent == "familiar-diagnostics.json" {
+            let item = try targets[0].resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+            if item.isRegularFile == true, item.isSymbolicLink != true {
+              try fm.removeItem(at: targets[0])
+              try fm.removeItem(at: previous)
+            }
+          }
+        }
+      }
+      guard try fm.contentsOfDirectory(at: reports, includingPropertiesForKeys: nil).count < 8 else {
+        result(false); return
+      }
+      try fm.createDirectory(at: directory, withIntermediateDirectories: false)
+      try bytes.data.write(to: file, options: [.atomic, .completeFileProtection])
+    } catch {
+      try? FileManager.default.removeItem(at: directory)
+      result(false)
+      return
+    }
+    guard canPresent() else {
+      try? fm.removeItem(at: directory)
+      result(false)
+      return
+    }
+    let token = UUID()
+    diagnosticShareToken = token
+    let share = UIActivityViewController(activityItems: [file], applicationActivities: nil)
+    if let popover = share.popoverPresentationController {
+      popover.sourceView = presenter.view
+      popover.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 1, height: 1)
+    }
+    // Retain the exact pending/active controller. UIKit may associate and
+    // display it after returning from present(), with no rejection callback.
+    diagnosticShareController = share
+    diagnosticRetainedDirectories.insert(directory.standardizedFileURL.path)
+    var reported = false
+    var completed = false
+    func report(_ accepted: Bool) {
+      guard !reported else { return }
+      reported = true
+      result(accepted)
+    }
+    let release: () -> Void = { [weak self] in
+      guard let self, self.diagnosticShareToken == token else { return }
+      self.diagnosticShareToken = nil
+      self.diagnosticShareController = nil
+      self.diagnosticDismissObserver = nil
+    }
+    let finish: () -> Void = { [weak self] in
+      guard !completed else { return }
+      completed = true
+      try? fm.removeItem(at: directory)
+      self?.diagnosticRetainedDirectories.remove(directory.standardizedFileURL.path)
+      release()
+      report(true)
+    }
+    share.completionWithItemsHandler = { _, _, _, _ in
+      if Thread.isMainThread { finish() }
+      else { DispatchQueue.main.async(execute: finish) }
+    }
+    let dismissal = DiagnosticShareDismissObserver { [weak self, weak share] controller in
+      guard let self, let share,
+            self.diagnosticShareToken == token,
+            self.diagnosticShareController === share,
+            controller.presentedViewController === share
+      else { return }
+      // UIKit confirms the exact sheet was dismissed, but not that a
+      // receiver has stopped reading. Permit retry, retaining only this
+      // attempt's file until its activity completion or process restart.
+      release()
+      report(false)
+    }
+    diagnosticDismissObserver = dismissal
+    share.presentationController?.delegate = dismissal
+    presenter.present(share, animated: true) {
+      report(true)
+    }
+    share.presentationController?.delegate = dismissal
+    // A timeout only concludes the Dart request with an unconfirmed status.
+    // It never concludes native presentation, frees its token or deletes
+    // its file. A late successful presentation must retain exact bytes.
+    DispatchQueue.main.asyncAfter(deadline: .now() + 10) {
+      report(false)
+    }
+  }
+}
+
+private final class DiagnosticShareDismissObserver: NSObject, UIAdaptivePresentationControllerDelegate {
+  private let dismissed: (UIPresentationController) -> Void
+  init(_ dismissed: @escaping (UIPresentationController) -> Void) {
+    self.dismissed = dismissed
+  }
+  func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+    dismissed(presentationController)
   }
 }
 

@@ -1,5 +1,10 @@
 package tech.restoreinternet.familiar
 
+import android.content.ClipData
+import android.content.Intent
+import androidx.core.content.FileProvider
+import java.io.File
+import java.util.UUID
 import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
 import android.os.Build
@@ -27,10 +32,53 @@ private const val CHANNEL = "tech.restoreinternet.familiar/pairing_key_v1"
 
 class MainActivity : FlutterActivity() {
     private var keyChannel: MethodChannel? = null
+    private var diagnosticChannel: MethodChannel? = null
     private var keyBridge: PairingKeyBridge? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        diagnosticChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger,
+            "tech.restoreinternet.familiar/diagnostic_share_v1").also {
+            it.setMethodCallHandler { call, result ->
+                val bytes = call.arguments as? ByteArray
+                if (call.method != "share" || bytes == null || bytes.isEmpty() ||
+                    bytes.size > 48 * 1024 || isFinishing || isDestroyed || !hasWindowFocus()) {
+                    result.success(false)
+                } else {
+                    var created: File? = null
+                    val launched = try {
+                        val folder = File(cacheDir, "diagnostic-shares")
+                        check(folder.isDirectory || folder.mkdir())
+                        // Limit previous temp reports. Never traverse outside this private directory.
+                        val now = System.currentTimeMillis()
+                        val files = folder.listFiles() ?: error("unavailable")
+                        files.filter { it.isFile && it.name.matches(Regex("report-[a-f0-9-]{36}\\.json")) &&
+                            now - it.lastModified() > 60 * 60 * 1000 }.forEach { it.delete() }
+                        check((folder.listFiles()?.size ?: Int.MAX_VALUE) < 8)
+                        val file = File(folder, "report-" + UUID.randomUUID().toString() + ".json")
+                        check(file.createNewFile())
+                        created = file
+                        file.writeBytes(bytes)
+                        val uri = FileProvider.getUriForFile(this, packageName + ".diagnostic-share", file)
+                        val send = Intent(Intent.ACTION_SEND).apply {
+                            type = "application/json"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            clipData = ClipData.newRawUri("Familiar diagnostics", uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        check(!isFinishing && !isDestroyed && hasWindowFocus())
+                        startActivity(Intent.createChooser(send, null))
+                        true
+                    } catch (_: Exception) {
+                        // Only the file owned by this attempt; never remove a
+                        // prior report that an accepted chooser may still read.
+                        try { created?.delete() } catch (_: Exception) {}
+                        false
+                    }
+                    result.success(launched)
+                }
+            }
+        }
         val bridge = PairingKeyBridge(this)
         keyBridge = bridge
         keyChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).also {
@@ -39,6 +87,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        diagnosticChannel?.setMethodCallHandler(null)
+        diagnosticChannel = null
         keyBridge?.close()
         keyChannel?.setMethodCallHandler(null)
         keyBridge = null
