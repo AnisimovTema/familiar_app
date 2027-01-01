@@ -69,7 +69,8 @@ void main() {
       await tester.pump();
       expect(status(tester), 'Transcribing · demo');
       await tester.pump(const Duration(milliseconds: 200));
-      expect(status(tester), 'Speaking state · silent demo');
+      expect(status(tester), 'Text reply · silent demo');
+      expect(find.text('Speaking state · silent demo'), findsNothing);
       expect(key('voiceInterrupt'), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 700));
       await tester.pumpAndSettle();
@@ -98,7 +99,8 @@ void main() {
       await tester.pump();
       expect(status(tester), 'Transcribing · demo');
       await tester.pump(const Duration(milliseconds: 200));
-      expect(status(tester), 'Speaking state · silent demo');
+      expect(status(tester), 'Text reply · silent demo');
+      expect(find.text('Speaking state · silent demo'), findsNothing);
       await tester.tap(key('voiceInterrupt'));
       await tester.pump();
       expect(status(tester), 'Interrupted · demo');

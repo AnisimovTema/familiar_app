@@ -75,6 +75,19 @@ class DiagnosticBlocObserver extends BlocObserver {
   }
 
   @override
+  void onChange(BlocBase bloc, Change change) {
+    // Cubit emits changes without Bloc events/transitions. Record only the
+    // existing state-free transition category and controller type, using its
+    // original scope. Regular Bloc already has onTransition; don't double log.
+    if (bloc is Cubit) {
+      try {
+        _current(bloc)?.record(DiagnosticEvent.blocTransition, bloc: bloc);
+      } catch (_) {}
+    }
+    super.onChange(bloc, change);
+  }
+
+  @override
   void onError(BlocBase bloc, Object error, StackTrace stackTrace) {
     try {
       _current(bloc)

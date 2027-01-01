@@ -44,6 +44,17 @@ class _FileBrowserState extends State<FileBrowser> {
   final _folders = <DemoFile>[];
   final _search = TextEditingController();
   int _limit = 20;
+  int _viewEpoch = 0;
+
+  void _updateView(VoidCallback update) {
+    if (!mounted) return;
+    setState(() {
+      _viewEpoch++;
+      update();
+    });
+  }
+
+  bool _searchAllFolders = false;
   FileSort _sort = FileSort.nameAscending;
   FileGroup _group = FileGroup.none;
   @override
@@ -52,20 +63,54 @@ class _FileBrowserState extends State<FileBrowser> {
     super.dispose();
   }
 
-  void _navigate({FileScope? scope, int? depth, DemoFile? folder}) {
+  void _navigate({
+    FileScope? scope,
+    int? depth,
+    DemoFile? folder,
+    List<DemoFile>? trail,
+  }) {
+    if (!mounted) return;
+    if (trail != null) {
+      // Only a current whole-scope result can replace the breadcrumb.
+      if (!_searchAllFolders || folder == null || folder.scope != _scope) {
+        return;
+      }
+      final bloc = context.read<FilesBloc>();
+      String? parent;
+      try {
+        for (final entry in [...trail, folder]) {
+          final current = bloc.read(_scope, entry.id);
+          if (current.kind != FileKind.folder ||
+              current.scope != _scope ||
+              current.parentId != parent ||
+              current.revision != entry.revision) {
+            return;
+          }
+          parent = current.id;
+        }
+      } on FilesException {
+        return;
+      }
+    }
     HapticFeedback.selectionClick();
-    setState(() {
+    _updateView(() {
       if (scope != null && widget.project == null) {
         _scope = scope;
         _folders.clear();
       }
       if (depth != null) _folders.removeRange(depth, _folders.length);
+      if (trail != null) {
+        _folders
+          ..clear()
+          ..addAll(trail);
+      }
       if (folder != null &&
           folder.scope == _scope &&
           folder.kind == FileKind.folder) {
         _folders.add(folder);
       }
       _search.clear();
+      _searchAllFolders = false;
       _limit = 20;
     });
   }
@@ -90,12 +135,32 @@ class _FileBrowserState extends State<FileBrowser> {
   Widget build(BuildContext context) => BlocBuilder<FilesBloc, int>(
     builder: (context, _) {
       final bloc = context.read<FilesBloc>();
+      final scope = _scope;
+      final folderId = _folders.lastOrNull?.id;
+      final query = _search.text;
+      final searchAllFolders = _searchAllFolders;
+      final viewRevision = bloc.state;
+      // Each list publication retires callbacks from the previous view, even
+      // when the same scope/query is revisited (ABA).
+      final viewEpoch = ++_viewEpoch;
+      bool isCurrent() =>
+          mounted &&
+          _viewEpoch == viewEpoch &&
+          context.mounted &&
+          identical(context.read<FilesBloc>(), bloc) &&
+          !bloc.isClosed &&
+          bloc.state == viewRevision &&
+          _scope == scope &&
+          _folders.lastOrNull?.id == folderId &&
+          _search.text == query &&
+          _searchAllFolders == searchAllFolders;
       FilePage? page;
       try {
         page = bloc.list(
-          _scope,
-          folderId: _folders.lastOrNull?.id,
-          query: _search.text,
+          scope,
+          folderId: folderId,
+          query: query,
+          searchAllFolders: searchAllFolders,
           limit: _limit,
           sort: _sort,
           group: _group,
@@ -194,17 +259,75 @@ class _FileBrowserState extends State<FileBrowser> {
             key: const Key('filesSearch'),
             controller: _search,
             maxLength: 120,
-            onChanged: (_) => setState(() => _limit = 20),
+            onChanged: (value) => _updateView(() {
+              if (value.trim().isEmpty) _searchAllFolders = false;
+              _limit = 20;
+            }),
             decoration: InputDecoration(
               prefixIcon: const FamiliarIcon(FamiliarGlyph.search),
               counterText: '',
-              hintText: fileText(
-                context,
-                'Search this folder',
-                'Поиск в этой папке',
-              ),
+              hintText: _searchAllFolders
+                  ? fileText(
+                      context,
+                      'Search this scope',
+                      'Поиск в этой области',
+                    )
+                  : fileText(
+                      context,
+                      'Search this folder',
+                      'Поиск в этой папке',
+                    ),
+              suffixIcon: _search.text.isEmpty
+                  ? null
+                  : FamiliarIconButton(
+                      key: const Key('filesClearSearch'),
+                      icon: const FamiliarIcon(FamiliarGlyph.clear),
+                      tooltip: fileText(
+                        context,
+                        'Clear search',
+                        'Очистить поиск',
+                      ),
+                      onPressed: () => _updateView(() {
+                        _search.clear();
+                        _searchAllFolders = false;
+                        _limit = 20;
+                      }),
+                    ),
             ),
           ),
+          if (_search.text.trim().isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                FamiliarChoiceChip(
+                  key: const Key('filesSearchFolder'),
+                  label: Text(fileText(context, 'This folder', 'Эта папка')),
+                  selected: !_searchAllFolders,
+                  onSelected: (_) => _updateView(() {
+                    _searchAllFolders = false;
+                    _limit = 20;
+                  }),
+                ),
+                FamiliarChoiceChip(
+                  key: const Key('filesSearchScope'),
+                  label: Text(
+                    fileText(
+                      context,
+                      'All folders in this scope',
+                      'Все папки этой области',
+                    ),
+                  ),
+                  selected: _searchAllFolders,
+                  onSelected: (_) => _updateView(() {
+                    _searchAllFolders = true;
+                    _limit = 20;
+                  }),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -226,7 +349,7 @@ class _FileBrowserState extends State<FileBrowser> {
                             _FileViewOptions(sort: _sort, group: _group),
                       );
                   if (!mounted || result == null) return;
-                  setState(() {
+                  _updateView(() {
                     _sort = result.$1;
                     _group = result.$2;
                     _limit = 20;
@@ -322,13 +445,29 @@ class _FileBrowserState extends State<FileBrowser> {
                 scope: _scope,
                 scopeLabel: _scopeLabel(context),
                 manageable: manageable,
-                onOpenFolder: (folder) => _navigate(folder: folder),
+                isCurrent: isCurrent,
+                locationLabel: searchAllFolders
+                    ? [
+                        _scopeLabel(context),
+                        ...?page.folderTrails[page.items[index].id]?.map(
+                          (entry) => entry.name,
+                        ),
+                      ].join(' › ')
+                    : null,
+                onOpenFolder: (folder) {
+                  if (!isCurrent()) return;
+                  final trail = searchAllFolders
+                      ? page!.folderTrails[folder.id]
+                      : null;
+                  if (searchAllFolders && trail == null) return;
+                  _navigate(folder: folder, trail: trail);
+                },
               ),
             ],
             if (page.items.length < page.total)
               FamiliarTextButton(
                 key: const Key('filesMore'),
-                onPressed: () => setState(() => _limit += 20),
+                onPressed: () => _updateView(() => _limit += 20),
                 child: Text(fileText(context, 'Show more', 'Показать больше')),
               ),
           ],
@@ -380,11 +519,15 @@ class _FileRow extends StatelessWidget {
     required this.scopeLabel,
     required this.manageable,
     required this.onOpenFolder,
+    required this.isCurrent,
+    this.locationLabel,
   });
   final DemoFile file;
   final FileScope scope;
   final String scopeLabel;
   final bool manageable;
+  final String? locationLabel;
+  final bool Function() isCurrent;
   final ValueChanged<DemoFile> onOpenFolder;
 
   @override
@@ -401,8 +544,8 @@ class _FileRow extends StatelessWidget {
     title: Text(file.name),
     subtitle: Text(
       file.kind == FileKind.folder
-          ? scopeLabel
-          : '$scopeLabel · ${file.kind.name} · v${file.revision}',
+          ? locationLabel ?? scopeLabel
+          : '${locationLabel ?? scopeLabel} · ${file.kind.name} · v${file.revision}',
     ),
     trailing: manageable && file.kind != FileKind.folder
         ? FamiliarIconButton(
@@ -410,7 +553,9 @@ class _FileRow extends StatelessWidget {
             icon: const FamiliarIcon(FamiliarGlyph.tune),
             tooltip: fileText(context, 'File actions', 'Действия с файлом'),
             onPressed: () {
-              if (file.scope != scope) return;
+              if (!context.mounted || !isCurrent() || file.scope != scope) {
+                return;
+              }
               pushFilesRoute(
                 context,
                 context.read<FilesBloc>(),
@@ -421,7 +566,7 @@ class _FileRow extends StatelessWidget {
           )
         : const FamiliarIcon(FamiliarGlyph.chevronRight),
     onTap: () {
-      if (file.scope != scope) return;
+      if (!context.mounted || !isCurrent() || file.scope != scope) return;
       if (file.kind == FileKind.folder) {
         onOpenFolder(file);
       } else {

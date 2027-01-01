@@ -3,10 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../shared/presentation/familiar_editorial.dart';
+import '../../../shared/presentation/familiar_controls.dart';
 import '../../auth/presentation/auth_bloc.dart';
 import 'appearance_cubit.dart';
 
-/// A genuine process-local visual preference, not an account/server setting.
+/// Device appearance preference, independent of account/server settings.
 class AppearanceSettings extends StatelessWidget {
   const AppearanceSettings({super.key});
 
@@ -22,21 +23,21 @@ class AppearanceSettings extends StatelessWidget {
       AppearanceMode.light => ru ? 'Светлая' : 'Light',
       AppearanceMode.dark => ru ? 'Тёмная' : 'Dark',
     };
+    // Reject a callback captured by an obsolete, locked or disposed profile.
+    bool current() =>
+        context.mounted &&
+        identical(context.read<AuthBloc>(), auth) &&
+        !auth.isClosed &&
+        auth.state.stage == AuthStage.unlocked &&
+        !auth.state.busy &&
+        identical(auth.state.session, session) &&
+        identical(context.read<AppearanceCubit>(), preference) &&
+        !preference.isClosed;
+
     void select(AppearanceMode next) {
-      // Reject a callback captured by an obsolete, locked or disposed profile.
-      if (!context.mounted ||
-          !identical(context.read<AuthBloc>(), auth) ||
-          auth.isClosed ||
-          auth.state.stage != AuthStage.unlocked ||
-          auth.state.busy ||
-          !identical(auth.state.session, session) ||
-          !identical(context.read<AppearanceCubit>(), preference) ||
-          preference.isClosed ||
-          preference.state == next) {
-        return;
+      if (current() && preference.select(next)) {
+        HapticFeedback.selectionClick();
       }
-      preference.select(next);
-      HapticFeedback.selectionClick();
     }
 
     return Column(
@@ -85,11 +86,56 @@ class AppearanceSettings extends StatelessWidget {
         const SizedBox(height: 6),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Text(
-            ru
-                ? 'До перезапуска приложения · не сохраняется'
-                : 'Until app restart · not saved',
-            style: FamiliarEditorialType.meta(context),
+          child: ValueListenableBuilder<AppearanceStorageStatus>(
+            valueListenable: preference.storageStatus,
+            builder: (context, status, _) {
+              final caption = switch (status) {
+                AppearanceStorageStatus.sessionOnly =>
+                  ru
+                      ? 'До перезапуска приложения · не сохраняется'
+                      : 'Until app restart · not saved',
+                AppearanceStorageStatus.loading =>
+                  ru ? 'Загрузка оформления…' : 'Loading appearance…',
+                AppearanceStorageStatus.ready =>
+                  ru
+                      ? 'Настройка этого устройства · не аккаунта'
+                      : 'Device preference · not account',
+                AppearanceStorageStatus.saving =>
+                  ru ? 'Сохранение оформления…' : 'Saving appearance…',
+                AppearanceStorageStatus.readFailed =>
+                  ru
+                      ? 'Не удалось прочитать настройку. Используется системная.'
+                      : 'Could not load preference. Using System.',
+                AppearanceStorageStatus.writeFailed =>
+                  ru
+                      ? 'Не удалось подтвердить сохранение. Сейчас тема применена.'
+                      : 'Save not confirmed. Theme applied for now.',
+              };
+              final retry =
+                  status == AppearanceStorageStatus.readFailed ||
+                  status == AppearanceStorageStatus.writeFailed;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      caption,
+                      key: const Key('appearanceStorageStatus'),
+                      style: FamiliarEditorialType.meta(context),
+                    ),
+                  ),
+                  if (retry)
+                    FamiliarTextButton(
+                      key: const Key('appearanceStorageRetry'),
+                      onPressed: () {
+                        if (current()) preference.retry();
+                      },
+                      child: Text(ru ? 'Повторить' : 'Retry'),
+                    ),
+                ],
+              );
+            },
           ),
         ),
       ],

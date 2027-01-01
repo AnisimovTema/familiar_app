@@ -49,6 +49,7 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
     this._personalRepository,
     this._projectRepository, {
     this.enableDemoReceipts = false,
+    this.enableDemoReactions = false,
   }) : super(_initial(repository.load())) {
     on<WorkspaceChatSelected>((event, emit) {
       final chat = state.catalog.chat(event.chatId);
@@ -74,6 +75,7 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
 
   final ChatRepository _personalRepository, _projectRepository;
   final bool enableDemoReceipts;
+  final bool enableDemoReactions;
   final _chats = <String, ChatBloc>{};
 
   ChatBloc chatBloc(String id) {
@@ -87,6 +89,8 @@ class WorkspaceBloc extends Bloc<WorkspaceEvent, WorkspaceState> {
       () => ChatBloc(
         repository,
         chatId: id,
+        enableDemoReactions:
+            enableDemoReactions && repository.runtimeType == DemoChatRepository,
         receiptVerifier:
             enableDemoReceipts && repository.runtimeType == DemoChatRepository
             ? (repository as DemoChatRepository).outgoingReceiptVerifier

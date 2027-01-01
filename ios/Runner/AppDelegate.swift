@@ -9,6 +9,7 @@ import CryptoKit
   private var pairingKeyBridge: PairingKeyBridge?
   private var pairingKeyChannel: FlutterMethodChannel?
   private var diagnosticChannel: FlutterMethodChannel?
+  private var appearanceChannel: FlutterMethodChannel?
   private var diagnosticShareToken: UUID?
   private var diagnosticShareController: UIActivityViewController?
   private var diagnosticDismissObserver: DiagnosticShareDismissObserver?
@@ -32,6 +33,29 @@ import CryptoKit
         self.shareDiagnostic(call, result)
       }
       diagnosticChannel = channel
+    }
+    if Bundle.main.bundleIdentifier == "tech.restoreinternet.familiar.demo",
+       let appearance = engineBridge.pluginRegistry.registrar(forPlugin: "FamiliarAppearancePreference") {
+      let channel = FlutterMethodChannel(name: "tech.restoreinternet.familiar/appearance_preference_v1", binaryMessenger: appearance.messenger())
+      channel.setMethodCallHandler { call, result in
+        guard Thread.isMainThread else { result(FlutterError(code: "unavailable", message: nil, details: nil)); return }
+        // One nonsecret app-private value only; no arbitrary key, suite or group.
+        let key = "familiar.appearance.mode.v1"
+        switch call.method {
+        case "read":
+          guard call.arguments == nil else { result(FlutterError(code: "invalid", message: nil, details: nil)); return }
+          guard let value = UserDefaults.standard.object(forKey: key) else { result(nil); return }
+          guard let mode = value as? String else { result(FlutterError(code: "invalid", message: nil, details: nil)); return }
+          result(["system", "light", "dark"].contains(mode) ? mode : nil)
+        case "write":
+          guard let mode = call.arguments as? String, ["system", "light", "dark"].contains(mode) else { result(FlutterError(code: "invalid", message: nil, details: nil)); return }
+          UserDefaults.standard.set(mode, forKey: key)
+          // Accepted by platform API, not a crash-durability guarantee.
+          result(true)
+        default: result(FlutterMethodNotImplemented)
+        }
+      }
+      appearanceChannel = channel
     }
     guard let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "FamiliarPairingKeyBridge") else {
       return

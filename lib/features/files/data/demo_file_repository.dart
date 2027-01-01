@@ -93,6 +93,7 @@ class DemoFileRepository
     FileScope scope, {
     String? folderId,
     String query = '',
+    bool searchAllFolders = false,
     int limit = 20,
     FileSort sort = FileSort.nameAscending,
     FileGroup group = FileGroup.none,
@@ -102,11 +103,16 @@ class DemoFileRepository
       throw const FilesException(FileFailure.notFound);
     }
     final needle = query.trim().toLowerCase();
+    // Scope-wide search is an explicit, read-only name query, not an
+    // unbounded recursive scan or a new grant. Never expand on empty input.
+    if (searchAllFolders && needle.isEmpty) {
+      throw const FilesException(FileFailure.invalidOperation);
+    }
     final list =
         tree.values
             .where(
               (f) =>
-                  f.parentId == folderId &&
+                  (searchAllFolders || f.parentId == folderId) &&
                   f.name.toLowerCase().contains(needle),
             )
             .toList()
@@ -134,7 +140,37 @@ class DemoFileRepository
             final byName = a.name.compareTo(b.name);
             return byName != 0 ? byName : a.id.compareTo(b.id);
           });
-    return FilePage(list.take(limit.clamp(1, 200)).toList(), list.length);
+    final items = list.take(limit.clamp(1, 200)).toList();
+    return FilePage(
+      items,
+      list.length,
+      folderTrails: searchAllFolders
+          ? {for (final file in items) file.id: _folderTrail(scope, file, tree)}
+          : const {},
+    );
+  }
+
+  List<DemoFile> _folderTrail(
+    FileScope scope,
+    DemoFile file,
+    Map<String, DemoFile> tree,
+  ) {
+    final trail = <DemoFile>[];
+    final seen = <String>{file.id};
+    var parent = file.parentId;
+    while (parent != null) {
+      final folder = tree[parent];
+      if (!seen.add(parent) ||
+          folder == null ||
+          folder.scope != scope ||
+          folder.kind != FileKind.folder ||
+          trail.length >= _entryLimit) {
+        throw const FilesException(FileFailure.invalidScope);
+      }
+      trail.add(folder);
+      parent = folder.parentId;
+    }
+    return trail.reversed.toList();
   }
 
   @override
