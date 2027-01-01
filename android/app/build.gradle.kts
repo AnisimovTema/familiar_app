@@ -34,22 +34,28 @@ android {
         create("demo") {
             dimension = "environment"
             applicationIdSuffix = ".demo"
+            // Preserve local release-mode performance testing under a separate ID.
+            signingConfig = signingConfigs.getByName("debug")
         }
         create("preprod") {
             dimension = "environment"
             applicationIdSuffix = ".preprod"
+            // Development signing only; not a distributable production artifact.
+            signingConfig = signingConfigs.getByName("debug")
         }
         create("prod") {
             dimension = "environment"
+            // Never inherit a debug signing config for production release.
         }
     }
+}
 
-    buildTypes {
-        release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
-        }
+// Production release is not available until an owner-selected release signing
+// identity and packaging gate are independently reviewed. A Dart define or a
+// missing signing file cannot turn this into a debug-signed production APK.
+androidComponents {
+    beforeVariants(selector().withBuildType("release").withFlavor("environment", "prod")) {
+        it.enable = false
     }
 }
 
