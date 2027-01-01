@@ -67,6 +67,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     final workspace = context.read<WorkspaceBloc>();
     final fixtureAccess = context.read<ProjectOrganizerFixtureAccess?>();
     final appAuth = context.read<AuthBloc?>();
+    final appSession = appAuth?.state.session;
     if (fixtureAccess != null && appAuth?.state.stage == AuthStage.unlocked) {
       fixtureAccess.observeAppSession(appAuth?.state.session?.id);
     }
@@ -164,6 +165,21 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
               child: ChatScreen(
                 key: ValueKey('activeChat:${active.id}'),
                 title: active.title,
+                canInteractWithDemoReactions: () =>
+                    mounted &&
+                    widget.active &&
+                    !_drawerOpen &&
+                    !_overlayOpen &&
+                    identical(context.read<WorkspaceBloc>(), workspace) &&
+                    !workspace.isClosed &&
+                    workspace.state.activeChatId == active.id &&
+                    appAuth != null &&
+                    identical(context.read<AuthBloc?>(), appAuth) &&
+                    !appAuth.isClosed &&
+                    appAuth.state.stage == AuthStage.unlocked &&
+                    !appAuth.state.busy &&
+                    identical(appAuth.state.session, appSession) &&
+                    appSession?.isDemo == true,
                 onReviewExactPlan: () async {
                   if (_overlayOpen || _drawerOpen || !widget.active) return;
                   // Only deterministic synthetic catalogue positions, never real Core IDs.
