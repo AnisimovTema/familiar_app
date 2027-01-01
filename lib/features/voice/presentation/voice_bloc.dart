@@ -10,7 +10,7 @@ enum VoicePhase {
   listening,
   locked,
   transcribing,
-  assistantSpeaking,
+  awaitingReply,
   interrupted,
   error,
 }
@@ -32,6 +32,9 @@ class VoiceState {
       phase == VoicePhase.idle ||
       phase == VoicePhase.error ||
       phase == VoicePhase.interrupted;
+  /// This demo has no actual audio sink. Text progress is never speaking.
+  bool get hasPendingReply => phase == VoicePhase.awaitingReply;
+  bool get hasTextReply => hasPendingReply && reply.trim().isNotEmpty;
   bool get hasActiveCapture =>
       phase == VoicePhase.listening || phase == VoicePhase.locked;
   VoiceState copyWith({
@@ -191,7 +194,7 @@ class VoiceBloc extends Bloc<VoiceEvent, VoiceState> {
     });
     on<VoiceAbort>((e, emit) => _abort(emit));
     on<VoiceInterrupt>((e, emit) {
-      if (state.phase != VoicePhase.assistantSpeaking) return;
+      if (!state.hasPendingReply) return;
       final previous = state;
       _invalidate();
       emit(
@@ -225,7 +228,7 @@ class VoiceBloc extends Bloc<VoiceEvent, VoiceState> {
       }
       emit(
         state.copyWith(
-          phase: VoicePhase.assistantSpeaking,
+          phase: VoicePhase.awaitingReply,
           transcript: e.transcript.text,
           partial: '',
         ),
@@ -245,7 +248,7 @@ class VoiceBloc extends Bloc<VoiceEvent, VoiceState> {
       }
     });
     on<_Reply>((e, emit) {
-      if (!_current(e.session) || state.phase != VoicePhase.assistantSpeaking) {
+      if (!_current(e.session) || !state.hasPendingReply) {
         return;
       }
       if (e.frame.session != e.session ||
@@ -267,7 +270,7 @@ class VoiceBloc extends Bloc<VoiceEvent, VoiceState> {
       }
     });
     on<_ReplyEnded>((e, emit) {
-      if (_current(e.session) && state.phase == VoicePhase.assistantSpeaking) {
+      if (_current(e.session) && state.hasPendingReply) {
         _fail(VoiceFailureKind.protocol, emit);
       }
     });

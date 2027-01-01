@@ -153,13 +153,17 @@ void main() {
         VoiceTranscript(session, 'Final demo', isDemo: true),
       );
       await pumpEventQueue();
-      expect(bloc.state.phase, VoicePhase.assistantSpeaking);
+      expect(bloc.state.phase, VoicePhase.awaitingReply);
+      expect(bloc.state.hasPendingReply, isTrue);
+      expect(bloc.state.hasTextReply, isFalse);
       expect(harness.sends.single.session, session);
       harness.replies[session]!.add(
         VoiceReply(session, 'Partial reply', isDemo: true, isFinal: false),
       );
       await pumpEventQueue();
       expect(bloc.state.reply, 'Partial reply');
+      expect(bloc.state.phase, VoicePhase.awaitingReply);
+      expect(bloc.state.hasTextReply, isTrue);
       harness.replies[session]!.add(
         VoiceReply(session, 'Final reply', isDemo: true, isFinal: true),
       );
@@ -167,6 +171,8 @@ void main() {
       expect(bloc.state.phase, VoicePhase.idle);
       expect(bloc.state.transcript, 'Final demo');
       expect(bloc.state.reply, 'Final reply');
+      expect(bloc.state.hasPendingReply, isFalse);
+      expect(bloc.state.hasTextReply, isFalse);
       expect(bloc.state.session, isNull);
     },
   );
@@ -270,6 +276,55 @@ void main() {
       expect(harness.sends, isEmpty);
     },
   );
+
+  test('interrupt invalidates old text events before a new demo reply', () async {
+    final harness = _Harness();
+    final bloc = VoiceBloc(
+      chatId: 'demo-personal',
+      capture: harness,
+      transport: harness,
+    );
+    addTearDown(() async {
+      await bloc.close();
+      await harness.close();
+    });
+    await event(bloc, const VoiceStartLocked());
+    final old = bloc.state.session!;
+    await event(bloc, const VoiceStopAndSend());
+    harness.pending[old]!.complete(
+      VoiceTranscript(old, 'First transcript', isDemo: true),
+    );
+    await pumpEventQueue();
+    expect(bloc.state.hasPendingReply, isTrue);
+    expect(bloc.state.hasTextReply, isFalse);
+    await event(bloc, const VoiceInterrupt());
+    expect(bloc.state.phase, VoicePhase.interrupted);
+    expect(bloc.state.hasPendingReply, isFalse);
+    await event(bloc, const VoiceStartLocked());
+    final next = bloc.state.session!;
+    await event(bloc, const VoiceStopAndSend());
+    harness.pending[next]!.complete(
+      VoiceTranscript(next, 'Next transcript', isDemo: true),
+    );
+    await pumpEventQueue();
+    harness.replies[old]!.add(
+      VoiceReply(old, 'STALE', isDemo: true, isFinal: true),
+    );
+    await pumpEventQueue();
+    expect(bloc.state.session, next);
+    expect(bloc.state.hasPendingReply, isTrue);
+    expect(bloc.state.hasTextReply, isFalse);
+    expect(bloc.state.reply, isEmpty);
+    harness.replies[next]!.add(
+      VoiceReply(next, 'Next text', isDemo: true, isFinal: false),
+    );
+    await pumpEventQueue();
+    expect(bloc.state.hasTextReply, isTrue);
+    expect(bloc.state.reply, 'Next text');
+    await event(bloc, const VoiceAbort());
+    expect(bloc.state.phase, VoicePhase.idle);
+    expect(bloc.state.hasTextReply, isFalse);
+  });
 
   test(
     'foreign partial/transcript and non-demo payload are rejected before submit',
