@@ -17,19 +17,50 @@ class FilesBloc extends Cubit<int> {
     FileScope scope, {
     String? folderId,
     String query = '',
+    bool searchAllFolders = false,
     int limit = 20,
     FileSort sort = FileSort.nameAscending,
     FileGroup group = FileGroup.none,
   }) {
     _active();
-    return repository.list(
+    final page = repository.list(
       scope,
       folderId: folderId,
       query: query,
+      searchAllFolders: searchAllFolders,
       limit: limit,
       sort: sort,
       group: group,
     );
+    if (searchAllFolders) {
+      // Only a complete same-scope chain may be shown as a search result.
+      // No fallback to a bare ID, another scope or a filesystem path.
+      if (query.trim().isEmpty ||
+          page.folderTrails.length != page.items.length) {
+        throw const FilesException(FileFailure.invalidScope);
+      }
+      for (final file in page.items) {
+        final trail = page.folderTrails[file.id];
+        if (file.scope != scope || trail == null || trail.length > 128) {
+          throw const FilesException(FileFailure.invalidScope);
+        }
+        String? parent;
+        final seen = <String>{file.id};
+        for (final entry in trail) {
+          if (!seen.add(entry.id) ||
+              entry.scope != scope ||
+              entry.kind != FileKind.folder ||
+              entry.parentId != parent) {
+            throw const FilesException(FileFailure.invalidScope);
+          }
+          parent = entry.id;
+        }
+        if (file.parentId != parent) {
+          throw const FilesException(FileFailure.invalidScope);
+        }
+      }
+    }
+    return page;
   }
 
   DemoFile read(FileScope scope, String id) {

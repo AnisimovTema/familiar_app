@@ -63,9 +63,20 @@ class DemoFile {
 }
 
 class FilePage {
-  FilePage(List<DemoFile> items, this.total) : items = List.unmodifiable(items);
+  FilePage(
+    List<DemoFile> items,
+    this.total, {
+    Map<String, List<DemoFile>> folderTrails = const {},
+  }) : items = List.unmodifiable(items),
+       folderTrails = Map.unmodifiable({
+         for (final entry in folderTrails.entries)
+           entry.key: List<DemoFile>.unmodifiable(entry.value),
+       });
   final List<DemoFile> items;
   final int total;
+
+  /// Exact same-scope ancestors in a demo whole-scope search; never native paths.
+  final Map<String, List<DemoFile>> folderTrails;
 }
 
 enum FileFailure {
@@ -145,6 +156,7 @@ abstract interface class FileRepository {
     FileScope scope, {
     String? folderId,
     String query = '',
+    bool searchAllFolders = false,
     int limit = 20,
     FileSort sort = FileSort.nameAscending,
     FileGroup group = FileGroup.none,
@@ -161,6 +173,7 @@ class UnavailableFileRepository implements FileRepository {
     FileScope scope, {
     String? folderId,
     String query = '',
+    bool searchAllFolders = false,
     int limit = 20,
     FileSort sort = FileSort.nameAscending,
     FileGroup group = FileGroup.none,
