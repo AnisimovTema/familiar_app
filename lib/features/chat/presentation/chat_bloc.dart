@@ -27,6 +27,48 @@ class ChatProposalDecided extends ChatEvent {
   final ProposalDecision decision;
 }
 
+/// Local demo choice only. It never writes a proposal decision, receipt,
+/// remote reaction, or anything into a model prompt.
+enum DemoReactionAuthor { owner, assistantFixture }
+
+enum DemoReactionEmoji { like, heart, laugh, surprised, sad, dislike }
+
+class DemoMessageReactions {
+  const DemoMessageReactions({
+    this.owner,
+    this.assistantFixture,
+    this.revision = 0,
+  });
+  final DemoReactionEmoji? owner, assistantFixture;
+  final int revision;
+
+  DemoMessageReactions choose(
+    DemoReactionAuthor author,
+    DemoReactionEmoji? emoji,
+  ) => DemoMessageReactions(
+    owner: author == DemoReactionAuthor.owner ? emoji : owner,
+    assistantFixture: author == DemoReactionAuthor.assistantFixture
+        ? emoji
+        : assistantFixture,
+    revision: revision + 1,
+  );
+}
+
+class ChatDemoReactionSelected extends ChatEvent {
+  const ChatDemoReactionSelected({
+    required this.chatId,
+    required this.message,
+    required this.expectedRevision,
+    required this.author,
+    required this.emoji,
+  });
+  final String chatId;
+  final ChatMessage message;
+  final int expectedRevision;
+  final DemoReactionAuthor author;
+  final DemoReactionEmoji? emoji;
+}
+
 /// Future authenticated transport may observe an already-recorded receipt
 /// after generation ends; this is never a new acknowledgement write. The
 /// trusted verifier must enforce terminal/expiry and recipient rules.
@@ -63,16 +105,19 @@ class ChatState {
     List<ChatMessage> messages = const [],
     Map<String, ProposalView> proposals = const {},
     Map<String, OutgoingStatus> outgoing = const {},
+    Map<String, DemoMessageReactions> demoReactions = const {},
     this.isSending = false,
     this.error = false,
     this.failure,
   }) : messages = List.unmodifiable(messages),
        proposals = Map.unmodifiable(proposals),
-       outgoing = Map.unmodifiable(outgoing);
+       outgoing = Map.unmodifiable(outgoing),
+       demoReactions = Map.unmodifiable(demoReactions);
 
   final List<ChatMessage> messages;
   final Map<String, ProposalView> proposals;
   final Map<String, OutgoingStatus> outgoing;
+  final Map<String, DemoMessageReactions> demoReactions;
   final bool isSending;
   final bool error;
   final ChatFailure? failure;
@@ -83,6 +128,7 @@ class ChatState {
     List<ChatMessage>? messages,
     Map<String, ProposalView>? proposals,
     Map<String, OutgoingStatus>? outgoing,
+    Map<String, DemoMessageReactions>? demoReactions,
     bool? isSending,
     bool? error,
     ChatFailure? failure,
@@ -91,6 +137,7 @@ class ChatState {
     messages: messages ?? this.messages,
     proposals: proposals ?? this.proposals,
     outgoing: outgoing ?? this.outgoing,
+    demoReactions: demoReactions ?? this.demoReactions,
     isSending: isSending ?? this.isSending,
     error: error ?? this.error,
     failure: clearFailure ? null : failure ?? this.failure,
@@ -102,16 +149,49 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     this._repository, {
     this.chatId = 'demo-personal',
     this.receiptVerifier,
+    this.enableDemoReactions = false,
   }) : super(ChatState()) {
     on<ChatSubmitted>(_submit);
     on<ChatProposalDecided>(_decide);
     on<ChatReceiptObserved>(_observeReceipt);
+    on<ChatDemoReactionSelected>(_chooseDemoReaction);
   }
 
   final ChatRepository _repository;
   final String chatId;
   final OutgoingReceiptVerifier? receiptVerifier;
+  final bool enableDemoReactions;
+
+  void _chooseDemoReaction(
+    ChatDemoReactionSelected event,
+    Emitter<ChatState> emit,
+  ) {
+    if (_closing ||
+        !enableDemoReactions ||
+        event.chatId != chatId ||
+        !state.messages.any((row) => identical(row, event.message))) {
+      return;
+    }
+    final current = state.demoReactions[event.message.id];
+    if (current == null || current.revision != event.expectedRevision) return;
+    final previous = event.author == DemoReactionAuthor.owner
+        ? current.owner
+        : current.assistantFixture;
+    if (previous == event.emoji) return;
+    emit(
+      state.copyWith(
+        demoReactions: {
+          ...state.demoReactions,
+          event.message.id: current.choose(event.author, event.emoji),
+        },
+      ),
+    );
+  }
+
   final _receiptLedgers = <String, OutgoingReceiptLedger>{};
+  // Retain identities from valid snapshots for the lifetime of this chat,
+  // including retired optimistic rows or partial rows no longer visible.
+  final _seenMessageIds = <String>{};
   bool _closing = false;
   Map<String, OutgoingStatus> _outgoingStatuses() => {
     for (final ledger in _receiptLedgers.values) ledger.rowId: ledger.status,
@@ -149,6 +229,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   Future<void> close() {
     _closing = true;
     _receiptLedgers.clear();
+    _seenMessageIds.clear();
     return super.close();
   }
 
@@ -158,13 +239,19 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     final id = newChatClientId();
     final prior = [...state.messages];
     final priorProposals = {...state.proposals};
-    final priorIds = prior.map((message) => message.id).toSet();
+    final priorIds = {
+      ..._seenMessageIds,
+      ...prior.map((message) => message.id),
+    };
     final user = ChatMessage(
       id: '$id:user',
       role: MessageRole.user,
       text: text,
       state: ChatDeliveryState.queued,
     );
+    if (priorIds.contains(user.id) || _receiptLedgers.containsKey(id)) return;
+    _seenMessageIds.add(user.id);
+    final roles = <String, MessageRole>{user.id: MessageRole.user};
     _receiptLedgers[id] = OutgoingReceiptLedger.start(
       chatId: chatId,
       turnId: id,
@@ -196,22 +283,35 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       )) {
         if (_closing || emit.isDone) return;
         if (snapshot.chatId != chatId || snapshot.turnId != id) continue;
-        if (snapshot.messages.any((message) => priorIds.contains(message.id))) {
-          throw const ChatFailure(ChatFailureKind.protocol);
-        }
+        // Validate the entire incoming snapshot before any row binding, receipt
+        // verification, reaction eligibility or proposal publication. A Map
+        // would otherwise silently let the last duplicate overwrite a role.
         final nextAccepted = snapshot.acceptedUserMessageId;
+        final incoming = <String, ChatMessage>{};
+        for (final message in snapshot.messages) {
+          final priorRole = roles[message.id];
+          if (message.id.isEmpty ||
+              message.id.length > 128 ||
+              priorIds.contains(message.id) ||
+              incoming.containsKey(message.id) ||
+              (priorRole != null && priorRole != message.role) ||
+              (message.role == MessageRole.user &&
+                  (message.text != text ||
+                      (message.id != user.id && message.id != nextAccepted)))) {
+            throw const ChatFailure(ChatFailureKind.protocol);
+          }
+          incoming[message.id] = message;
+        }
         if ((acceptedUserId != null && nextAccepted != acceptedUserId) ||
             (nextAccepted != null &&
-                (priorIds.contains(nextAccepted) ||
-                    !snapshot.messages.any(
-                      (message) =>
-                          message.id == nextAccepted &&
-                          message.role == MessageRole.user &&
-                          message.text == text,
-                    )))) {
+                incoming[nextAccepted]?.role != MessageRole.user)) {
           throw const ChatFailure(ChatFailureKind.protocol);
         }
         acceptedUserId = nextAccepted;
+        for (final message in incoming.values) {
+          roles[message.id] = message.role;
+        }
+        _seenMessageIds.addAll(incoming.keys);
         var ledger = _receiptLedgers[id]!;
         if (nextAccepted != null) {
           ledger = ledger.bindPersistedRow(nextAccepted);
@@ -223,11 +323,10 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         _receiptLedgers[id] = ledger;
         final current = <String, ChatMessage>{
           if (acceptedUserId == null) user.id: user,
-          for (final message in snapshot.messages)
-            if (!priorIds.contains(message.id) &&
-                (acceptedUserId == null ||
-                    acceptedUserId == user.id ||
-                    message.id != user.id))
+          for (final message in incoming.values)
+            if (acceptedUserId == null ||
+                acceptedUserId == user.id ||
+                message.id != user.id)
               message.id: message,
         };
         final next = [...prior, ...current.values];
@@ -247,9 +346,26 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
             proposals[proposal.id] = ProposalView(proposal);
           }
         }
+        final reactions = {...state.demoReactions};
+        if (enableDemoReactions &&
+            snapshot.isFinal &&
+            (snapshot.state == null ||
+                snapshot.state == ChatDeliveryState.complete)) {
+          for (final message in current.values) {
+            if (message.state == ChatDeliveryState.complete &&
+                (message.role == MessageRole.assistant ||
+                    message.id == acceptedUserId)) {
+              reactions.putIfAbsent(
+                message.id,
+                () => const DemoMessageReactions(),
+              );
+            }
+          }
+        }
         emit(
           state.copyWith(
             messages: next,
+            demoReactions: reactions,
             outgoing: _outgoingStatuses(),
             proposals: proposals,
             isSending: !snapshot.isFinal,

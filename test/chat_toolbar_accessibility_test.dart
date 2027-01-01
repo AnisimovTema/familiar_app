@@ -11,8 +11,8 @@ import 'appearance_widget_test.dart' show key, tap, viewport, start;
 
 void main() {
   for (final (file, bounds) in [
-    ('features/chat/presentation/chat_screen.dart', (817, 85)),
-    ('features/projects/presentation/workspace_screen.dart', (227, 92)),
+    ('features/chat/presentation/chat_screen.dart', (1054, 85)),
+    ('features/projects/presentation/workspace_screen.dart', (243, 92)),
   ]) {
     test('new exact frame limits deny excess $file', () {
       expect(safeFileBounds[file], bounds);

@@ -130,8 +130,9 @@ class _VoiceInputPanelState extends State<VoiceInputPanel>
             ru ? 'Зафиксировано · демо' : 'Locked capture · demo',
           VoicePhase.transcribing =>
             ru ? 'Расшифровка · демо' : 'Transcribing · demo',
-          VoicePhase.assistantSpeaking =>
-            ru ? 'Ответ · без звука (демо)' : 'Speaking state · silent demo',
+          VoicePhase.awaitingReply => state.hasTextReply
+            ? (ru ? 'Ответ · без звука (демо)' : 'Text reply · silent demo')
+            : (ru ? 'Думает · демо' : 'Thinking · demo'),
           VoicePhase.interrupted =>
             ru ? 'Ответ прерван · демо' : 'Interrupted · demo',
           VoicePhase.error =>
@@ -255,7 +256,7 @@ class _VoiceInputPanelState extends State<VoiceInputPanel>
               onPressed: _enabled ? () => _event(const VoiceAbort()) : null,
               icon: const FamiliarIcon(FamiliarGlyph.close),
             ),
-          if (state.phase == VoicePhase.assistantSpeaking)
+          if (state.hasPendingReply)
             FamiliarIconButton(
               key: const Key('voiceInterrupt'),
               tooltip: ru ? 'Прервать демо-ответ' : 'Interrupt demo reply',

@@ -5,6 +5,7 @@ import android.content.Intent
 import androidx.core.content.FileProvider
 import java.io.File
 import java.util.UUID
+import java.util.concurrent.Executors
 import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
 import android.os.Build
@@ -33,6 +34,8 @@ private const val CHANNEL = "tech.restoreinternet.familiar/pairing_key_v1"
 class MainActivity : FlutterActivity() {
     private var keyChannel: MethodChannel? = null
     private var diagnosticChannel: MethodChannel? = null
+    private var appearanceChannel: MethodChannel? = null
+    private val appearanceExecutor = Executors.newSingleThreadExecutor()
     private var keyBridge: PairingKeyBridge? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -79,6 +82,40 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
+        if (packageName == "tech.restoreinternet.familiar.demo") {
+            appearanceChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger,
+                "tech.restoreinternet.familiar/appearance_preference_v1").also { channel ->
+                channel.setMethodCallHandler { call, result ->
+                    val mode = call.arguments as? String
+                    val valid = setOf("system", "light", "dark")
+                    if (isFinishing || isDestroyed) {
+                        result.error("unavailable", null, null)
+                    } else if (call.method != "read" && call.method != "write") {
+                        result.notImplemented()
+                    } else if ((call.method == "read" && call.arguments != null) ||
+                        (call.method == "write" && (mode == null || mode !in valid))) {
+                        result.error("invalid", null, null)
+                    } else {
+                        try {
+                            appearanceExecutor.execute {
+                                try {
+                                    val prefs = applicationContext.getSharedPreferences("familiar_appearance_v1", MODE_PRIVATE)
+                                    val key = "familiar.appearance.mode.v1"
+                                    val value = if (call.method == "read") {
+                                        prefs.getString(key, null)?.takeIf { it in valid }
+                                    } else {
+                                        prefs.edit().putString(key, mode).commit()
+                                    }
+                                    runOnUiThread { result.success(value) }
+                                } catch (_: Exception) {
+                                    runOnUiThread { result.error("unavailable", null, null) }
+                                }
+                            }
+                        } catch (_: Exception) { result.error("unavailable", null, null) }
+                    }
+                }
+            }
+        }
         val bridge = PairingKeyBridge(this)
         keyBridge = bridge
         keyChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).also {
@@ -89,6 +126,8 @@ class MainActivity : FlutterActivity() {
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         diagnosticChannel?.setMethodCallHandler(null)
         diagnosticChannel = null
+        appearanceChannel?.setMethodCallHandler(null)
+        appearanceChannel = null
         keyBridge?.close()
         keyChannel?.setMethodCallHandler(null)
         keyBridge = null
@@ -97,6 +136,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        appearanceExecutor.shutdown()
         keyBridge?.close()
         super.onDestroy()
     }

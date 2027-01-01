@@ -157,3 +157,6 @@ mask or OS clipboard revocation guarantee. Tab and Home-to-chat callbacks
 retain their originating auth/session/ring and reject stale/disposed callbacks
 before recording or changing selection. Report entry callbacks likewise deny
 unmounted contexts. No real owner authorization or durable retention added.
+
+## Cubit coverage (state-free)
+Existing session-owned Cubit controllers (files, demo transfers, runtime settings and scoped read previews) now contribute a `blocTransition` event from onChange using their original instance binding. Only the closed known controller type is included; no event/action, state, old/new values, correlation, body, result or exception payload is exported. Regular Bloc still records onEvent/onTransition and is not double-counted. The root-created appearance Cubit and any boot/unbound/old session instance cannot write into a replacement ring. This does not log every gesture or caught failure, and does not claim successful business operation; it is a local state-change breadcrumb. Retained durable codec is not wired and would require separate compatibility review before accepting new allowlisted names. Native sharing, real owner account and storage remain unverified; no automatic sending.

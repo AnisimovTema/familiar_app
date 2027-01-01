@@ -21,12 +21,14 @@ class ChatScreen extends StatefulWidget {
     this.onOpenConversations,
     this.voicePanel,
     this.onReviewExactPlan,
+    this.canInteractWithDemoReactions,
     super.key,
   });
   final String? title, projectTitle;
   final Widget? voicePanel;
   final VoidCallback? onOpenConversations;
   final VoidCallback? onReviewExactPlan;
+  final bool Function()? canInteractWithDemoReactions;
   @override
   State<ChatScreen> createState() => _ChatScreenState();
 }
@@ -126,47 +128,58 @@ class _ChatScreenState extends State<ChatScreen> {
                         final proposals = state.proposals.values.where(
                           (view) => view.proposal.messageId == message.id,
                         );
+                        final messageContent = Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: isUser
+                              ? ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 520,
+                                  ),
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: FamiliarEditorialTheme.of(context)
+                                          .selection,
+                                      borderRadius: BorderRadius.circular(18),
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 10,
+                                      ),
+                                      child: _MessageContent(
+                                        message: message,
+                                        outgoing: state.outgoing[message.id],
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              : Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 4,
+                                  ),
+                                  child: _MessageContent(message: message),
+                                ),
+                        );
                         return Column(
                           crossAxisAlignment: isUser
                               ? CrossAxisAlignment.end
                               : CrossAxisAlignment.start,
                           children: [
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 6),
-                              child: isUser
-                                  ? ConstrainedBox(
-                                      constraints: const BoxConstraints(
-                                        maxWidth: 520,
-                                      ),
-                                      child: DecoratedBox(
-                                        decoration: BoxDecoration(
-                                          color: FamiliarEditorialTheme.of(
-                                            context,
-                                          ).selection,
-                                          borderRadius: BorderRadius.circular(
-                                            18,
-                                          ),
-                                        ),
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 14,
-                                            vertical: 10,
-                                          ),
-                                          child: _MessageContent(
-                                            message: message,
-                                            outgoing:
-                                                state.outgoing[message.id],
-                                          ),
-                                        ),
-                                      ),
-                                    )
-                                  : Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 4,
-                                      ),
-                                      child: _MessageContent(message: message),
-                                    ),
-                            ),
+                            if (state.demoReactions[message.id]
+                                case final reactions?)
+                              _DemoReactionControls(
+                                key: ValueKey('demoReaction:${message.id}'),
+                                message: message,
+                                reactions: reactions,
+                                child: messageContent,
+                                canInteract: () =>
+                                    mounted &&
+                                    (widget.canInteractWithDemoReactions
+                                            ?.call() ??
+                                        false),
+                              )
+                            else
+                              messageContent,
                             for (final view in proposals)
                               _ProposalCard(
                                 key: ValueKey(view.proposal.id),
@@ -219,6 +232,18 @@ class _ChatScreenState extends State<ChatScreen> {
                               ),
                               label: Text(ru ? 'Демо действия' : 'Demo action'),
                             ),
+                            if (state.demoReactions.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 8,
+                                ),
+                                child: Text(
+                                  ru
+                                      ? 'Удерживайте сообщение для демо-реакций'
+                                      : 'Long press a message for demo reactions',
+                                  style: FamiliarEditorialType.meta(context),
+                                ),
+                              ),
                             if (widget.onReviewExactPlan != null)
                               FamiliarTextButton.icon(
                                 key: const Key('exactPlanDemo'),
@@ -679,6 +704,218 @@ class _MessageContent extends StatelessWidget {
           ),
         ] else if (label != null)
           Text(label, style: FamiliarEditorialType.meta(context)),
+      ],
+    );
+  }
+}
+
+// Keep platform emoji preferred over the application's editorial text font.
+const _reactionFontFallback = [
+  'Apple Color Emoji',
+  'Noto Color Emoji',
+  'Segoe UI Emoji',
+];
+
+String _reactionGlyph(DemoReactionEmoji emoji) => switch (emoji) {
+  DemoReactionEmoji.like => '👍',
+  DemoReactionEmoji.heart => '❤️',
+  DemoReactionEmoji.laugh => '😂',
+  DemoReactionEmoji.surprised => '😮',
+  DemoReactionEmoji.sad => '😢',
+  DemoReactionEmoji.dislike => '👎',
+};
+
+String _reactionName(DemoReactionEmoji emoji, bool ru) => switch (emoji) {
+  DemoReactionEmoji.like => ru ? 'Нравится' : 'Like',
+  DemoReactionEmoji.heart => ru ? 'Сердце' : 'Heart',
+  DemoReactionEmoji.laugh => ru ? 'Смешно' : 'Laugh',
+  DemoReactionEmoji.surprised => ru ? 'Удивление' : 'Surprised',
+  DemoReactionEmoji.sad => ru ? 'Грустно' : 'Sad',
+  DemoReactionEmoji.dislike => ru ? 'Не нравится' : 'Dislike',
+};
+
+/// The two strips are explicitly separate local demo authors. No assistant
+/// reaction is automatically generated and no remote action is sent.
+class _DemoReactionControls extends StatefulWidget {
+  const _DemoReactionControls({
+    required this.message,
+    required this.reactions,
+    required this.canInteract,
+    required this.child,
+    super.key,
+  });
+  final ChatMessage message;
+  final DemoMessageReactions reactions;
+  final bool Function() canInteract;
+  final Widget child;
+  @override
+  State<_DemoReactionControls> createState() => _DemoReactionControlsState();
+}
+
+class _DemoReactionControlsState extends State<_DemoReactionControls> {
+  bool _expanded = false;
+  int _interactionEpoch = 0;
+  @override
+  Widget build(BuildContext context) {
+    final ru = Localizations.localeOf(context).languageCode == 'ru';
+    final bloc = context.read<ChatBloc>();
+    final message = widget.message;
+    final reactions = widget.reactions;
+    final epoch = ++_interactionEpoch;
+    bool current() =>
+        mounted &&
+        epoch == _interactionEpoch &&
+        widget.canInteract() &&
+        identical(context.read<ChatBloc>(), bloc) &&
+        !bloc.isClosed &&
+        identical(widget.message, message) &&
+        identical(widget.reactions, reactions) &&
+        identical(bloc.state.demoReactions[message.id], reactions);
+    void choose(DemoReactionAuthor author, DemoReactionEmoji? emoji) {
+      if (!_expanded || !current()) return;
+      HapticFeedback.selectionClick();
+      bloc.add(
+        ChatDemoReactionSelected(
+          chatId: bloc.chatId,
+          message: message,
+          expectedRevision: reactions.revision,
+          author: author,
+          emoji: emoji,
+        ),
+      );
+    }
+
+    void toggle() {
+      if (!current()) return;
+      setState(() {
+        _interactionEpoch++;
+        _expanded = !_expanded;
+      });
+    }
+
+    final you = ru ? 'Вы' : 'You';
+    final assistant = ru ? 'Демо Ассистессы' : 'Demo assistant';
+    return Column(
+      crossAxisAlignment: message.role == MessageRole.user
+          ? CrossAxisAlignment.end
+          : CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FocusableActionDetector(
+          actions: <Type, Action<Intent>>{
+            ActivateIntent: CallbackAction<ActivateIntent>(
+              onInvoke: (_) {
+                toggle();
+                return null;
+              },
+            ),
+          },
+          child: Semantics(
+            key: Key('reactionOpen:${message.id}'),
+            container: true,
+            onLongPress: toggle,
+            hint: ru
+                ? 'Удерживайте для демо-реакций'
+                : 'Long press for demo reactions',
+            child: GestureDetector(
+              excludeFromSemantics: true,
+              onLongPress: toggle,
+              child: widget.child,
+            ),
+          ),
+        ),
+        if (_expanded ||
+            reactions.owner != null ||
+            reactions.assistantFixture != null)
+          FamiliarPressable(
+            key: Key('reactionSummary:${message.id}'),
+            selected: _expanded,
+            onPressed: toggle,
+            radius: 16,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                Text(
+                  ru ? 'Реакции · демо' : 'Reactions · demo',
+                  style: FamiliarEditorialType.meta(context),
+                ),
+                if (reactions.owner case final emoji?)
+                  Text(
+                    '$you ${_reactionGlyph(emoji)}',
+                    style: const TextStyle(
+                      fontFamilyFallback: _reactionFontFallback,
+                    ),
+                  ),
+                if (reactions.assistantFixture case final emoji?)
+                  Text(
+                    '$assistant ${_reactionGlyph(emoji)}',
+                    style: const TextStyle(
+                      fontFamilyFallback: _reactionFontFallback,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        if (_expanded) ...[
+          Text(
+            ru
+                ? 'Только в этой демо-сессии, без синхронизации.'
+                : 'This demo session only, no sync.',
+            style: FamiliarEditorialType.meta(context),
+          ),
+          for (final (author, label, selected) in [
+            (DemoReactionAuthor.owner, you, reactions.owner),
+            (
+              DemoReactionAuthor.assistantFixture,
+              ru ? 'Пример реакции Ассистессы' : 'Sample assistant reaction',
+              reactions.assistantFixture,
+            ),
+          ]) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                label,
+                style: FamiliarEditorialType.secondary(context),
+              ),
+            ),
+            Wrap(
+              spacing: 4,
+              runSpacing: 4,
+              children: [
+                for (final emoji in DemoReactionEmoji.values)
+                  FamiliarPressable(
+                    key: Key(
+                      'reaction:${message.id}:${author.name}:${emoji.name}',
+                    ),
+                    selected: selected == emoji,
+                    tooltip: '$label: ${_reactionName(emoji, ru)}',
+                    fill: selected == emoji
+                        ? FamiliarEditorialTheme.of(context).selection
+                        : Colors.transparent,
+                    radius: 16,
+                    padding: const EdgeInsets.all(8),
+                    onPressed: () =>
+                        choose(author, selected == emoji ? null : emoji),
+                    child: Text(
+                      _reactionGlyph(emoji),
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontFamilyFallback: _reactionFontFallback,
+                      ),
+                    ),
+                  ),
+                if (selected != null)
+                  FamiliarTextButton(
+                    key: Key('reactionRemove:${message.id}:${author.name}'),
+                    onPressed: () => choose(author, null),
+                    child: Text(ru ? 'Убрать' : 'Remove'),
+                  ),
+              ],
+            ),
+          ],
+        ],
       ],
     );
   }
