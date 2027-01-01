@@ -18,13 +18,14 @@ class ChatScreen extends StatefulWidget {
   const ChatScreen({
     this.title,
     this.projectTitle,
-    this.leading,
+    this.onOpenConversations,
     this.voicePanel,
     this.onReviewExactPlan,
     super.key,
   });
   final String? title, projectTitle;
-  final Widget? leading, voicePanel;
+  final Widget? voicePanel;
+  final VoidCallback? onOpenConversations;
   final VoidCallback? onReviewExactPlan;
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -181,40 +182,16 @@ class _ChatScreenState extends State<ChatScreen> {
                     ? MainAxisSize.min
                     : MainAxisSize.max,
                 children: [
-                  FamiliarTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                    leading: widget.leading,
-                    trailing: Semantics(
-                      expanded: _demoToolsOpen,
-                      child: FamiliarIconButton(
-                        key: const Key('chatDemoTools'),
-                        tooltip: ru ? 'Демо-инструменты' : 'Demo tools',
-                        icon: const FamiliarIcon(FamiliarGlyph.tune),
-                        onPressed: () =>
-                            setState(() => _demoToolsOpen = !_demoToolsOpen),
-                      ),
-                    ),
-                    isThreeLine: widget.projectTitle != null,
-                    title: Text(
-                      widget.title ?? (ru ? 'Личный чат' : 'Personal chat'),
-                      style: FamiliarEditorialType.detail(context),
-                    ),
-                    subtitle: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (widget.projectTitle != null)
-                          Text(
-                            widget.projectTitle!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        Text(
-                          ru
-                              ? 'Демо — без подключения к ядру'
-                              : 'Demo — not connected to Core',
-                        ),
-                      ],
-                    ),
+                  _ChatToolbar(
+                    title:
+                        widget.title ?? (ru ? 'Личный чат' : 'Personal chat'),
+                    projectTitle: widget.projectTitle,
+                    onOpenConversations: widget.onOpenConversations,
+                    demoToolsOpen: _demoToolsOpen,
+                    onToggleDemoTools: () {
+                      HapticFeedback.selectionClick();
+                      setState(() => _demoToolsOpen = !_demoToolsOpen);
+                    },
                   ),
                   if (_demoToolsOpen)
                     Align(
@@ -286,6 +263,134 @@ class _ChatScreenState extends State<ChatScreen> {
             },
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// A quiet navigation layer above the conversation, distinct from message
+/// content. Both controls keep full-size hit areas; the actual chat and project
+/// names remain readable and can wrap rather than being replaced by app branding.
+class _ChatToolbar extends StatelessWidget {
+  const _ChatToolbar({
+    required this.title,
+    required this.projectTitle,
+    required this.onOpenConversations,
+    required this.demoToolsOpen,
+    required this.onToggleDemoTools,
+  });
+
+  final String title;
+  final String? projectTitle;
+  final VoidCallback? onOpenConversations;
+  final bool demoToolsOpen;
+  final VoidCallback onToggleDemoTools;
+
+  @override
+  Widget build(BuildContext context) {
+    final ru = Localizations.localeOf(context).languageCode == 'ru';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      child: Row(
+        key: const Key('chatToolbar'),
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          if (onOpenConversations != null)
+            _ChatToolbarControl(
+              key: const Key('workspaceOpen'),
+              label: ru ? 'Открыть список чатов' : 'Open conversations',
+              glyph: FamiliarGlyph.list,
+              onPressed: onOpenConversations!,
+            )
+          else
+            const SizedBox(width: 48),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    key: const Key('chatToolbarTitle'),
+                    textAlign: TextAlign.center,
+                    style: FamiliarEditorialType.section(context),
+                  ),
+                ),
+                if (projectTitle != null)
+                  Text(
+                    projectTitle!,
+                    key: const Key('chatToolbarProject'),
+                    textAlign: TextAlign.center,
+                    style: FamiliarEditorialType.secondary(context),
+                  ),
+                const SizedBox(height: 2),
+                Text(
+                  ru
+                      ? 'Демо — без подключения к ядру'
+                      : 'Demo — not connected to Core',
+                  textAlign: TextAlign.center,
+                  style: FamiliarEditorialType.meta(context),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          _ChatToolbarControl(
+            key: const Key('chatDemoTools'),
+            label: ru ? 'Демо-инструменты' : 'Demo tools',
+            glyph: FamiliarGlyph.tune,
+            selected: demoToolsOpen,
+            expanded: demoToolsOpen,
+            onPressed: onToggleDemoTools,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Existing custom press/focus/tooltip behavior, existing SVG catalog and
+/// porcelain surface. No new icon asset or simulated native Liquid Glass.
+class _ChatToolbarControl extends StatelessWidget {
+  const _ChatToolbarControl({
+    required this.label,
+    required this.glyph,
+    required this.onPressed,
+    this.selected = false,
+    this.expanded,
+    super.key,
+  });
+
+  final String label;
+  final FamiliarGlyph glyph;
+  final VoidCallback onPressed;
+  final bool selected;
+  final bool? expanded;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = FamiliarEditorialTheme.of(context);
+    return Semantics(
+      container: true,
+      excludeSemantics: true,
+      label: label,
+      button: true,
+      enabled: true,
+      expanded: expanded,
+      onTap: onPressed,
+      child: FamiliarPressable(
+        tooltip: label,
+        onPressed: onPressed,
+        radius: 24,
+        padding: const EdgeInsets.all(10),
+        fill: selected ? palette.selection : palette.surface,
+        edge: MediaQuery.highContrastOf(context)
+            ? Theme.of(context).colorScheme.outline
+            : palette.divider,
+        foreground: palette.accent,
+        child: FamiliarIcon(glyph, color: palette.accent, size: 22),
       ),
     );
   }

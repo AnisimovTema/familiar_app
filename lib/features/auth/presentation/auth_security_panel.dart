@@ -18,12 +18,10 @@ class AuthSecurityPanel extends StatelessWidget {
     return BlocBuilder<AuthBloc, AuthState>(
       builder: (context, state) {
         final bloc = context.read<AuthBloc>();
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        return FamiliarInsetGroup(
           children: [
             FamiliarTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const FamiliarIcon(FamiliarGlyph.lockOutline),
+              leading: const FamiliarIcon(FamiliarGlyph.lockOutline, size: 22),
               title: Text(ru ? 'Защита приложения' : 'App protection'),
               subtitle: Text(
                 state.configuration.hasPin
@@ -31,11 +29,10 @@ class AuthSecurityPanel extends StatelessWidget {
                     : (ru ? 'PIN не установлен' : 'No PIN configured'),
               ),
             ),
-            const FamiliarEditorialDivider(),
+            const FamiliarInsetSeparator(),
             if (state.configuration.hasPin)
               FamiliarTile(
                 key: const Key('authLockNow'),
-                contentPadding: EdgeInsets.zero,
                 title: Text(ru ? 'Заблокировать' : 'Lock now'),
                 enabled: !state.busy,
                 onTap: state.busy
@@ -45,18 +42,15 @@ class AuthSecurityPanel extends StatelessWidget {
             else
               FamiliarTile(
                 key: const Key('authSetPin'),
-                contentPadding: EdgeInsets.zero,
                 title: Text(ru ? 'Создать демо PIN' : 'Set demo PIN'),
                 enabled: !state.busy,
                 onTap: state.busy
                     ? null
                     : () => bloc.add(const AuthSetPinRequested()),
               ),
-            const FamiliarEditorialDivider(),
             if (state.canUseDemoBiometrics)
               FamiliarSwitchTile(
                 key: const Key('authBiometricEnable'),
-                contentPadding: EdgeInsets.zero,
                 title: Text(ru ? 'Демо-биометрия' : 'Demo biometrics'),
                 subtitle: Text(
                   ru ? 'Синтетическая проверка' : 'Synthetic verification',
@@ -68,7 +62,6 @@ class AuthSecurityPanel extends StatelessWidget {
               )
             else
               FamiliarTile(
-                contentPadding: EdgeInsets.zero,
                 title: Text(
                   ru ? 'Биометрия недоступна' : 'Biometrics unavailable',
                 ),
@@ -83,9 +76,9 @@ class AuthSecurityPanel extends StatelessWidget {
                 padding: const EdgeInsets.all(8),
                 child: AuthIssueText(issue: state.issue!),
               ),
+            const FamiliarInsetSeparator(),
             FamiliarTile(
               key: const Key('authProfileSignOut'),
-              contentPadding: EdgeInsets.zero,
               title: Text(ru ? 'Выйти' : 'Sign out'),
               enabled: !state.busy,
               onTap: state.busy

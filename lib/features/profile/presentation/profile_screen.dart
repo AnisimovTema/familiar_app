@@ -33,7 +33,7 @@ class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final palette = FamiliarEditorialTheme.of(context);
     final organizerRead = context.read<OrganizerReadBloc?>() != null;
     final scheduleRead = context.read<ScheduleReadBloc?>() != null;
     final pairedLab = context.read<PairedChatLabAccess?>();
@@ -51,7 +51,8 @@ class ProfileScreen extends StatelessWidget {
                   header: true,
                   child: Text(
                     orgText(context, 'Profile', 'Профиль'),
-                    style: FamiliarEditorialType.page(context),
+                    style: FamiliarEditorialType.page(context)
+                        .copyWith(fontSize: 32, fontWeight: FontWeight.w700),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -63,12 +64,11 @@ class ProfileScreen extends StatelessWidget {
                       Row(
                         children: [
                           CircleAvatar(
-                            radius: 30,
-                            backgroundColor:
-                                theme.colorScheme.secondaryContainer,
+                            radius: 24,
+                            backgroundColor: palette.selection,
                             child: FamiliarIcon(
                               FamiliarGlyph.autoAwesome,
-                              color: theme.colorScheme.onSecondaryContainer,
+                              color: palette.accent,
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -90,22 +90,20 @@ class ProfileScreen extends StatelessWidget {
                                     context,
                                   ),
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  orgText(
-                                    context,
-                                    'Real connection, including iPhone, is not configured. Device pairing is still in development.',
-                                    'Реальное подключение, в том числе с iPhone, не настроено. Привязка устройства ещё в разработке.',
-                                  ),
-                                  key: const Key('profileRealConnectionStatus'),
-                                  style: FamiliarEditorialType.secondary(
-                                    context,
-                                  ),
-                                ),
                               ],
                             ),
                           ),
                         ],
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        orgText(
+                          context,
+                          'Device pairing is not configured (including iPhone). Still in development.',
+                          'Привязка устройств, включая iPhone, ещё не настроена. В разработке.',
+                        ),
+                        key: const Key('profileRealConnectionStatus'),
+                        style: FamiliarEditorialType.secondary(context),
                       ),
                       const SizedBox(height: 12),
                       Text(
@@ -115,69 +113,97 @@ class ProfileScreen extends StatelessWidget {
                       Text(
                         orgText(
                           context,
-                          'No real activity, mood or load data available.',
-                          'Нет реальных данных об активности, настроении или нагрузке.',
+                          'No actual activity, mood or load data yet.',
+                          'Нет данных об активности, настроении и нагрузке.',
                         ),
                         style: FamiliarEditorialType.secondary(context),
                       ),
+                      const SizedBox(height: 8),
+                      const FamiliarInsetSeparator(leadingInset: 0),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 24,
+                            backgroundColor: palette.selection,
+                            child: FamiliarIcon(
+                              FamiliarGlyph.personOutline,
+                              color: palette.accent,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  orgText(
+                                    context,
+                                    'Demo user',
+                                    'Демо-пользователь',
+                                  ),
+                                  style: FamiliarEditorialType.item(context),
+                                ),
+                                Text(
+                                  orgText(
+                                    context,
+                                    'No personal account connected',
+                                    'Личный аккаунт не подключён',
+                                  ),
+                                  style: FamiliarEditorialType.secondary(
+                                    context,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 16),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(
-                    children: [
-                      const CircleAvatar(
-                        child: FamiliarIcon(FamiliarGlyph.personOutline),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              orgText(
-                                context,
-                                'Demo user',
-                                'Демо-пользователь',
-                              ),
-                              style: FamiliarEditorialType.item(context),
-                            ),
-                            Text(
-                              orgText(
-                                context,
-                                'No personal account connected',
-                                'Личный аккаунт не подключён',
-                              ),
-                              style: FamiliarEditorialType.secondary(context),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                if (context.read<AppearanceCubit?>() != null) ...[
-                  const AppearanceSettings(),
-                  const SizedBox(height: 16),
-                ],
-                if (context.read<RuntimeSettingsBloc?>() != null) ...[
-                  FamiliarTile(
-                    contentPadding: EdgeInsets.zero,
-                    key: const Key('profileRuntimeSettings'),
-                    leading: const FamiliarIcon(FamiliarGlyph.tune),
-                    title: Text(runtimeHeading(context)),
-                    subtitle: Text(
-                      runtimeText(context, 'Local demo', 'Локальное демо'),
-                    ),
-                    trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
-                    onTap: () => openRuntimeSettings(context),
+                if (context.read<AppearanceCubit?>() != null ||
+                    context.read<RuntimeSettingsBloc?>() != null) ...[
+                  FamiliarSectionHeading(
+                    orgText(context, 'Settings', 'Настройки'),
                   ),
                   const SizedBox(height: 8),
+                  FamiliarInsetGroup(
+                    children: [
+                      if (context.read<AppearanceCubit?>() != null)
+                        const Padding(
+                          padding: EdgeInsets.fromLTRB(12, 12, 12, 10),
+                          child: AppearanceSettings(),
+                        ),
+                      if (context.read<RuntimeSettingsBloc?>() != null) ...[
+                        if (context.read<AppearanceCubit?>() != null)
+                          const FamiliarInsetSeparator(),
+                        FamiliarTile(
+                          key: const Key('profileRuntimeSettings'),
+                          leading: const FamiliarSettingsGlyph(
+                            FamiliarGlyph.tune,
+                          ),
+                          title: Text(runtimeHeading(context)),
+                          subtitle: Text(
+                            runtimeText(
+                              context,
+                              'Local demo',
+                              'Локальное демо',
+                            ),
+                          ),
+                          trailing: FamiliarIcon(
+                            FamiliarGlyph.chevronRight,
+                            size: 16,
+                            color: palette.meta,
+                          ),
+                          onTap: () => openRuntimeSettings(context),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 24),
                 ],
-                const SizedBox(height: 12),
                 FamiliarSectionHeading(
                   orgText(context, 'Tools', 'Инструменты'),
                 ),
@@ -194,20 +220,29 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   style: FamiliarEditorialType.meta(context),
                 ),
-                const SizedBox(height: 6),
-                Column(
+                const SizedBox(height: 8),
+                FamiliarInsetGroup(
                   children: [
                     FamiliarTile(
                       key: const Key('profileFiles'),
-                      leading: const FamiliarIcon(FamiliarGlyph.folderOutlined),
+                      leading: const FamiliarIcon(
+                        FamiliarGlyph.folderOutlined,
+                        size: 22,
+                      ),
                       title: Text(fileText(context, 'Files', 'Файлы')),
-                      trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
+                      trailing: FamiliarIcon(
+                        FamiliarGlyph.chevronRight,
+                        size: 16,
+                        color: palette.meta,
+                      ),
                       onTap: () => openFiles(context),
                     ),
-                    const FamiliarEditorialDivider(),
                     FamiliarTile(
                       key: const Key('profileOrganizer'),
-                      leading: const FamiliarIcon(FamiliarGlyph.checklistRtl),
+                      leading: const FamiliarIcon(
+                        FamiliarGlyph.checklistRtl,
+                        size: 22,
+                      ),
                       title: Text(orgHeading(context)),
                       subtitle: organizerRead
                           ? Text(
@@ -218,14 +253,18 @@ class ProfileScreen extends StatelessWidget {
                               ),
                             )
                           : null,
-                      trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
+                      trailing: FamiliarIcon(
+                        FamiliarGlyph.chevronRight,
+                        size: 16,
+                        color: palette.meta,
+                      ),
                       onTap: () => openOrganizer(context),
                     ),
-                    const FamiliarEditorialDivider(),
                     FamiliarTile(
                       key: const Key('profileSchedule'),
                       leading: const FamiliarIcon(
                         FamiliarGlyph.eventNoteOutlined,
+                        size: 22,
                       ),
                       title: Text(scheduleHeading(context)),
                       subtitle: scheduleRead
@@ -237,136 +276,174 @@ class ProfileScreen extends StatelessWidget {
                               ),
                             )
                           : null,
-                      trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
+                      trailing: FamiliarIcon(
+                        FamiliarGlyph.chevronRight,
+                        size: 16,
+                        color: palette.meta,
+                      ),
                       onTap: () => openSchedule(context),
                     ),
-                    const FamiliarEditorialDivider(),
+                    const FamiliarInsetSeparator(),
                     FamiliarTile(
                       key: const Key('profileMemory'),
                       leading: const FamiliarIcon(
                         FamiliarGlyph.psychologyOutlined,
+                        size: 22,
                       ),
                       title: Text(memoryHeading(context)),
-                      trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
+                      trailing: FamiliarIcon(
+                        FamiliarGlyph.chevronRight,
+                        size: 16,
+                        color: palette.meta,
+                      ),
                       onTap: () => openMemoryDevelopment(context),
                     ),
-                    const FamiliarEditorialDivider(),
                     FamiliarTile(
                       key: const Key('profilePlugins'),
-                      leading: const FamiliarIcon(FamiliarGlyph.hubOutlined),
+                      leading: const FamiliarIcon(
+                        FamiliarGlyph.hubOutlined,
+                        size: 22,
+                      ),
                       title: Text(pluginHeading(context)),
-                      trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
+                      trailing: FamiliarIcon(
+                        FamiliarGlyph.chevronRight,
+                        size: 16,
+                        color: palette.meta,
+                      ),
                       onTap: () => openPluginCatalog(context),
                     ),
                   ],
                 ),
-                const FamiliarEditorialDivider(),
-                if (Diagnostics.active case final log?)
-                  FamiliarTile(
-                    key: const Key('profileDiagnostics'),
-                    title: Text(orgText(context, 'Diagnostics', 'Диагностика')),
-                    subtitle: Text(
-                      orgText(
-                        context,
-                        'Review and share local log',
-                        'Просмотр и отправка локального журнала',
-                      ),
-                    ),
-                    trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
-                    onTap: () {
-                      if (!context.mounted ||
-                          !identical(Diagnostics.active, log) ||
-                          !log.available) {
-                        return;
-                      }
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => DiagnosticScreen(log: log),
-                        ),
-                      );
-                    },
-                  )
-                else
-                  FamiliarTile(
-                    title: Text(
-                      orgText(context, 'Activity log', 'Журнал действий'),
-                    ),
-                    subtitle: Text(
-                      orgText(context, 'In development', 'В разработке'),
-                    ),
-                  ),
-                const FamiliarEditorialDivider(),
-                FamiliarTile(
-                  key: const Key('profileCredits'),
-                  title: Text(
-                    orgText(
-                      context,
-                      'Credits and licenses',
-                      'Авторы и лицензии',
-                    ),
-                  ),
-                  trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const CreditsScreen(),
-                    ),
-                  ),
+                const SizedBox(height: 24),
+                FamiliarSectionHeading(
+                  orgText(context, 'About & logs', 'О приложении и журнале'),
                 ),
-                if (pairedLab != null) ...[
-                  const FamiliarEditorialDivider(),
-                  FamiliarTile(
-                    key: const Key('profilePairedChatLab'),
-                    title: Text(
-                      orgText(
-                        context,
-                        'Paired chat fixture',
-                        'Связанный чат · контур',
+                const SizedBox(height: 8),
+                FamiliarInsetGroup(
+                  children: [
+                    if (Diagnostics.active case final log?)
+                      FamiliarTile(
+                        key: const Key('profileDiagnostics'),
+                        title: Text(
+                          orgText(context, 'Diagnostics', 'Диагностика'),
+                        ),
+                        subtitle: Text(
+                          orgText(
+                            context,
+                            'Review and share local log',
+                            'Просмотр и отправка локального журнала',
+                          ),
+                        ),
+                        trailing: FamiliarIcon(
+                          FamiliarGlyph.chevronRight,
+                          size: 16,
+                          color: palette.meta,
+                        ),
+                        onTap: () {
+                          if (!context.mounted ||
+                              !identical(Diagnostics.active, log) ||
+                              !log.available) {
+                            return;
+                          }
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => DiagnosticScreen(log: log),
+                            ),
+                          );
+                        },
+                      )
+                    else
+                      FamiliarTile(
+                        title: Text(
+                          orgText(context, 'Activity log', 'Журнал действий'),
+                        ),
+                        subtitle: Text(
+                          orgText(context, 'In development', 'В разработке'),
+                        ),
+                      ),
+                    FamiliarTile(
+                      key: const Key('profileCredits'),
+                      title: Text(
+                        orgText(
+                          context,
+                          'Credits and licenses',
+                          'Авторы и лицензии',
+                        ),
+                      ),
+                      trailing: FamiliarIcon(
+                        FamiliarGlyph.chevronRight,
+                        size: 16,
+                        color: palette.meta,
+                      ),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const CreditsScreen(),
+                        ),
                       ),
                     ),
-                    subtitle: Text(
-                      orgText(
-                        context,
-                        'Isolated synthetic lab only',
-                        'Только изолированный тестовый контур',
+                    if (pairedLab != null) ...[
+                      const FamiliarInsetSeparator(),
+                      FamiliarTile(
+                        key: const Key('profilePairedChatLab'),
+                        title: Text(
+                          orgText(
+                            context,
+                            'Paired chat fixture',
+                            'Связанный чат · контур',
+                          ),
+                        ),
+                        subtitle: Text(
+                          orgText(
+                            context,
+                            'Isolated synthetic lab only',
+                            'Только изолированный тестовый контур',
+                          ),
+                        ),
+                        trailing: FamiliarIcon(
+                          FamiliarGlyph.chevronRight,
+                          size: 16,
+                          color: palette.meta,
+                        ),
+                        onTap: () => openPairedChatLab(context, pairedLab),
                       ),
-                    ),
-                    trailing: const FamiliarIcon(FamiliarGlyph.chevronRight),
-                    onTap: () => openPairedChatLab(context, pairedLab),
-                  ),
-                ],
-                if (delegatedLab != null)
-                  StreamBuilder<void>(
-                    stream: delegatedLab.invalidations,
-                    builder: (context, _) => delegatedLab.available
-                        ? Column(
-                            children: [
-                              const FamiliarEditorialDivider(),
-                              FamiliarTile(
-                                key: const Key('profileDelegatedReadLab'),
-                                title: Text(
-                                  orgText(
-                                    context,
-                                    'Delegated read lab',
-                                    'Сеанс чтения · лаборатория',
+                    ],
+                    if (delegatedLab != null)
+                      StreamBuilder<void>(
+                        stream: delegatedLab.invalidations,
+                        builder: (context, _) => delegatedLab.available
+                            ? Column(
+                                children: [
+                                  const FamiliarInsetSeparator(),
+                                  FamiliarTile(
+                                    key: const Key('profileDelegatedReadLab'),
+                                    title: Text(
+                                      orgText(
+                                        context,
+                                        'Delegated read lab',
+                                        'Сеанс чтения · лаборатория',
+                                      ),
+                                    ),
+                                    subtitle: Text(
+                                      orgText(
+                                        context,
+                                        'Private synthetic test only',
+                                        'Только приватный тестовый контур',
+                                      ),
+                                    ),
+                                    trailing: const FamiliarIcon(
+                                      FamiliarGlyph.chevronRight,
+                                    ),
+                                    onTap: () => openDelegatedReadLab(
+                                      context,
+                                      delegatedLab,
+                                    ),
                                   ),
-                                ),
-                                subtitle: Text(
-                                  orgText(
-                                    context,
-                                    'Private synthetic test only',
-                                    'Только приватный тестовый контур',
-                                  ),
-                                ),
-                                trailing: const FamiliarIcon(
-                                  FamiliarGlyph.chevronRight,
-                                ),
-                                onTap: () =>
-                                    openDelegatedReadLab(context, delegatedLab),
-                              ),
-                            ],
-                          )
-                        : const SizedBox.shrink(),
-                  ),
+                                ],
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                  ],
+                ),
                 const SizedBox(height: 24),
                 FamiliarSectionHeading(
                   orgText(context, 'Account & protection', 'Аккаунт и защита'),

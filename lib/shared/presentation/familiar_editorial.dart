@@ -288,3 +288,62 @@ class FamiliarEditorialChoice extends StatelessWidget {
     );
   }
 }
+
+/// Settings-style inset group: one shared surface, not a series of cards.
+/// Explicit separators belong between actual rows (including conditional rows).
+class FamiliarInsetGroup extends StatelessWidget {
+  const FamiliarInsetGroup({required this.children, super.key});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => FamiliarEditorialSurface(
+    padding: EdgeInsets.zero,
+    radius: 24,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    ),
+  );
+}
+
+/// Hairline aligned to the row text, rather than touching the group edges.
+class FamiliarInsetSeparator extends StatelessWidget {
+  const FamiliarInsetSeparator({this.leadingInset = 16, super.key});
+  final double leadingInset;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsetsDirectional.only(start: leadingInset, end: 16),
+    child: ColoredBox(
+      color: MediaQuery.highContrastOf(context)
+          ? Theme.of(context).colorScheme.outline
+          : FamiliarEditorialTheme.of(context).divider,
+      child: const SizedBox(height: 1),
+    ),
+  );
+}
+
+/// Neutral settings glyph tile reusing the supplied vector catalog.
+class FamiliarSettingsGlyph extends StatelessWidget {
+  const FamiliarSettingsGlyph(this.glyph, {super.key});
+  final FamiliarGlyph glyph;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = FamiliarEditorialTheme.of(context);
+    return ExcludeSemantics(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: palette.selection,
+          borderRadius: BorderRadius.circular(9),
+        ),
+        child: SizedBox.square(
+          dimension: 32,
+          child: Center(
+            child: FamiliarIcon(glyph, color: palette.accent, size: 20),
+          ),
+        ),
+      ),
+    );
+  }
+}

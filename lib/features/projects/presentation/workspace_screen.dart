@@ -1,5 +1,5 @@
-import 'package:familiar/shared/presentation/familiar_icon.dart';
 import '../../../shared/presentation/familiar_controls.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -211,17 +211,12 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                   chatId: active.id,
                   active: widget.active && !_drawerOpen && !_overlayOpen,
                 ),
-                leading: FamiliarIconButton(
-                  key: const Key('workspaceOpen'),
-                  tooltip: ru ? 'Открыть список чатов' : 'Open conversations',
-                  icon: const FamiliarIcon(FamiliarGlyph.menu),
-                  onPressed: () {
-                    FocusScope.of(scaffoldContext).unfocus();
-                    HapticFeedback.selectionClick();
-                    setState(() => _drawerOpen = true);
-                    Scaffold.of(scaffoldContext).openDrawer();
-                  },
-                ),
+                onOpenConversations: () {
+                  FocusScope.of(scaffoldContext).unfocus();
+                  HapticFeedback.selectionClick();
+                  setState(() => _drawerOpen = true);
+                  Scaffold.of(scaffoldContext).openDrawer();
+                },
               ),
             );
           },
