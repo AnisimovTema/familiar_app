@@ -206,8 +206,8 @@ class _DiagnosticScreenState extends State<DiagnosticScreen> {
               if (_failed)
                 Text(
                   ru
-                      ? 'Не удалось открыть меню отправки. Можно скопировать отчёт вручную.'
-                      : 'Could not open the share sheet. You can copy the report manually.',
+                      ? 'Не удалось подтвердить открытие меню отправки. Если оно не появилось, можно скопировать отчёт вручную.'
+                      : 'Could not confirm the share sheet opened. If it did not appear, you can copy the report manually.',
                 ),
               const SizedBox(height: 8),
               Text(
