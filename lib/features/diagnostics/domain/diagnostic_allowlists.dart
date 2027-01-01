@@ -109,7 +109,7 @@ const safeTypes = <String>{
 // Update bounds when approved source files change; a test checks the exact
 // current source. These are bounds, not proof of actual stack provenance.
 const safeFileBounds = <String, (int, int)>{
-  'app/app.dart': (344, 80),
+  'app/app.dart': (371, 81),
   'app/auth_gate.dart': (348, 82),
   'app/build_config.dart': (69, 77),
   'app/build_entry.dart': (132, 94),
@@ -225,7 +225,7 @@ const safeFileBounds = <String, (int, int)>{
   'features/plugins/presentation/plugin_catalog_screen.dart': (660, 182),
   'features/plugins/presentation/plugin_revision_diff_screen.dart': (705, 108),
   'features/profile/presentation/credits_screen.dart': (144, 139),
-  'features/profile/presentation/profile_screen.dart': (377, 135),
+  'features/profile/presentation/profile_screen.dart': (383, 135),
   'features/project_organizer/data/mobile_project_organizer_fixture_repository.dart':
       (489, 98),
   'features/project_organizer/domain/project_organizer_read.dart': (258, 82),

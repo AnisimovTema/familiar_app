@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../features/chat/domain/chat_repository.dart';
+import '../features/appearance/presentation/appearance_cubit.dart';
 import '../features/diagnostics/domain/diagnostics.dart';
 import '../features/diagnostics/data/diagnostic_observers.dart';
 import '../features/auth/data/demo_auth_repository.dart';
@@ -22,7 +23,7 @@ import '../features/runtime_settings/domain/runtime_settings.dart';
 import '../shared/presentation/glass_navigation.dart';
 import '../shared/presentation/familiar_editorial.dart';
 
-class FamiliarApp extends StatelessWidget {
+class FamiliarApp extends StatefulWidget {
   const FamiliarApp({
     required this.repository,
     this.authRepository,
@@ -168,27 +169,53 @@ class FamiliarApp extends StatelessWidget {
   }
 
   @override
+  State<FamiliarApp> createState() => _FamiliarAppState();
+}
+
+class _FamiliarAppState extends State<FamiliarApp> {
+  final _appearance = AppearanceCubit();
+  // Retain the observer across theme changes; an appearance preference must
+  // not create a new navigator or discard existing route ownership.
+  final _navigationObserver = DiagnosticNavigationObserver();
+
+  @override
+  void dispose() {
+    _appearance.close();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Familiar',
-      navigatorObservers: [DiagnosticNavigationObserver()],
-      debugShowCheckedModeBanner: false,
-      theme: themeFor(Brightness.light),
-      darkTheme: themeFor(Brightness.dark),
-      themeMode: ThemeMode.system,
-      supportedLocales: const [Locale('ru'), Locale('en')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: BlocProvider(
-        create: (_) => AuthBloc(
-          authRepository ?? DemoAuthRepository(),
-          pinProtection ?? DemoPinProtectionRepository(),
-          biometricRepository ?? UnavailableBiometricRepository(),
-        )..add(const AuthStarted()),
-        child: AuthGate(
-          repository: repository,
-          homeFeedRepository: homeFeedRepository ?? DemoHomeFeedRepository(),
-          runtimeModePreviewRepository: runtimeModePreviewRepository,
-          unlockedChild: const AppShell(),
+    return BlocProvider.value(
+      value: _appearance,
+      child: BlocBuilder<AppearanceCubit, AppearanceMode>(
+        builder: (context, mode) => MaterialApp(
+          title: 'Familiar',
+          navigatorObservers: [_navigationObserver],
+          debugShowCheckedModeBanner: false,
+          theme: FamiliarApp.themeFor(Brightness.light),
+          darkTheme: FamiliarApp.themeFor(Brightness.dark),
+          themeMode: switch (mode) {
+            AppearanceMode.system => ThemeMode.system,
+            AppearanceMode.light => ThemeMode.light,
+            AppearanceMode.dark => ThemeMode.dark,
+          },
+          supportedLocales: const [Locale('ru'), Locale('en')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          home: BlocProvider(
+            create: (_) => AuthBloc(
+              widget.authRepository ?? DemoAuthRepository(),
+              widget.pinProtection ?? DemoPinProtectionRepository(),
+              widget.biometricRepository ?? UnavailableBiometricRepository(),
+            )..add(const AuthStarted()),
+            child: AuthGate(
+              repository: widget.repository,
+              homeFeedRepository:
+                  widget.homeFeedRepository ?? DemoHomeFeedRepository(),
+              runtimeModePreviewRepository: widget.runtimeModePreviewRepository,
+              unlockedChild: const AppShell(),
+            ),
+          ),
         ),
       ),
     );

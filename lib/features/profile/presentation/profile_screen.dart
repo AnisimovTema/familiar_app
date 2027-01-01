@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'credits_screen.dart';
+import '../../appearance/presentation/appearance_cubit.dart';
+import '../../appearance/presentation/appearance_settings.dart';
 import '../../diagnostics/domain/diagnostics.dart';
 import '../../diagnostics/presentation/diagnostic_screen.dart';
 import '../../organizer/presentation/organizer_read_bloc.dart';
@@ -157,6 +159,10 @@ class ProfileScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
+                if (context.read<AppearanceCubit?>() != null) ...[
+                  const AppearanceSettings(),
+                  const SizedBox(height: 16),
+                ],
                 if (context.read<RuntimeSettingsBloc?>() != null) ...[
                   FamiliarTile(
                     contentPadding: EdgeInsets.zero,
