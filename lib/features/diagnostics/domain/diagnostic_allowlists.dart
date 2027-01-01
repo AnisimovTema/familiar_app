@@ -133,7 +133,7 @@ const safeFileBounds = <String, (int, int)>{
   'features/chat/domain/chat_client_id.dart': (11, 76),
   'features/chat/domain/chat_repository.dart': (182, 81),
   'features/chat/domain/outgoing_receipt.dart': (293, 81),
-  'features/chat/presentation/chat_bloc.dart': (445, 82),
+  'features/chat/presentation/chat_bloc.dart': (467, 82),
   'features/chat/presentation/chat_screen.dart': (1054, 85),
   'features/chat/presentation/outgoing_receipt_mark.dart': (85, 85),
   'features/development/data/demo_development_repository.dart': (438, 246),

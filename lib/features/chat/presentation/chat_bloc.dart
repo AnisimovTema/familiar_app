@@ -189,6 +189,9 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   }
 
   final _receiptLedgers = <String, OutgoingReceiptLedger>{};
+  // Retain identities from valid snapshots for the lifetime of this chat,
+  // including retired optimistic rows or partial rows no longer visible.
+  final _seenMessageIds = <String>{};
   bool _closing = false;
   Map<String, OutgoingStatus> _outgoingStatuses() => {
     for (final ledger in _receiptLedgers.values) ledger.rowId: ledger.status,
@@ -226,6 +229,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   Future<void> close() {
     _closing = true;
     _receiptLedgers.clear();
+    _seenMessageIds.clear();
     return super.close();
   }
 
@@ -235,13 +239,19 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     final id = newChatClientId();
     final prior = [...state.messages];
     final priorProposals = {...state.proposals};
-    final priorIds = prior.map((message) => message.id).toSet();
+    final priorIds = {
+      ..._seenMessageIds,
+      ...prior.map((message) => message.id),
+    };
     final user = ChatMessage(
       id: '$id:user',
       role: MessageRole.user,
       text: text,
       state: ChatDeliveryState.queued,
     );
+    if (priorIds.contains(user.id) || _receiptLedgers.containsKey(id)) return;
+    _seenMessageIds.add(user.id);
+    final roles = <String, MessageRole>{user.id: MessageRole.user};
     _receiptLedgers[id] = OutgoingReceiptLedger.start(
       chatId: chatId,
       turnId: id,
@@ -273,22 +283,35 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       )) {
         if (_closing || emit.isDone) return;
         if (snapshot.chatId != chatId || snapshot.turnId != id) continue;
-        if (snapshot.messages.any((message) => priorIds.contains(message.id))) {
-          throw const ChatFailure(ChatFailureKind.protocol);
-        }
+        // Validate the entire incoming snapshot before any row binding, receipt
+        // verification, reaction eligibility or proposal publication. A Map
+        // would otherwise silently let the last duplicate overwrite a role.
         final nextAccepted = snapshot.acceptedUserMessageId;
+        final incoming = <String, ChatMessage>{};
+        for (final message in snapshot.messages) {
+          final priorRole = roles[message.id];
+          if (message.id.isEmpty ||
+              message.id.length > 128 ||
+              priorIds.contains(message.id) ||
+              incoming.containsKey(message.id) ||
+              (priorRole != null && priorRole != message.role) ||
+              (message.role == MessageRole.user &&
+                  (message.text != text ||
+                      (message.id != user.id && message.id != nextAccepted)))) {
+            throw const ChatFailure(ChatFailureKind.protocol);
+          }
+          incoming[message.id] = message;
+        }
         if ((acceptedUserId != null && nextAccepted != acceptedUserId) ||
             (nextAccepted != null &&
-                (priorIds.contains(nextAccepted) ||
-                    !snapshot.messages.any(
-                      (message) =>
-                          message.id == nextAccepted &&
-                          message.role == MessageRole.user &&
-                          message.text == text,
-                    )))) {
+                incoming[nextAccepted]?.role != MessageRole.user)) {
           throw const ChatFailure(ChatFailureKind.protocol);
         }
         acceptedUserId = nextAccepted;
+        for (final message in incoming.values) {
+          roles[message.id] = message.role;
+        }
+        _seenMessageIds.addAll(incoming.keys);
         var ledger = _receiptLedgers[id]!;
         if (nextAccepted != null) {
           ledger = ledger.bindPersistedRow(nextAccepted);
@@ -300,11 +323,10 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         _receiptLedgers[id] = ledger;
         final current = <String, ChatMessage>{
           if (acceptedUserId == null) user.id: user,
-          for (final message in snapshot.messages)
-            if (!priorIds.contains(message.id) &&
-                (acceptedUserId == null ||
-                    acceptedUserId == user.id ||
-                    message.id != user.id))
+          for (final message in incoming.values)
+            if (acceptedUserId == null ||
+                acceptedUserId == user.id ||
+                message.id != user.id)
               message.id: message,
         };
         final next = [...prior, ...current.values];
