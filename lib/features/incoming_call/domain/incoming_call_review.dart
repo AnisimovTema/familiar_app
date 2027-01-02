@@ -432,23 +432,29 @@ final class IncomingCallReview {
     }
   }
 
-  /// Rejects stale UI handles, expired offers, and duplicate consumed choices.
-  CallDecisionDraft? prepareDecision(
-    CallOfferReview exact,
-    CallReviewChoice choice,
-  ) {
+  /// Read-only local decision eligibility for the exact currently verified
+  /// invitation. No transport authority, and consumed offers stay consumed.
+  bool canPrepareDecision(CallOfferReview exact) {
     if (_inAuthority ||
         !_checkVisible() ||
         !identical(exact, _review) ||
         _draft != null) {
-      return null;
+      return false;
     }
     final key = (
       exact.offer.invitationId,
       exact.offer.callId,
       exact.offer.version,
     );
-    if (_consumed.contains(key) || _consumed.length >= 128) return null;
+    return !_consumed.contains(key) && _consumed.length < 128;
+  }
+
+  /// Rejects stale UI handles, expired offers, and duplicate consumed choices.
+  CallDecisionDraft? prepareDecision(
+    CallOfferReview exact,
+    CallReviewChoice choice,
+  ) {
+    if (!canPrepareDecision(exact)) return null;
     _draft = CallDecisionDraft._(exact, choice);
     _phase = IncomingCallReviewPhase.draftPrepared;
     return _draft;

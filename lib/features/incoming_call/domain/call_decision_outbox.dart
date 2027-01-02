@@ -747,6 +747,63 @@ final class CallDecisionOutbox {
     }
   }
 
+  /// UI recovery for a prepared *never submitted* record, even if its offer
+  /// expired. Exact still-authorized scope required; old/replaced/expired
+  /// scope and uncertain records cannot be discarded by this operation.
+  CallReviewScope? _livePreparedScope(CallIntent exact) {
+    final live = _live;
+    if (live == null ||
+        _liveId != exact.id ||
+        !_sameScope(live.draft.review.scope, exact.scope)) {
+      return null;
+    }
+    return live.draft.review.scope;
+  }
+
+  bool _ownedPreparedScope(CallIntent exact, CallReviewScope scope, int gen) {
+    if (!_valid(gen) ||
+        !identical(exact, _active) ||
+        exact.status != CallIntentStatus.prepared ||
+        !_sameScope(scope, exact.scope)) {
+      return false;
+    }
+    final first = _now(gen);
+    if (first == null ||
+        first >= scope.deadline ||
+        !identical(_observeScope(gen), scope)) {
+      return false;
+    }
+    final last = _now(gen);
+    return last != null &&
+        last < scope.deadline &&
+        _valid(gen) &&
+        identical(exact, _active);
+  }
+
+  bool canCancelOwnedPrepared(CallIntent exact) {
+    if (_blocked) return false;
+    final scope = _livePreparedScope(exact);
+    if (scope == null) return false;
+    final gen = _generation;
+    return _checkStore(gen) && _ownedPreparedScope(exact, scope, gen);
+  }
+
+  bool cancelOwnedPrepared(CallIntent exact) {
+    final scope = _livePreparedScope(exact);
+    if (scope == null || !canCancelOwnedPrepared(exact)) return false;
+    final gen = ++_generation;
+    _live = null;
+    _liveId = null;
+    // Recheck exact live scope (not the deserialized scope copy) after storage
+    // callbacks immediately before CAS. Restarted owners have no live proof.
+    return _replace(
+      gen,
+      exact,
+      exact._with(CallIntentStatus.cancelledLocally),
+      admission: () => _ownedPreparedScope(exact, scope, gen),
+    );
+  }
+
   /// Prepared only. No transport has been dispatched for this durable state.
   /// An uncertain record is never locally cleared or marked cancelled.
   bool cancelPrepared(CallIntent exact) {
