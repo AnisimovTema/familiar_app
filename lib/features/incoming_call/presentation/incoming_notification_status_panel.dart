@@ -10,6 +10,7 @@ import '../domain/call_decision_outbox.dart';
 import 'incoming_notification_status_cubit.dart';
 import '../data/local_notification_permission.dart';
 import 'local_notification_permission_cubit.dart';
+import 'incoming_invitation_panel.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -361,6 +362,7 @@ final class _IncomingNotificationDemoSettingsState
                             ),
                           ),
                         ),
+                      const IncomingInvitationPanel(),
                       if (!local.busy)
                         FamiliarButton(
                           key: const Key('incomingPermissionRefresh'),
