@@ -7,6 +7,7 @@ import '../../../shared/presentation/familiar_progress.dart';
 import '../../../shared/presentation/glass_feature_page.dart';
 import '../../../shared/presentation/familiar_editorial.dart';
 import '../../auth/presentation/auth_bloc.dart';
+import '../../incoming_call/presentation/incoming_notification_status_panel.dart';
 import '../domain/runtime_settings.dart';
 import 'runtime_settings_bloc.dart';
 
@@ -347,6 +348,8 @@ class _RuntimeSettingsScreenState extends State<RuntimeSettingsScreen>
               style: FamiliarEditorialType.secondary(context),
             ),
           ),
+          const FamiliarEditorialDivider(),
+          const IncomingNotificationDemoSettings(),
           const FamiliarEditorialDivider(),
           FamiliarTile(
             contentPadding: EdgeInsets.zero,

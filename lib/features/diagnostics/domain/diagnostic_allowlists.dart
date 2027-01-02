@@ -269,7 +269,7 @@ const safeFileBounds = <String, (int, int)>{
     82,
   ),
   'features/runtime_settings/presentation/runtime_settings_screen.dart': (
-    479,
+    482,
     165,
   ),
   'features/schedule/data/demo_schedule_repository.dart': (209, 79),
