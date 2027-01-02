@@ -86,6 +86,16 @@ final class _IncomingInvitationPanelState extends State<IncomingInvitationPanel>
             'Decision saved locally · not sent',
             'Решение сохранено локально · не отправлено',
           ),
+          InvitationViewPhase.recoveryRequired => t(
+            context,
+            'Invitation no longer available · unsent decision can be cancelled',
+            'Приглашение недоступно · неотправленное решение можно отменить',
+          ),
+          InvitationViewPhase.recoveryBlocked => t(
+            context,
+            'Decision recovery requires fresh authorized review · nothing sent here',
+            'Восстановление решения требует новой авторизации · здесь ничего не отправлено',
+          ),
           InvitationViewPhase.cancelled => t(
             context,
             'Local decision cancelled · not sent',
@@ -140,6 +150,7 @@ final class _IncomingInvitationPanelState extends State<IncomingInvitationPanel>
               if ([
                 InvitationViewPhase.idle,
                 InvitationViewPhase.noOffer,
+                InvitationViewPhase.cancelled,
                 InvitationViewPhase.unavailable,
               ].contains(state.phase))
                 FamiliarButton(
@@ -184,7 +195,8 @@ final class _IncomingInvitationPanelState extends State<IncomingInvitationPanel>
                   child: Text(t(context, 'Cancel draft', 'Отменить черновик')),
                 ),
               ],
-              if (state.phase == InvitationViewPhase.queued)
+              if (state.phase == InvitationViewPhase.queued ||
+                  state.phase == InvitationViewPhase.recoveryRequired)
                 FamiliarButton(
                   key: const Key('invitationCancelQueued'),
                   kind: FamiliarButtonKind.plain,

@@ -12,6 +12,8 @@ enum InvitationViewPhase {
   invitation,
   draft,
   queued,
+  recoveryRequired,
+  recoveryBlocked,
   cancelled,
   noOffer,
   unavailable,
@@ -43,6 +45,9 @@ final class IncomingInvitationCubit extends Cubit<InvitationViewState> {
   CallDecisionDraft? _draft;
   CallIntent? _staged;
 
+  bool _allowsNew(CallOutboxPhase phase) =>
+      phase == CallOutboxPhase.idle || phase == CallOutboxPhase.terminal;
+
   bool _fresh(int epoch) => !isClosed && _active && _epoch == epoch;
 
   void resume() {
@@ -54,7 +59,13 @@ final class IncomingInvitationCubit extends Cubit<InvitationViewState> {
       return;
     }
     if (!_fresh(epoch)) return;
-    _publish(InvitationViewPhase.idle);
+    final outboxPhase = _outbox.phase;
+    if (!_fresh(epoch)) return;
+    _publish(
+      _allowsNew(outboxPhase)
+          ? InvitationViewPhase.idle
+          : InvitationViewPhase.recoveryBlocked,
+    );
     if (!_fresh(epoch)) return;
     _timer = Timer.periodic(
       const Duration(seconds: 1),
@@ -92,15 +103,21 @@ final class IncomingInvitationCubit extends Cubit<InvitationViewState> {
     if (isClosed || !_active || _busy) return;
     final epoch = _epoch;
     final old = _offer;
-    if (old == null) return;
+    if (old == null) {
+      if (_staged != null) _checkRecovery(epoch);
+      return;
+    }
     final current = _review.currentReview;
     if (!_active || epoch != _epoch || isClosed) return;
     if (!identical(old, current)) {
       _offer = null;
       _draft = null;
-      _staged = null;
       _consumed = true;
-      _publish(InvitationViewPhase.unavailable);
+      if (_staged != null) {
+        _checkRecovery(epoch);
+      } else {
+        _publish(InvitationViewPhase.unavailable);
+      }
       return;
     }
     final staged = _staged;
@@ -109,8 +126,19 @@ final class IncomingInvitationCubit extends Cubit<InvitationViewState> {
     if (!_active || epoch != _epoch || isClosed) return;
     if (!stillStaged) {
       _staged = null;
-      _publish(InvitationViewPhase.unavailable);
+      _publish(InvitationViewPhase.recoveryBlocked);
     }
+  }
+
+  void _checkRecovery(int epoch) {
+    final staged = _staged;
+    final allowed = staged != null && _outbox.canCancelOwnedPrepared(staged);
+    if (!_fresh(epoch)) return;
+    _publish(
+      allowed
+          ? InvitationViewPhase.recoveryRequired
+          : InvitationViewPhase.recoveryBlocked,
+    );
   }
 
   Future<void> refresh(InvitationViewState exact) async {
@@ -122,7 +150,7 @@ final class IncomingInvitationCubit extends Cubit<InvitationViewState> {
         _staged != null ||
         _draft != null ||
         _review.phase == IncomingCallReviewPhase.disabled ||
-        _outbox.phase != CallOutboxPhase.idle) {
+        !_allowsNew(_outbox.phase)) {
       return;
     }
     if (!_fresh(epoch) || !identical(exact, state)) return;
@@ -134,10 +162,11 @@ final class IncomingInvitationCubit extends Cubit<InvitationViewState> {
     _busy = false;
     if (isClosed || !_active || epoch != _epoch) return;
     final offer = _review.currentReview;
-    final idle = _outbox.phase == CallOutboxPhase.idle;
+    final idle = _allowsNew(_outbox.phase);
+    final canChoose = offer != null && _review.canPrepareDecision(offer);
     if (!_fresh(epoch)) return;
     _offer = offer;
-    if (ok && offer != null && idle) {
+    if (ok && offer != null && idle && canChoose) {
       _publish(InvitationViewPhase.invitation);
     } else {
       final phase = _review.phase;
@@ -159,7 +188,7 @@ final class IncomingInvitationCubit extends Cubit<InvitationViewState> {
         state.phase != InvitationViewPhase.invitation ||
         _consumed ||
         offer == null ||
-        _outbox.phase != CallOutboxPhase.idle) {
+        !_allowsNew(_outbox.phase)) {
       return;
     }
     if (!_fresh(epoch) || !identical(state, exact)) return;
@@ -206,7 +235,18 @@ final class IncomingInvitationCubit extends Cubit<InvitationViewState> {
     final fresh = identical(_review.currentReview, _offer);
     if (!_active || epoch != _epoch || isClosed) return;
     if (staged == null || !fresh) {
-      _publish(InvitationViewPhase.unavailable);
+      if (staged != null) {
+        _staged = staged;
+        _checkRecovery(epoch);
+      } else {
+        final allows = _allowsNew(_outbox.phase);
+        if (!_fresh(epoch)) return;
+        _publish(
+          allows
+              ? InvitationViewPhase.unavailable
+              : InvitationViewPhase.recoveryBlocked,
+        );
+      }
       return;
     }
     _staged = staged;
@@ -219,25 +259,21 @@ final class IncomingInvitationCubit extends Cubit<InvitationViewState> {
         !_active ||
         !identical(state, exact) ||
         _staged == null ||
-        state.phase != InvitationViewPhase.queued) {
+        (state.phase != InvitationViewPhase.queued &&
+            state.phase != InvitationViewPhase.recoveryRequired)) {
       return;
     }
     final epoch = _epoch;
     final staged = _staged!;
-    final fresh = identical(_review.currentReview, _offer);
-    if (!_fresh(epoch)) return;
-    if (!fresh) {
-      checkFreshness();
-      return;
-    }
-    final cancelled = _outbox.cancelPrepared(staged);
+    final cancelled = _outbox.cancelOwnedPrepared(staged);
     if (!_active || epoch != _epoch || isClosed) return;
-    _staged = null;
-    _publish(
-      cancelled
-          ? InvitationViewPhase.cancelled
-          : InvitationViewPhase.unavailable,
-    );
+    if (cancelled) {
+      _staged = null;
+      _offer = null;
+      _publish(InvitationViewPhase.cancelled);
+    } else {
+      _checkRecovery(epoch);
+    }
   }
 
   @override

@@ -5,7 +5,8 @@ import 'package:familiar/features/incoming_call/presentation/incoming_invitation
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'call_decision_outbox_test.dart' show Authority, Store, Transport, offer;
+import 'call_decision_outbox_test.dart'
+    show Authority, Store, Transport, offer, scope;
 
 class Fixture {
   final a = Authority(), store = Store(), transport = Transport();
@@ -143,5 +144,77 @@ void main() {
     expect(find.byKey(const Key('invitationAccept')), findsNothing);
     expect(find.byKey(const Key('invitationDecline')), findsNothing);
     expect(find.text('Call audio not connected'), findsOneWidget);
+  });
+  test('expired offer with live exact scope permits explicit unsent cancellation, terminal permits a new invitation', () async {
+    final f = Fixture(), c = f.cubit;
+    c.resume();
+    await c.refresh(c.state);
+    c.choose(c.state, CallReviewChoice.accept);
+    c.queue(c.state);
+    expect(c.state.phase, InvitationViewPhase.queued);
+    final stale = c.state;
+    f.a.now = 81;
+    c.checkFreshness();
+    expect(c.state.phase, InvitationViewPhase.recoveryRequired);
+    c.cancelQueued(stale);
+    expect(f.store.state.entries.single.status, CallIntentStatus.prepared);
+    c.cancelQueued(c.state);
+    expect(c.state.phase, InvitationViewPhase.cancelled);
+    expect(
+      f.store.state.entries.single.status,
+      CallIntentStatus.cancelledLocally,
+    );
+    await c.refresh(c.state);
+    expect(c.state.phase, InvitationViewPhase.unavailable);
+    f.a.snapshot = VerifiedCallSnapshot(
+      scope: f.a.s!,
+      revision: 2,
+      offer: offer(1, 95, 'new-invite', 'new-call'),
+    );
+    await c.refresh(c.state);
+    expect(c.state.phase, InvitationViewPhase.invitation);
+    c.choose(c.state, CallReviewChoice.decline);
+    c.queue(c.state);
+    expect(c.state.phase, InvitationViewPhase.queued);
+    expect(f.store.state.entries.length, 2);
+    expect(f.transport.submits, 0);
+    await c.close();
+  });
+  test('expired or replaced authorization cannot cancel old prepared; no duplicate action after terminal', () async {
+    final f = Fixture(), c = f.cubit;
+    c.resume();
+    await c.refresh(c.state);
+    c.choose(c.state, CallReviewChoice.accept);
+    c.queue(c.state);
+    final prior = c.state;
+    f.a.s = scope(2);
+    c.checkFreshness();
+    expect(c.state.phase, InvitationViewPhase.recoveryBlocked);
+    c.cancelQueued(prior);
+    c.cancelQueued(c.state);
+    expect(f.store.state.entries.single.status, CallIntentStatus.prepared);
+    expect(f.transport.submits, 0);
+    await c.close();
+    final g = Fixture(), d = g.cubit;
+    d.resume();
+    await d.refresh(d.state);
+    d.choose(d.state, CallReviewChoice.accept);
+    d.queue(d.state);
+    g.a.now = 101;
+    d.checkFreshness();
+    expect(d.state.phase, InvitationViewPhase.recoveryBlocked);
+    expect(g.store.state.entries.single.status, CallIntentStatus.prepared);
+    await d.close();
+    final h = Fixture(), e = h.cubit;
+    e.resume();
+    await e.refresh(e.state);
+    e.choose(e.state, CallReviewChoice.accept);
+    e.queue(e.state);
+    e.cancelQueued(e.state);
+    await e.refresh(e.state);
+    expect(e.state.phase, InvitationViewPhase.unavailable);
+    expect(h.store.state.entries.length, 1);
+    expect(h.transport.submits, 0);
+    await e.close();
   });
 }
