@@ -6,6 +6,7 @@ enum IncomingNotificationPreference { notConfigured, off, requested }
 
 enum IncomingNotificationPermission {
   notChecked,
+  unavailable,
   notDetermined,
   denied,
   authorized,

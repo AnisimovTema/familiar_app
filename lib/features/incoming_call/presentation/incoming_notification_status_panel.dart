@@ -8,6 +8,8 @@ import '../domain/incoming_notification_status.dart';
 import '../domain/incoming_call_review.dart';
 import '../domain/call_decision_outbox.dart';
 import 'incoming_notification_status_cubit.dart';
+import '../data/local_notification_permission.dart';
+import 'local_notification_permission_cubit.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -44,6 +46,11 @@ final class IncomingNotificationStatusPanel extends StatelessWidget {
         context,
         'Not checked',
         'Не проверено',
+      ),
+      IncomingNotificationPermission.unavailable => _text(
+        context,
+        'Unavailable',
+        'Недоступно',
       ),
       IncomingNotificationPermission.notDetermined => _text(
         context,
@@ -237,47 +244,140 @@ final class IncomingNotificationStatusPanel extends StatelessWidget {
   }
 }
 
-/// Route-local demo choice. No permission request or network authority.
-final class IncomingNotificationDemoSettings extends StatelessWidget {
-  const IncomingNotificationDemoSettings({super.key});
+/// Route-local demo choice and separately observed OS permission; neither
+/// authorizes registration, decision or audio. A request requires its button.
+final class IncomingNotificationDemoSettings extends StatefulWidget {
+  const IncomingNotificationDemoSettings({
+    this.permissionPort = const PlatformLocalNotificationPermission(),
+    super.key,
+  });
+  final LocalNotificationPermission permissionPort;
   @override
-  Widget build(BuildContext context) => BlocProvider(
-    create: (_) => IncomingNotificationStatusCubit(),
-    child:
-        BlocBuilder<
-          IncomingNotificationStatusCubit,
-          IncomingNotificationStatus
-        >(
-          builder: (context, status) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              FamiliarSwitchTile(
-                key: const Key('incomingNotificationDemoChoice'),
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  IncomingNotificationStatusPanel._text(
-                    context,
-                    'Try notification preference (demo)',
-                    'Пример настройки уведомлений (демо)',
+  State<IncomingNotificationDemoSettings> createState() =>
+      _IncomingNotificationDemoSettingsState();
+}
+
+final class _IncomingNotificationDemoSettingsState
+    extends State<IncomingNotificationDemoSettings>
+    with WidgetsBindingObserver {
+  late final LocalNotificationPermissionCubit _permission;
+  @override
+  void initState() {
+    super.initState();
+    _permission = LocalNotificationPermissionCubit(widget.permissionPort);
+    WidgetsBinding.instance.addObserver(this);
+    if (WidgetsBinding.instance.lifecycleState == null ||
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+      _permission.resume();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _permission.resume();
+    } else {
+      _permission.suspend();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _permission.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope<void>(
+    onPopInvokedWithResult: (didPop, _) {
+      if (didPop) _permission.suspend();
+    },
+    child: BlocProvider(
+      create: (_) => IncomingNotificationStatusCubit(),
+      child:
+          BlocBuilder<
+            IncomingNotificationStatusCubit,
+            IncomingNotificationStatus
+          >(
+            builder: (context, status) =>
+                BlocBuilder<
+                  LocalNotificationPermissionCubit,
+                  LocalNotificationPermissionState
+                >(
+                  bloc: _permission,
+                  builder: (context, local) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      FamiliarSwitchTile(
+                        key: const Key('incomingNotificationDemoChoice'),
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          IncomingNotificationStatusPanel._text(
+                            context,
+                            'Try notification preference (demo)',
+                            'Пример настройки уведомлений (демо)',
+                          ),
+                        ),
+                        subtitle: Text(
+                          IncomingNotificationStatusPanel._text(
+                            context,
+                            'Only this screen; does not change system permission.',
+                            'Только на этом экране; не меняет разрешение системы.',
+                          ),
+                        ),
+                        value:
+                            status.preference ==
+                            IncomingNotificationPreference.requested,
+                        onChanged: context
+                            .read<IncomingNotificationStatusCubit>()
+                            .setDemoPreference,
+                      ),
+                      IncomingNotificationStatusPanel(
+                        status: IncomingNotificationStatus(
+                          preference: status.preference,
+                          permission: local.permission,
+                        ),
+                      ),
+                      if (local.busy)
+                        Text(
+                          IncomingNotificationStatusPanel._text(
+                            context,
+                            'Checking system permission…',
+                            'Проверяем разрешение системы…',
+                          ),
+                          key: const Key('incomingPermissionPending'),
+                        ),
+                      if (local.canRequest)
+                        FamiliarButton(
+                          key: const Key('incomingPermissionRequest'),
+                          kind: FamiliarButtonKind.outline,
+                          onPressed: _permission.requestExplicitly,
+                          child: Text(
+                            IncomingNotificationStatusPanel._text(
+                              context,
+                              'Allow notifications on this device',
+                              'Разрешить уведомления на устройстве',
+                            ),
+                          ),
+                        ),
+                      if (!local.busy)
+                        FamiliarButton(
+                          key: const Key('incomingPermissionRefresh'),
+                          kind: FamiliarButtonKind.plain,
+                          onPressed: _permission.refresh,
+                          child: Text(
+                            IncomingNotificationStatusPanel._text(
+                              context,
+                              'Refresh system permission',
+                              'Обновить разрешение системы',
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-                subtitle: Text(
-                  IncomingNotificationStatusPanel._text(
-                    context,
-                    'Only this screen; no system permission requested.',
-                    'Только на этом экране; разрешение системы не запрашивается.',
-                  ),
-                ),
-                value:
-                    status.preference ==
-                    IncomingNotificationPreference.requested,
-                onChanged: context
-                    .read<IncomingNotificationStatusCubit>()
-                    .setDemoPreference,
-              ),
-              IncomingNotificationStatusPanel(status: status),
-            ],
           ),
-        ),
+    ),
   );
 }

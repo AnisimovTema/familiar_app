@@ -3,6 +3,7 @@ import UIKit
 import Security
 import LocalAuthentication
 import CryptoKit
+import UserNotifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -10,6 +11,9 @@ import CryptoKit
   private var pairingKeyChannel: FlutterMethodChannel?
   private var diagnosticChannel: FlutterMethodChannel?
   private var appearanceChannel: FlutterMethodChannel?
+  private var localNotificationPermissionChannel: FlutterMethodChannel?
+  private var localNotificationRequestId: String?
+  private var localNotificationRequestCancelled = false
   private var diagnosticShareToken: UUID?
   private var diagnosticShareController: UIActivityViewController?
   private var diagnosticDismissObserver: DiagnosticShareDismissObserver?
@@ -57,6 +61,15 @@ import CryptoKit
       }
       appearanceChannel = channel
     }
+    if Bundle.main.bundleIdentifier == "tech.restoreinternet.familiar.demo",
+       let notifications = engineBridge.pluginRegistry.registrar(forPlugin: "FamiliarLocalNotificationPermission") {
+      let channel = FlutterMethodChannel(name: "tech.restoreinternet.familiar/local_notification_permission_v1", binaryMessenger: notifications.messenger())
+      channel.setMethodCallHandler { [weak self] call, result in
+        guard let self else { result("unavailable"); return }
+        self.localNotificationPermission(call, result)
+      }
+      localNotificationPermissionChannel = channel
+    }
     guard let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "FamiliarPairingKeyBridge") else {
       return
     }
@@ -70,6 +83,61 @@ import CryptoKit
     }
     pairingKeyBridge = bridge
     pairingKeyChannel = channel
+  }
+  private func localNotificationPermission(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
+    guard Thread.isMainThread else { result("unavailable"); return }
+    let center = UNUserNotificationCenter.current()
+    func category(_ settings: UNNotificationSettings) -> String {
+      switch settings.authorizationStatus {
+      case .notDetermined: return "notDetermined"
+      case .denied: return "denied"
+      case .authorized: return "authorized"
+      case .provisional, .ephemeral: return "limited"
+      @unknown default: return "unavailable"
+      }
+    }
+    switch call.method {
+    case "read":
+      guard call.arguments == nil else { result("unavailable"); return }
+      center.getNotificationSettings { settings in
+        DispatchQueue.main.async { result(category(settings)) }
+      }
+    case "cancel":
+      if let id = call.arguments as? String, localNotificationRequestId == id {
+        localNotificationRequestCancelled = true
+      }
+      result(nil)
+    case "request":
+      guard let id = call.arguments as? String, id.utf8.count == 32,
+            id.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),
+            localNotificationRequestId == nil, UIApplication.shared.applicationState == .active else { result("unavailable"); return }
+      localNotificationRequestId = id
+      localNotificationRequestCancelled = false
+      center.getNotificationSettings { [weak self] settings in
+        DispatchQueue.main.async {
+          guard let self else { result("unavailable"); return }
+          guard self.localNotificationRequestId == id else { result("unavailable"); return }
+          guard !self.localNotificationRequestCancelled, UIApplication.shared.applicationState == .active else {
+            self.localNotificationRequestId = nil; result("unavailable"); return
+          }
+          guard settings.authorizationStatus == .notDetermined else {
+            self.localNotificationRequestId = nil; result(category(settings)); return
+          }
+          // Explicit app button only; no APNs registration, token or server.
+          center.requestAuthorization(options: [.alert, .sound, .badge]) { _, error in
+            center.getNotificationSettings { fresh in
+              DispatchQueue.main.async {
+                guard self.localNotificationRequestId == id else { result("unavailable"); return }
+                let cancelled = self.localNotificationRequestCancelled
+                self.localNotificationRequestId = nil
+                result(error == nil && !cancelled ? category(fresh) : "unavailable")
+              }
+            }
+          }
+        }
+      }
+    default: result(FlutterMethodNotImplemented)
+    }
   }
   private func shareDiagnostic(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
     guard call.method == "share", let bytes = call.arguments as? FlutterStandardTypedData,

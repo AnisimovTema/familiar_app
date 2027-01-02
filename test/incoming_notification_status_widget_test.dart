@@ -43,7 +43,7 @@ void main() {
       await openSettings(tester);
       await tap(tester, 'incomingNotificationDemoChoice');
       expect(find.text('Requested · not active'), findsOneWidget);
-      expect(find.text('Not checked'), findsOneWidget);
+      expect(find.text('Unavailable'), findsOneWidget);
       expect(find.text('Not configured'), findsOneWidget);
       expect(find.text('Not connected'), findsOneWidget);
       expect(find.text('No decision'), findsOneWidget);

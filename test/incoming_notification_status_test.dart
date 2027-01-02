@@ -9,7 +9,7 @@ void main() {
     expect(status.provider, IncomingNotificationProvider.notConfigured);
     expect(status.incomingCallsAvailable, isFalse);
   });
-  test('all 60 combinations remain unavailable in dormant prototype', () {
+  test('all 72 combinations remain unavailable in dormant prototype', () {
     var count = 0;
     for (final preference in IncomingNotificationPreference.values) {
       for (final permission in IncomingNotificationPermission.values) {
@@ -27,6 +27,6 @@ void main() {
         }
       }
     }
-    expect(count, 60);
+    expect(count, 72);
   });
 }
